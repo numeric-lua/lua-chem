@@ -37,6 +37,7 @@ local Depict = require("chem.depict")
 local Scene = require("chem.scene")
 local SS = require("chem.ss")
 local FF = require("chem.ff")
+local Surface = require("chem.surface")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -61,6 +62,7 @@ chem.depict = Depict
 chem.scene = Scene
 chem.ss = SS
 chem.ff = FF
+chem.surface = Surface
 chem.energy = function(system, parameters, opts)
   return FF.energy(system, parameters, opts)
 end
