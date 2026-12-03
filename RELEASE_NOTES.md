@@ -1,47 +1,57 @@
-# lua-chem 0.4.0
+# lua-chem 0.5.0
 
-Smoother, more informative cartoon ribbons.
+Solvent-accessible surfaces for LuaJIT.
 
-## Cartoon geometry
+## Molecular surface
 
-- the CA trace is sampled with a **Catmull-Rom spline** (three samples per
-  residue interval) instead of straight segments, and the carbonyl-derived
-  ribbon normal is re-orthogonalised against the spline tangent at every
-  sample;
-- the ribbon **half-width follows the secondary-structure class**: 1.1 A for
-  helices, 0.9 A for strands and bridges, 0.7 A for coil, interpolated across
-  class boundaries so the transition is gradual;
-- the scene schema is unchanged: `segments` still carry `structure`, `color`,
-  `points` (left/right pairs) and `quads`, so the `lua-notebooks` mesh
-  renderer consumes the new geometry without modification.
+- `chem.surface.sas(system, { step, probe, selection, frame })` inflates each
+  atom by the probe radius (1.4 A by default) and extracts the zero isosurface
+  of the distance field with **marching tetrahedra** — six tetrahedra per
+  cell, no 256-case marching-cubes table;
+- the field is stamped atom by atom into a regular grid (default 1.0 A),
+  capped at four million cells with an error that asks for a larger `step`;
+- the result carries flat nine-number triangles, the total area and the grid
+  dimensions, all JSON-friendly;
+- `chem.scene` exposes it as `{ kind = "surface", step = 0.8, probe = 1.4 }`:
+  the representation gains `triangles`, `area` and a default colour.
+
+## Viewer
+
+- the `lua-notebooks` molecule extension builds a double-sided mesh with
+  per-face normals from the triangle list and draws it with a translucent
+  colour; the demo cell and `LUANB_SMOKE_MOLECULE` exercise the path.
 
 ## Verification
 
-- 151 dependency-free tests (`./scripts/test.sh`), including the spline
-  resampling count, the helix and coil widths, and the JSON-safety walk;
-- on the real 1U19 structure the cartoon resamples 345 CAs into **1,032 quads
-  across 39 strips** (344 quads before), and the LÖVR mesh path draws all 39
-  without errors;
-- the lua-notebooks suite and `LUANB_SMOKE_MOLECULE=1` remain green.
+- 158 dependency-free tests (`./scripts/test.sh`);
+- a single carbon matches the analytic 4 pi r^2 area within 7% at step 0.5 A;
+- two overlapping atoms expose more than one but less than two spheres;
+- the water shell is closed (every vertex is shared) and the grid limit has
+  an error path;
+- on the real 1U19 structure, step 1.5 A gives **54,336 triangles and
+  13,292 A^2 in 0.86 s**;
+- CI runs the suite on Ubuntu with LuaJIT, and the lua-notebooks suite plus
+  the LÖVR smoke stay green.
 
-## Carried over from 0.3.0
+## Carried over from 0.4.0
 
-- sp2 amide hydrogens, `E` ladders and `B` isolated bridges, validated on
-  1CRN and 1U19;
-- triangle-mesh cartoon rendering with cylinder fallback;
+- Catmull-Rom cartoon ribbons with class-dependent widths and continuous
+  normals, plus the 26x faster hydrogen-bond prefilter;
+- sp2 amide hydrogens, `E` ladders and `B` bridges validated on 1CRN/1U19;
 - prmtop and GROMACS `.top` force-field energies;
 - the full structure, trajectory, analysis and cheminformatics surface.
 
 ## Limits
 
-- The spline is interpolating, not curvature-limited; very sharp turns may
-  still crease.
-- Strand assignment stays conservative (`E` needs a ladder).
+- SAS only: no solvent-excluded surface (SES) and no smoothing/refinement pass,
+  so coarse grids look faceted.
+- Triangle count grows quickly with resolution: 54k triangles at 1.5 A for a
+  5,547-atom protein.
 - No long-range electrostatics, constraints or rigid-water algorithms.
 - SASA and minimum-image distances assume orthorhombic boxes.
 
 ## Install
 
 ```sh
-luarocks --lua-version=5.1 make lua-chem-0.4.0-1.rockspec
+luarocks --lua-version=5.1 make lua-chem-0.5.0-1.rockspec
 ```
