@@ -67,3 +67,76 @@ test("parameters and systems must have the same atoms", function()
     FF.energy(water, bonded)
   end, "parameters have")
 end)
+
+-- GROMACS ------------------------------------------------------------------
+
+local gromacs = FF.load_top(ROOT .. "/tests/fixtures/energy.top")
+local gromacs_coordinates = {
+  { 0, 0, 0 }, { 1.5, 0, 0 }, { 2.0, 1.0, 0 }, { 2.0, 1.0, 1.5 },
+}
+local gromacs_system = system_from(gromacs, gromacs_coordinates)
+
+test("GROMACS bonds, angles and dihedrals use the manual formulas", function()
+  local energy = FF.energy(gromacs_system, gromacs)
+  -- The 1-2 bond is at its 0.15 nm equilibrium length.
+  assert_near(energy.bonds, 0, 1e-9)
+  local theta = chem.measure.angle(gromacs_coordinates[1],
+    gromacs_coordinates[2], gromacs_coordinates[3])
+  local k_angle = 500 * 0.2390057
+  assert_near(energy.angles,
+    0.5 * k_angle * (theta - math.rad(109.5)) ^ 2, 1e-9)
+  local phi = chem.measure.dihedral(gromacs_coordinates[1],
+    gromacs_coordinates[2], gromacs_coordinates[3],
+    gromacs_coordinates[4])
+  assert_near(energy.dihedrals,
+    10 * 0.2390057 * (1 + math.cos(2 * phi - math.pi)), 1e-9)
+  assert_equal(energy.unsupported, 0)
+end)
+
+test("GROMACS 1-4 pairs use the pair parameters and fudgeQQ", function()
+  local energy = FF.energy(gromacs_system, gromacs)
+  local r = chem.measure.distance(gromacs_coordinates[1],
+    gromacs_coordinates[4])
+  local sigma, epsilon = 3.0, 1.0 * 0.2390057
+  assert_near(energy.vdw,
+    4 * epsilon * ((sigma / r) ^ 12 - (sigma / r) ^ 6), 1e-9)
+  assert_near(energy.electrostatic, 332.0716 * -0.25 * 0.5 / r, 1e-9)
+  assert_near(energy.total, energy.bonds + energy.angles + energy.dihedrals +
+    energy.vdw + energy.electrostatic, 1e-9)
+end)
+
+test("GROMACS nrexcl excludes pairs within three bonds", function()
+  -- Atoms 2 and 4 are two bonds apart; their LJ would dominate if the
+  -- exclusion graph were not applied.
+  local energy = FF.energy(gromacs_system, gromacs)
+  assert_near(energy.vdw, 1.669742, 1e-6)
+end)
+
+test("GROMACS reports unsupported interaction functions", function()
+  local path = os.tmpname()
+  local handle = assert(io.open(path, "wb"))
+  handle:write([[
+[ atomtypes ]
+C 6 12.011 0.0 A 0.30 1.0
+[ moleculetype ]
+MOL 3
+[ atoms ]
+1 C 1 MOL C1 1 0.0 12.011
+2 C 1 MOL C2 1 0.0 12.011
+3 C 1 MOL C3 1 0.0 12.011
+[ bonds ]
+1 2 1 0.15 0.0
+2 3 1 0.15 0.0
+[ dihedrals ]
+1 2 3 1 3 0.0 0.0 0.0 0.0 0.0 0.0
+[ molecules ]
+MOL 1
+]])
+  handle:close()
+  local parameters = FF.load_top(path)
+  local system = system_from(parameters, { { 0, 0, 0 }, { 1.5, 0, 0 },
+    { 3, 0, 0 } })
+  local energy = FF.energy(system, parameters)
+  assert_equal(energy.unsupported, 1)
+  os.remove(path)
+end)

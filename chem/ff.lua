@@ -55,7 +55,7 @@ local function exclusions(sections, atoms)
 end
 
 -- opts.frame (default 1), opts.cutoff (default infinite)
-function FF.energy(system, ff, opts)
+local function amber_energy(system, ff, opts)
   opts = opts or {}
   local frame = opts.frame or 1
   local sections = ff.sections
@@ -179,6 +179,235 @@ function FF.energy(system, ff, opts)
   result.total = result.bonds + result.angles + result.dihedrals +
     result.vdw + result.electrostatic
   return result
+end
+
+local KJ_TO_KCAL = 0.2390057
+
+local function key(i, j)
+  if i < j then return i .. ":" .. j end
+  return j .. ":" .. i
+end
+
+-- GROMACS .top energies.  Bonds and angles are harmonic with 1/2 factors,
+-- proper dihedrals are periodic (funct 1: phase, k, multiplicity) and
+-- impropers are harmonic (funct 2: xi0, k).  1-2/1-3/1-4 pairs are excluded
+-- from the normal non-bonded loop; [ pairs ] re-add the 1-4 interactions with
+-- fudgeQQ.  Units are converted to kcal/mol and Angstrom.
+local function gromacs_energy(system, ff, opts)
+  opts = opts or {}
+  local frame = opts.frame or 1
+  local params = ff.gromacs
+  local atoms = system.topology.n_atoms
+  if ff.topology.n_atoms ~= atoms then
+    error(string.format(
+      "chem.ff: parameters have %d atoms but the system has %d",
+      ff.topology.n_atoms, atoms), 3)
+  end
+  local cutoff = opts.cutoff or math.huge
+
+  local coordinates = {}
+  for atom = 1, atoms do
+    coordinates[atom] = { system:position(frame, atom) }
+  end
+
+  local molecules = params.molecules
+  if #molecules == 0 then
+    local names = {}
+    for name in pairs(params.moleculetypes) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+      molecules[#molecules + 1] = { name = name, count = 1 }
+    end
+  end
+
+  local types, charges = {}, {}
+  local bonds, angles, dihedrals, pair_list = {}, {}, {}, {}
+  local excluded = {}
+  local offset = 0
+  for _, entry in ipairs(molecules) do
+    local moleculetype = params.moleculetypes[entry.name]
+    if not moleculetype then
+      error("chem.io.top: [ molecules ] names unknown moleculetype '" ..
+        entry.name .. "'", 3)
+    end
+    local nrexcl = moleculetype.nrexcl or 3
+    local adjacency = {}
+    for _, bond in ipairs(moleculetype.bonds) do
+      adjacency[bond.i] = adjacency[bond.i] or {}
+      adjacency[bond.j] = adjacency[bond.j] or {}
+      table.insert(adjacency[bond.i], bond.j)
+      table.insert(adjacency[bond.j], bond.i)
+    end
+    for _ = 1, entry.count do
+      -- nrexcl excludes every pair within that many bonds, so derive the
+      -- exclusions from the bond graph rather than only from the listed
+      -- angles and dihedrals.
+      for start = 1, #moleculetype.atoms do
+        local frontier, distance = { start }, 0
+        local visited = { [start] = 0 }
+        while distance < nrexcl and #frontier > 0 do
+          local following = {}
+          for _, node in ipairs(frontier) do
+            for _, other in ipairs(adjacency[node] or {}) do
+              if not visited[other] then
+                visited[other] = distance + 1
+                following[#following + 1] = other
+              end
+            end
+          end
+          frontier, distance = following, distance + 1
+        end
+        for other in pairs(visited) do
+          if other ~= start then
+            excluded[key(offset + start, offset + other)] = true
+          end
+        end
+      end
+      for _, atom in ipairs(moleculetype.atoms) do
+        types[offset + atom.number] = atom.type
+        charges[offset + atom.number] = atom.charge or 0
+      end
+      for _, bond in ipairs(moleculetype.bonds) do
+        local i, j = offset + bond.i, offset + bond.j
+        bonds[#bonds + 1] = { i = i, j = j, funct = bond.funct,
+          params = bond.params }
+        excluded[key(i, j)] = true
+      end
+      for _, angle in ipairs(moleculetype.angles) do
+        local i, j, k = offset + angle.i, offset + angle.j, offset + angle.k
+        angles[#angles + 1] = { i = i, j = j, k = k, funct = angle.funct,
+          params = angle.params }
+        excluded[key(i, k)] = true
+      end
+      for _, dihedral in ipairs(moleculetype.dihedrals) do
+        local i, j, k, l = offset + dihedral.i, offset + dihedral.j,
+          offset + dihedral.k, offset + dihedral.l
+        dihedrals[#dihedrals + 1] = { i = i, j = j, k = k, l = l,
+          funct = dihedral.funct, params = dihedral.params }
+        if nrexcl >= 3 then excluded[key(i, l)] = true end
+      end
+      for _, pair in ipairs(moleculetype.pairs) do
+        local i, j = offset + pair.i, offset + pair.j
+        pair_list[key(i, j)] = { i = i, j = j, funct = pair.funct,
+          params = pair.params }
+      end
+      offset = offset + #moleculetype.atoms
+    end
+  end
+
+  local result = {
+    bonds = 0, angles = 0, dihedrals = 0, vdw = 0, electrostatic = 0,
+    unsupported = 0,
+  }
+
+  for _, bond in ipairs(bonds) do
+    if bond.funct == 1 and bond.params[2] then
+      local k = bond.params[2] * KJ_TO_KCAL / 100
+      local b0 = bond.params[1] * 10
+      local r = distance(coordinates[bond.i], coordinates[bond.j])
+      result.bonds = result.bonds + 0.5 * k * (r - b0) ^ 2
+    else
+      result.unsupported = result.unsupported + 1
+    end
+  end
+
+  for _, angle in ipairs(angles) do
+    if angle.funct == 1 and angle.params[2] then
+      local k = angle.params[2] * KJ_TO_KCAL
+      local theta0 = math.rad(angle.params[1])
+      local theta = Measure.angle(coordinates[angle.i], coordinates[angle.j],
+        coordinates[angle.k])
+      result.angles = result.angles + 0.5 * k * (theta - theta0) ^ 2
+    else
+      result.unsupported = result.unsupported + 1
+    end
+  end
+
+  for _, dihedral in ipairs(dihedrals) do
+    local phi = Measure.dihedral(coordinates[dihedral.i],
+      coordinates[dihedral.j], coordinates[dihedral.k],
+      coordinates[dihedral.l])
+    if dihedral.funct == 1 and dihedral.params[2] then
+      local phase = math.rad(dihedral.params[1])
+      local k = dihedral.params[2] * KJ_TO_KCAL
+      local n = dihedral.params[3] or 1
+      result.dihedrals = result.dihedrals +
+        k * (1 + math.cos(n * phi - phase))
+    elseif dihedral.funct == 2 and dihedral.params[2] then
+      local xi0 = math.rad(dihedral.params[1])
+      local k = dihedral.params[2] * KJ_TO_KCAL
+      result.dihedrals = result.dihedrals + 0.5 * k * (phi - xi0) ^ 2
+    else
+      result.unsupported = result.unsupported + 1
+    end
+  end
+
+  local fudge_qq = params.defaults.fudgeQQ or 0.5
+  local comb_rule = params.defaults.comb_rule or 1
+  local atomtypes = params.atomtypes
+
+  local function lennard_jones(i, j, sigma_override, epsilon_override)
+    local sigma, epsilon
+    if sigma_override then
+      sigma, epsilon = sigma_override * 10, epsilon_override * KJ_TO_KCAL
+    else
+      local first, second = atomtypes[types[i]], atomtypes[types[j]]
+      if not first or not second or not first.sigma or not second.sigma then
+        return 0
+      end
+      sigma = (first.sigma + second.sigma) / 2 * 10
+      epsilon = math.sqrt(first.epsilon * second.epsilon) * KJ_TO_KCAL
+      if comb_rule == 2 then
+        sigma = math.sqrt(first.sigma * second.sigma) * 10
+      end
+    end
+    local r = distance(coordinates[i], coordinates[j])
+    if r == 0 then return 0 end
+    return 4 * epsilon * ((sigma / r) ^ 12 - (sigma / r) ^ 6)
+  end
+
+  for pair_key, pair in pairs(pair_list) do
+    if pair.funct == 1 then
+      result.vdw = result.vdw + lennard_jones(pair.i, pair.j,
+        pair.params[1], pair.params[2])
+      result.electrostatic = result.electrostatic +
+        COULOMB * (charges[pair.i] or 0) * (charges[pair.j] or 0) *
+        fudge_qq / distance(coordinates[pair.i], coordinates[pair.j])
+    else
+      result.unsupported = result.unsupported + 1
+    end
+    excluded[pair_key] = true
+  end
+
+  for i = 1, atoms - 1 do
+    for j = i + 1, atoms do
+      local pair_key = key(i, j)
+      if not excluded[pair_key] then
+        local r = distance(coordinates[i], coordinates[j])
+        if r > 0 and r <= cutoff then
+          result.vdw = result.vdw + lennard_jones(i, j)
+          result.electrostatic = result.electrostatic +
+            COULOMB * (charges[i] or 0) * (charges[j] or 0) / r
+        end
+      end
+    end
+  end
+
+  result.total = result.bonds + result.angles + result.dihedrals +
+    result.vdw + result.electrostatic
+  return result
+end
+
+function FF.load_top(path)
+  local topology, params = require("chem.io.top").read_full(path)
+  return { topology = topology, gromacs = params, source = path }
+end
+
+function FF.energy(system, ff, opts)
+  if ff.gromacs then
+    return gromacs_energy(system, ff, opts)
+  end
+  return amber_energy(system, ff, opts)
 end
 
 return FF

@@ -74,6 +74,7 @@ local function parse_lines(lines)
   local atomtypes = {}
   local moleculetypes = {}
   local molecules = {}
+  local defaults = {}
   local current_section, current_type
   local pending_molecule_header = false
 
@@ -108,6 +109,9 @@ local function parse_lines(lines)
           nrexcl = tonumber(values[2]),
           atoms = {},
           bonds = {},
+          angles = {},
+          dihedrals = {},
+          pairs = {},
         }
         moleculetypes[current_type.name] = current_type
         pending_molecule_header = false
@@ -126,12 +130,59 @@ local function parse_lines(lines)
           mass = tonumber(values[8]),
         }
       end
+    elseif current_section == "defaults" then
+      local values = fields(line)
+      if #values >= 5 and not defaults.fudgeQQ then
+        defaults = {
+          nbfunc = tonumber(values[1]),
+          comb_rule = tonumber(values[2]),
+          gen_pairs = values[3],
+          fudgeLJ = tonumber(values[4]),
+          fudgeQQ = tonumber(values[5]),
+        }
+      end
     elseif current_section == "bonds" and current_type then
       local values = fields(line)
       if #values >= 2 then
         current_type.bonds[#current_type.bonds + 1] = {
           i = tonumber(values[1]),
           j = tonumber(values[2]),
+          funct = tonumber(values[3]),
+          params = { tonumber(values[4]), tonumber(values[5]) },
+        }
+      end
+    elseif current_section == "angles" and current_type then
+      local values = fields(line)
+      if #values >= 3 then
+        current_type.angles[#current_type.angles + 1] = {
+          i = tonumber(values[1]),
+          j = tonumber(values[2]),
+          k = tonumber(values[3]),
+          funct = tonumber(values[4]),
+          params = { tonumber(values[5]), tonumber(values[6]) },
+        }
+      end
+    elseif current_section == "dihedrals" and current_type then
+      local values = fields(line)
+      if #values >= 4 then
+        current_type.dihedrals[#current_type.dihedrals + 1] = {
+          i = tonumber(values[1]),
+          j = tonumber(values[2]),
+          k = tonumber(values[3]),
+          l = tonumber(values[4]),
+          funct = tonumber(values[5]),
+          params = { tonumber(values[6]), tonumber(values[7]),
+            tonumber(values[8]) },
+        }
+      end
+    elseif current_section == "pairs" and current_type then
+      local values = fields(line)
+      if #values >= 2 then
+        current_type.pairs[#current_type.pairs + 1] = {
+          i = tonumber(values[1]),
+          j = tonumber(values[2]),
+          funct = tonumber(values[3]),
+          params = { tonumber(values[4]), tonumber(values[5]) },
         }
       end
     elseif current_section == "molecules" then
@@ -145,26 +196,11 @@ local function parse_lines(lines)
     end
   end
 
-  return atomtypes, moleculetypes, molecules
+  return atomtypes, moleculetypes, molecules, defaults
 end
 
--- opts.path is used to resolve includes; opts.text parses a string directly.
-function TOP.parse(text, opts)
-  opts = opts or {}
-  local lines
-  if opts.path then
-    lines = read_file(opts.path, { [opts.path] = true })
-  else
-    lines = {}
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-      local trimmed = strip_comment(line)
-      if trimmed ~= "" and not trimmed:match("^#") then
-        lines[#lines + 1] = trimmed
-      end
-    end
-  end
+local function instantiate(atomtypes, moleculetypes, molecules, opts)
 
-  local atomtypes, moleculetypes, molecules = parse_lines(lines)
 
   if #molecules == 0 then
     -- No [ molecules ]: instantiate every moleculetype once, in file order.
@@ -214,6 +250,44 @@ function TOP.parse(text, opts)
     error("chem.io.top: no atoms found; missing [ moleculetype ]?", 3)
   end
   return topology
+end
+
+-- opts.path is used to resolve includes; opts.text parses a string directly.
+function TOP.parse(text, opts)
+  opts = opts or {}
+  local lines
+  if opts.path then
+    lines = read_file(opts.path, { [opts.path] = true })
+  else
+    lines = {}
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+      local trimmed = strip_comment(line)
+      if trimmed ~= "" and not trimmed:match("^#") then
+        lines[#lines + 1] = trimmed
+      end
+    end
+  end
+
+  local atomtypes, moleculetypes, molecules, defaults = parse_lines(lines)
+  return instantiate(atomtypes, moleculetypes, molecules, opts)
+end
+
+
+
+-- Returns the topology and the raw force-field data: atomtypes, every
+-- moleculetype with its interactions, the [ molecules ] list and [ defaults ].
+function TOP.read_full(path, opts)
+  opts = opts or {}
+  opts.path = path
+  local lines = read_file(path, { [path] = true })
+  local atomtypes, moleculetypes, molecules, defaults = parse_lines(lines)
+  local topology = instantiate(atomtypes, moleculetypes, molecules, opts)
+  return topology, {
+    atomtypes = atomtypes,
+    moleculetypes = moleculetypes,
+    molecules = molecules,
+    defaults = defaults,
+  }
 end
 
 function TOP.read(path, opts)

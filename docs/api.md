@@ -209,6 +209,21 @@ pairs come from the dihedrals and are divided by `SCEE_SCALE_FACTOR` and
 `SCNB_SCALE_FACTOR` (or use the `LENNARD_JONES_14_*` coefficients when
 present).  `opts.cutoff` skips non-bonded pairs beyond a distance.
 
+GROMACS topologies use the same interface:
+
+```lua
+local ff = chem.ff.load_top("system.top")
+local energy = chem.ff.energy(system, ff)
+```
+
+Bonds and angles are harmonic with the 1/2 factor, proper dihedrals are
+periodic (`funct 1`: phase degrees, k kJ/mol, multiplicity) and impropers are
+harmonic (`funct 2`).  `nrexcl` excludes pairs within that many bonds; `[pairs]`
+re-add the 1-4 interactions with `fudgeQQ`.  Lennard-Jones uses the atomtype
+sigma/epsilon with the `[defaults]` combination rule.  Units are converted to
+kcal/mol and Angstrom.  Interaction functions that are not implemented are
+counted in `energy.unsupported` instead of being silently dropped.
+
 ## Secondary structure
 
 ```lua

@@ -12,6 +12,10 @@ All notable changes to `lua-chem` are recorded here.
   dihedrals, Lennard-Jones and Coulomb with `EXCLUDED_ATOMS_LIST`, 1-4
   scaling from `SCEE`/`SCNB` (or the 1-4 LJ coefficients) and an optional
   cutoff;
+- GROMACS `.top` energy evaluation: harmonic bonds and angles, periodic and
+  harmonic impropers, 1-4 `[ pairs ]` with `fudgeQQ`, atomtype combination
+  rules, `nrexcl` exclusions derived from the bond graph, and an explicit
+  `unsupported` count for interaction functions that are not implemented;
 - secondary-structure assignment with Kabsch-Sander hydrogen bonds: donor
   hydrogens from the structure or estimated along C->N, i -> i+4 helix
   detection, mutual/parallel strand bridges, per-residue letters and

@@ -47,7 +47,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | 2-D layout and SVG depiction | done |
 | viewer scene (atoms, bonds, representations, camera) | done |
 | secondary structure and cartoon ribbons | done |
-| force-field energy from prmtop (bonds, angles, dihedrals, LJ, Coulomb) | done |
+| force-field energy from prmtop and GROMACS top (bonds, angles, dihedrals, LJ, Coulomb) | done |
 | lua-notebooks renderer, XTC/TRR, NetCDF | next |
 | viewer widget for lua-notebooks | planned |
 
