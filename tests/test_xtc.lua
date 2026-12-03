@@ -25,9 +25,11 @@ local trr = chem.io.trr.read(ROOT .. "/tests/fixtures/md_frame.trr",
 
 test("XTC reads a real GROMACS frame", function()
   assert_equal(xtc:n_atoms(), ATOMS)
-  assert_equal(xtc:n_frames(), 1)
+  assert_equal(xtc:n_frames(), 2)
   assert_near(xtc.times[1], 0, 1e-9)
+  assert_near(xtc.times[2], 20, 1e-6)
   assert_equal(xtc.steps[1], 0)
+  assert_equal(xtc.steps[2], 10000)
   local box = xtc.boxes[1]
   assert_near(box.a, 80.92, 0.01)
   assert_near(box.b, 80.92, 0.01)
@@ -50,22 +52,34 @@ end)
 
 test("TRR reads the same frame", function()
   assert_equal(trr:n_atoms(), ATOMS)
-  assert_equal(trr:n_frames(), 1)
+  assert_equal(trr:n_frames(), 2)
   assert_near(trr.times[1], 0, 1e-9)
+  assert_near(trr.times[2], 20, 1e-6)
+  assert_equal(trr.steps[2], 10000)
   local box = trr.boxes[1]
   assert_near(box.a, 80.92, 0.01)
   assert_near(box.c, 96.52, 0.01)
 end)
 
-test("XTC and TRR agree atom by atom", function()
+test("XTC and TRR agree atom by atom on both frames", function()
   -- XTC is lossy (0.001 nm precision), so allow a small tolerance.
-  for atom = 1, ATOMS, 7 do
-    local ax, ay, az = xtc:position(1, atom)
-    local bx, by, bz = trr:position(1, atom)
-    assert_near(ax, bx, 0.05, "atom " .. atom .. " x")
-    assert_near(ay, by, 0.05, "atom " .. atom .. " y")
-    assert_near(az, bz, 0.05, "atom " .. atom .. " z")
+  for frame = 1, 2 do
+    for atom = 1, ATOMS, 7 do
+      local ax, ay, az = xtc:position(frame, atom)
+      local bx, by, bz = trr:position(frame, atom)
+      assert_near(ax, bx, 0.05, "frame " .. frame .. " atom " .. atom .. " x")
+      assert_near(ay, by, 0.05, "frame " .. frame .. " atom " .. atom .. " y")
+      assert_near(az, bz, 0.05, "frame " .. frame .. " atom " .. atom .. " z")
+    end
   end
+end)
+
+test("XTC and TRR agree on the frame-to-frame RMSD", function()
+  local xtc_rmsd = xtc:rmsd(xtc, 2, 1)
+  local trr_rmsd = trr:rmsd(trr, 2, 1)
+  assert_near(xtc_rmsd, trr_rmsd, 0.02)
+  assert_true(xtc_rmsd > 0.5 and xtc_rmsd < 3,
+    "expected a plausible MD displacement")
 end)
 
 test("XTC and TRR require a matching topology", function()
@@ -101,5 +115,5 @@ end)
 test("chem.load dispatches to XTC and TRR", function()
   local via_loader = chem.load(ROOT .. "/tests/fixtures/md_frame.xtc",
     { topology = shared })
-  assert_equal(via_loader:n_frames(), 1)
+  assert_equal(via_loader:n_frames(), 2)
 end)
