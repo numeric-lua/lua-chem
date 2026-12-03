@@ -2,6 +2,15 @@
 
 All notable changes to `lua-chem` are recorded here.
 
+## 0.4.0 — 2026-12-03
+
+### Added
+
+- cartoon ribbons now follow a Catmull-Rom spline through the CA trace (three
+  samples per residue interval) instead of straight segments, and their width
+  follows the secondary-structure class (1.1 A helix, 0.9 A strand/bridge,
+  0.7 A coil) with smooth transitions at class boundaries;
+
 ## 0.3.0 — 2026-12-03
 
 ### Fixed

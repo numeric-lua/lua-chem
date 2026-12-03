@@ -41,7 +41,7 @@ local Analysis = require("chem.analysis")
 
 local chem = {
   _NAME = "lua-chem",
-  _VERSION = "0.3.0",
+  _VERSION = "0.4.0",
 }
 
 chem.Topology = Structure.Topology
