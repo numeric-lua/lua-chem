@@ -238,8 +238,10 @@ The solvent-accessible surface inflates each atom by the probe radius (1.4 A
 by default) and extracts the zero isosurface of the distance field with
 marching tetrahedra on a regular grid.  Smaller `step` values give a more
 accurate area and more triangles (default 1.0 A); the grid is capped at four
-million cells.  In a scene, `{ kind = "surface", step = 0.8 }` attaches the
-mesh as `triangles` plus `area` and a default colour.
+million cells.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
+1U19 structure gives 54k triangles at 1.5 A and 30k at 2.0 A.  In a scene,
+`{ kind = "surface", step = 0.8 }` attaches the mesh as `triangles` plus
+`area` and a default colour.
 
 ## Secondary structure
 

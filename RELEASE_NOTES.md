@@ -29,7 +29,9 @@ Solvent-accessible surfaces for LuaJIT.
 - the water shell is closed (every vertex is shared) and the grid limit has
   an error path;
 - on the real 1U19 structure, step 1.5 A gives **54,336 triangles and
-  13,292 A^2 in 0.86 s**;
+  13,292 A^2 in 0.86 s**; step 2.0 A gives 29,596 triangles, and the
+  lua-notebooks viewer builds that mesh in 0.52 s and draws it as a single
+  mesh in a real LÖVR window;
 - CI runs the suite on Ubuntu with LuaJIT, and the lua-notebooks suite plus
   the LÖVR smoke stay green.
 
