@@ -41,7 +41,7 @@ local Analysis = require("chem.analysis")
 
 local chem = {
   _NAME = "lua-chem",
-  _VERSION = "0.1.0",
+  _VERSION = "0.2.0",
 }
 
 chem.Topology = Structure.Topology
@@ -229,7 +229,7 @@ function chem.load_complex(topology_path, coordinates_path, opts)
   return INPCRD.read(coordinates_path, { topology = topology })
 end
 
--- Write a System to disk; only the PDB writer is available in 0.1.0.
+-- Write a System to disk; only the PDB writer is available.
 function chem.save(path, system, opts)
   local extension = (format_of(path) or "pdb"):lower()
   if extension ~= "pdb" and extension ~= "ent" then

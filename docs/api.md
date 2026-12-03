@@ -1,6 +1,6 @@
 # lua-chem API
 
-Version `0.1.0`. Everything is 1-based: atom indices, residue indices, frame
+Version `0.2.0`. Everything is 1-based: atom indices, residue indices, frame
 indices, chains, and selections. Coordinates are `{x, y, z}` tables in
 Angstrom; angles are radians unless a function says otherwise.
 
@@ -13,7 +13,7 @@ local system = chem.load("file.pdb", { format = "pdb" })
 local system = chem.parse(text, "pdb")        -- from a string
 ```
 
-Supported formats in 0.1.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
+Supported formats in 0.2.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
 `mol2`, `mol`, `sdf`, `gro`, `dcd`, `inpcrd` (with a topology), `prmtop`
 and `psf` (topology only). Unknown extensions raise
 `chem.load: no reader for ...`.

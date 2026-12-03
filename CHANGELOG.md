@@ -2,9 +2,9 @@
 
 All notable changes to `lua-chem` are recorded here.
 
-## Unreleased
+## 0.2.0 — 2026-12-03
 
-## Unreleased
+## 0.2.0 — 2026-12-03
 
 ### Added
 
