@@ -160,7 +160,11 @@ chem.analysis.contact_pairs(system, 4.0, {
   exclude_self = true,
 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
+chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
 ```
+
+`sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total` and
+the reported indices, and every atom occludes even when it is not reported.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per

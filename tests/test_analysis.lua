@@ -62,3 +62,31 @@ test("minimum image distance wraps an orthorhombic box", function()
     box), 2, 1e-12)
   local _ = water
 end)
+
+test("SASA of an isolated atom is the full sphere", function()
+  local carbon = chem.system({ { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  local areas = analysis.sasa(carbon, { points = 92 })
+  local expected = 4 * math.pi * (1.70 + 1.4) ^ 2
+  assert_near(areas[1], expected, 1e-9)
+  assert_near(areas.total, expected, 1e-9)
+end)
+
+test("SASA shrinks when atoms occlude each other", function()
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 3.0, 0, 0 } })
+  local areas = analysis.sasa(pair, { points = 92 })
+  assert_true(areas[1] < 120.76)
+  assert_true(areas.total < 2 * 120.76)
+  assert_near(areas[1], areas[2], 5)
+end)
+
+test("SASA reports a selection but all atoms occlude", function()
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 3.0, 0, 0 } })
+  local areas = analysis.sasa(pair, { points = 92, selection = "index 1" })
+  assert_equal(#areas.reported, 1)
+  assert_true(areas[1] < 120.76)
+  assert_near(areas.total, areas[1], 1e-12)
+end)

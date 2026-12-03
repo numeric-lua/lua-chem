@@ -71,6 +71,7 @@ local rmsf = chem.analysis.rmsf(system)              -- aligned per-atom RMSF
 local pairs = chem.analysis.contact_pairs(system, 4.0,
   { selection1 = "protein", selection2 = "resname LIG" })
 local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
+local sasa = chem.analysis.sasa(system)             -- A^2 per atom + .total
 ```
 
 DCD has no topology: pass one when loading.

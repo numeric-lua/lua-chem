@@ -158,4 +158,76 @@ function A.minimum_image_distance(a, b, box)
   return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+
+-- Deterministic Fibonacci sphere points, used by the SASA calculation.
+local function sphere_points(count)
+  local points = {}
+  local golden = math.pi * (1 + math.sqrt(5))
+  for k = 1, count do
+    local y = 1 - 2 * (k - 0.5) / count
+    local radius = math.sqrt(math.max(0, 1 - y * y))
+    local theta = golden * (k - 1)
+    points[k] = { math.cos(theta) * radius, y, math.sin(theta) * radius }
+  end
+  return points
+end
+
+-- Solvent-accessible surface area, Shrake-Rupley.
+--
+--   opts.probe     probe radius (default 1.4 A)
+--   opts.points    test points per atom (default 92)
+--   opts.selection atoms reported (default all); all atoms occlude
+--   opts.frame     frame used (default 1)
+--
+-- Returns an array of per-atom areas in A^2 with `total` and `reported`.
+function A.sasa(system, opts)
+  opts = opts or {}
+  local probe = opts.probe or 1.4
+  local count = opts.points or 92
+  local frame = system:frame(opts.frame or 1)
+  local reported = selection(system, opts.selection)
+  local atoms = system.topology.atoms
+
+  local radii = {}
+  for index, atom in ipairs(atoms) do
+    local element = atom.element
+    local vdw = element and element.vdw_radius or 1.80
+    radii[index] = vdw + probe
+  end
+
+  local points = sphere_points(count)
+  local areas = {}
+  local total = 0
+  for _, index in ipairs(reported) do
+    local center = frame[index]
+    local radius = radii[index]
+    local accessible = 0
+    for _, direction in ipairs(points) do
+      local px = center[1] + direction[1] * radius
+      local py = center[2] + direction[2] * radius
+      local pz = center[3] + direction[3] * radius
+      local buried = false
+      for other = 1, #radii do
+        if other ~= index then
+          local neighbor = frame[other]
+          local dx, dy, dz = px - neighbor[1], py - neighbor[2],
+            pz - neighbor[3]
+          if dx * dx + dy * dy + dz * dz < radii[other] * radii[other] then
+            buried = true
+            break
+          end
+        end
+      end
+      if not buried then accessible = accessible + 1 end
+    end
+    local area = 4 * math.pi * radius * radius * accessible / count
+    areas[index] = area
+    total = total + area
+  end
+
+  areas.total = total
+  areas.reported = reported
+  return areas
+end
+
 return A
