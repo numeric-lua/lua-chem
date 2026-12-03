@@ -23,7 +23,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 
 ## Status
 
-`0.2.0`. The core is in place:
+`0.3.0`. The core is in place:
 
 | area | state |
 | --- | --- |
@@ -62,7 +62,7 @@ luajit -e 'package.path="./?.lua;./?/init.lua;"..package.path; print(require("ch
 With LuaRocks:
 
 ```sh
-luarocks --lua-version=5.1 make lua-chem-0.2.0-1.rockspec
+luarocks --lua-version=5.1 make lua-chem-0.3.0-1.rockspec
 ```
 
 ## Tests
