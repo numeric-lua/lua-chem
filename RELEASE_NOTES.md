@@ -62,6 +62,9 @@ force-field energy evaluation on top of 0.1.0.
   algorithms: energies are plain pair sums with an optional cutoff.
 - GROMACS energies cover funct 1 bonds/angles/proper dihedrals and funct 2
   impropers; other functions are counted, not evaluated.
+- Strand assignment requires laddered bridges and is deliberately
+  conservative; helices are the primary validated signal (the real 1U19
+  structure gives 57% helix and no isolated strands).
 - SASA and minimum-image distances assume orthorhombic boxes.
 - TRR support covers the GROMACS title-header layout; older runs without that
   header are rejected explicitly.

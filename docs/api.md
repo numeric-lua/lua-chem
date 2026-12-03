@@ -237,8 +237,8 @@ chem.ss.hbond_energy(system, frame, residues, donor, acceptor)
 
 Hydrogen positions are taken from the structure when present, otherwise
 estimated along the previous residue's C->N direction.  i -> i+4 bonds mark an
-alpha helix; mutual or parallel non-local bridges mark a strand; everything
-else is coil.
+alpha helix; mutual or parallel non-local bridges mark a strand, but only when
+they form a ladder (a single bridge is not enough); everything else is coil.
 
 ## Viewer scene
 
