@@ -11,7 +11,11 @@ numeric-lua stack, built on plain Lua tables and LuaJIT only.
 - PDB and mmCIF readers (altlocs, models as frames, CONECT/_struct_conn,
   unit cells) and a PDB writer;
 - XYZ, Tripos MOL2, MDL SDF (multi-record), GROMACS GRO readers;
-- DCD and NetCDF classic (Amber) trajectories, both attached to a topology;
+- DCD, NetCDF classic (Amber), XTC and TRR trajectories, all attached to a
+  topology.  XTC implements the GROMACS 3dfcoord decompression and TRR the
+  uncompressed frame layout; both are validated against a real 5,547-atom
+  GROMACS run, including a cross-check of the two decoders against each
+  other;
 - Amber prmtop + inpcrd and CHARMM PSF topologies, GROMACS .top/.itp with
   `#include` resolution and `[ molecules ]` instantiation;
 - an NGL-style selection language: keywords, names, residue ranges, chains,
@@ -45,15 +49,17 @@ representations and a camera. `lua-notebooks` renders it through its built-in
 
 ## Verification
 
-- 123 dependency-free tests (`./scripts/test.sh`);
-- every parser is tested against a committed fixture, and the NetCDF fixture
-  is produced by an independent encoder;
+- 134 dependency-free tests (`./scripts/test.sh`);
+- every parser is tested against a committed fixture; the NetCDF fixture is
+  produced by an independent encoder, and the XTC/TRR fixtures are the first
+  frame of nglview's MIT-licensed `md_1u19` trajectories;
 - CI runs the suite on Ubuntu with LuaJIT.
 
 ## Limits
 
-- XTC/TRR trajectories are not implemented yet; DCD and NetCDF are.
 - SASA and minimum-image distances assume orthorhombic boxes.
+- TRR support covers the GROMACS title-header layout; older runs without that
+  header are rejected explicitly rather than misread.
 - No force-field energy evaluation or parameter editing.
 - 2-D layout is force-directed, not a full conformer generator.
 
