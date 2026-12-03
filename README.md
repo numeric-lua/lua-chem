@@ -44,7 +44,8 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | XTC/TRR, NetCDF, GROMACS .top | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | SMARTS parser and substructure search | done |
-| 2-D layout, XTC/TRR, viewer | next |
+| 2-D layout and SVG depiction | done |
+| XTC/TRR, viewer widget | next |
 | viewer widget for lua-notebooks | planned |
 
 ## Install

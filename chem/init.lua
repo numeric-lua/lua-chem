@@ -28,6 +28,8 @@ local Fingerprint = require("chem.fingerprint")
 local Descriptors = require("chem.descriptors")
 local SMARTS = require("chem.smarts")
 local Substructure = require("chem.substructure")
+local Layout = require("chem.layout")
+local Depict = require("chem.depict")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -47,6 +49,8 @@ chem.fingerprint = Fingerprint
 chem.descriptors = Descriptors
 chem.smarts = SMARTS
 chem.substructure = Substructure
+chem.layout = Layout
+chem.depict = Depict
 
 function chem.from_smiles(text)
   return SMILES.parse(text)

@@ -51,10 +51,15 @@ All notable changes to `lua-chem` are recorded here.
   AND/OR lists, combined [NH4+]-style expressions) and bond operators;
 - substructure search by backtracking subgraph isomorphism, with `contains`,
   `match`, `atoms` and a `chem.match` convenience;
+- deterministic 2-D layout: ring polygons, neighbour seeding and a
+  Fruchterman-Reingold relaxation normalised to unit bond length;
+- SVG depiction with element colours, double/aromatic bond rendering, charge
+  labels and escaped titles;
+- SDF writer for molecules with 2-D coordinates and `M  CHG` charges;
 - Morgan-style circular fingerprints with Tanimoto similarity;
 - descriptors and a Lipinski rule helper;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 92 tests over every reader, selection,
+- dependency-free test harness with 104 tests over every reader, selection,
   geometry, and trajectory behaviour.

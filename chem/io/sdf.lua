@@ -140,4 +140,55 @@ function SDF.read(path, opts)
   return SDF.read_all(path, opts)[1]
 end
 
+-- Write a Molecule (not a System) with 2-D coordinates as one SDF record.
+-- `coords` defaults to chem.layout.compute(molecule).
+function SDF.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  if not coords then
+    coords = require("chem.layout").compute(molecule)
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.sdf: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  handle:write((opts.name or molecule.name or "molecule"):gsub("\n", " "), "\n")
+  handle:write("  lua-chem\n\n")
+  handle:write(string.format("%3d%3d  0  0  0  0  0  0  0  0999 V2000\n",
+    molecule.n_atoms, #molecule.bonds))
+  for index = 1, molecule.n_atoms do
+    local atom = molecule:atom(index)
+    handle:write(string.format(
+      "%10.4f%10.4f%10.4f %-3s 0  0  0  0  0  0  0  0  0  0  0  0\n",
+      coords[index][1], coords[index][2], 0, atom.symbol))
+  end
+  for _, bond in ipairs(molecule.bonds) do
+    local order
+    if bond.aromatic then
+      order = 4
+    else
+      order = math.floor(bond.order + 0.5)
+    end
+    handle:write(string.format("%3d%3d%3d  0  0  0  0\n", bond.i, bond.j, order))
+  end
+  local charged = {}
+  for index = 1, molecule.n_atoms do
+    local charge = molecule:atom(index).charge or 0
+    if charge ~= 0 then charged[#charged + 1] = { index, charge } end
+  end
+  for start = 1, #charged, 8 do
+    local slice = {}
+    for position = start, math.min(start + 7, #charged) do
+      slice[#slice + 1] = charged[position]
+    end
+    handle:write(string.format("M  CHG%3d", #slice))
+    for _, pair in ipairs(slice) do
+      handle:write(string.format("%4d%4d", pair[1], pair[2]))
+    end
+    handle:write("\n")
+  end
+  handle:write("M  END\n$$$$\n")
+  handle:close()
+  return path
+end
+
 return SDF

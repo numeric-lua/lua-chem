@@ -193,6 +193,21 @@ in the target, extra target bonds are allowed, and each target atom is used
 once.  Symmetric patterns return one mapping per symmetry operation, so
 benzene against benzene yields 12 matches.
 
+## 2-D layout and depiction
+
+```lua
+local coords = chem.layout.compute(mol)          -- {x, y} per atom
+chem.depict.svg(mol, coords, { title = "aspirin", scale = 40 })
+chem.depict.write("aspirin.svg", mol, coords)
+chem.io.sdf.write_molecule("aspirin.sdf", mol, coords)
+```
+
+`layout.compute` seeds rings as regular polygons, extends the rest from placed
+neighbours, relaxes with Fruchterman-Reingold and normalises the mean bond
+length to 1.  It is deterministic.  `depict.svg` draws labelled heteroatoms,
+double bonds as parallel lines, aromatic bonds with an inner dashed line, and
+escapes the title; it needs no external assets.
+
 ## Topologies
 
 ```lua

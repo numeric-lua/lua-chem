@@ -13,6 +13,7 @@ local files = {
   "test_analysis",
   "test_chemistry",
   "test_dcd",
+  "test_depict",
   "test_element",
   "test_measure",
   "test_mmcif",
@@ -25,6 +26,7 @@ local files = {
   "test_trajectory",
   "test_sdf",
   "test_gro",
+  "test_layout",
   "test_xyz",
 }
 

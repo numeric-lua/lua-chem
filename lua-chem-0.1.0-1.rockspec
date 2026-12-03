@@ -47,5 +47,7 @@ build = {
     ["chem.descriptors"] = "chem/descriptors.lua",
     ["chem.smarts"] = "chem/smarts.lua",
     ["chem.substructure"] = "chem/substructure.lua",
+    ["chem.layout"] = "chem/layout.lua",
+    ["chem.depict"] = "chem/depict.lua",
   },
 }
