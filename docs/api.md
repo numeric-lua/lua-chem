@@ -224,6 +224,23 @@ sigma/epsilon with the `[defaults]` combination rule.  Units are converted to
 kcal/mol and Angstrom.  Interaction functions that are not implemented are
 counted in `energy.unsupported` instead of being silently dropped.
 
+## Molecular surface
+
+```lua
+local surface = chem.surface.sas(system, { frame = 1, step = 1.0,
+  probe = 1.4, selection = "protein" })
+surface.triangles   -- flat nine-number triangles
+surface.area        -- A^2
+surface.cells       -- grid dimensions
+```
+
+The solvent-accessible surface inflates each atom by the probe radius (1.4 A
+by default) and extracts the zero isosurface of the distance field with
+marching tetrahedra on a regular grid.  Smaller `step` values give a more
+accurate area and more triangles (default 1.0 A); the grid is capped at four
+million cells.  In a scene, `{ kind = "surface", step = 0.8 }` attaches the
+mesh as `triangles` plus `area` and a default colour.
+
 ## Secondary structure
 
 ```lua

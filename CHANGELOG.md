@@ -2,6 +2,16 @@
 
 All notable changes to `lua-chem` are recorded here.
 
+## Unreleased
+
+### Added
+
+- solvent-accessible surface: `chem.surface.sas` inflates atoms by the probe
+  radius and extracts the zero isosurface with marching tetrahedra on a
+  regular grid, returning flat triangles, area and grid size; the `surface`
+  scene representation carries the mesh for the viewer, and the grid is capped
+  with a clear error asking for a larger step.
+
 ## 0.4.0 — 2026-12-03
 
 ### Added

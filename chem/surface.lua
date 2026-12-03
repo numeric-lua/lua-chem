@@ -1,0 +1,207 @@
+-- Solvent-accessible surface (SAS) via marching tetrahedra.
+--
+-- Each atom is inflated by the probe radius (1.4 A by default), and the
+-- surface is the zero isosurface of f(p) = min_i(|p-c_i| - r_i).  The field is
+-- sampled on a regular grid (1 A by default), atom spheres are stamped into
+-- the grid, and each cell is split into six tetrahedra so the isosurface is
+-- extracted without the 256-case marching-cubes table.
+--
+-- Returned triangles are flat arrays of nine numbers (three vertices), which
+-- keeps scenes JSON-friendly.  The mesh is closed but orientation is not
+-- guaranteed, so renderers should draw both faces.
+
+local Element = require("chem.element")
+
+local Surface = {}
+
+local MAX_CELLS = 4000000
+
+local function index_of(i, j, k, nx, ny)
+  return (k - 1) * nx * ny + (j - 1) * nx + i
+end
+
+local TETRAHEDRA = {
+  { 1, 2, 3, 7 }, { 1, 3, 4, 7 }, { 1, 4, 8, 7 },
+  { 1, 8, 5, 7 }, { 1, 5, 6, 7 }, { 1, 6, 2, 7 },
+}
+local EDGES = { { 1, 2 }, { 1, 3 }, { 1, 4 }, { 2, 3 }, { 2, 4 }, { 3, 4 } }
+
+local function add_triangle(triangles, a, b, c)
+  triangles[#triangles + 1] = {
+    a[1], a[2], a[3], b[1], b[2], b[3], c[1], c[2], c[3],
+  }
+end
+
+local function emit_tetrahedron(triangles, points, values)
+  local inside, count = {}, 0
+  for vertex = 1, 4 do
+    if values[vertex] < 0 then
+      inside[vertex] = true
+      count = count + 1
+    end
+  end
+  if count == 0 or count == 4 then return end
+
+  local intersections = {}
+  for _, edge in ipairs(EDGES) do
+    local first, second = edge[1], edge[2]
+    if inside[first] ~= inside[second] then
+      local denominator = values[first] - values[second]
+      local t = denominator ~= 0 and values[first] / denominator or 0.5
+      local a, b = points[first], points[second]
+      intersections[#intersections + 1] = {
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+        a[3] + (b[3] - a[3]) * t,
+      }
+    end
+  end
+
+  if #intersections == 3 then
+    add_triangle(triangles, intersections[1], intersections[2],
+      intersections[3])
+  elseif #intersections == 4 then
+    add_triangle(triangles, intersections[1], intersections[2],
+      intersections[3])
+    add_triangle(triangles, intersections[1], intersections[3],
+      intersections[4])
+  end
+end
+
+local function triangle_area(triangle)
+  local ax = triangle[4] - triangle[1]
+  local ay = triangle[5] - triangle[2]
+  local az = triangle[6] - triangle[3]
+  local bx = triangle[7] - triangle[1]
+  local by = triangle[8] - triangle[2]
+  local bz = triangle[9] - triangle[3]
+  local cx = ay * bz - az * by
+  local cy = az * bx - ax * bz
+  local cz = ax * by - ay * bx
+  return 0.5 * math.sqrt(cx * cx + cy * cy + cz * cz)
+end
+
+-- opts: frame, selection, probe (1.4), step (1.0)
+function Surface.sas(system, opts)
+  opts = opts or {}
+  local frame = opts.frame or 1
+  local probe = opts.probe or 1.4
+  local step = opts.step or 1.0
+  local selection = opts.selection or "all"
+
+  local indices = system:select(selection)
+  local centers, radii = {}, {}
+  local minx, miny, minz = math.huge, math.huge, math.huge
+  local maxx, maxy, maxz = -math.huge, -math.huge, -math.huge
+  for _, index in ipairs(indices) do
+    local atom = system.topology:atom(index)
+    local element = Element.get(atom.element or atom.symbol or "C")
+    local radius = (element and element.vdw_radius or 1.8) + probe
+    local x, y, z = system:position(frame, index)
+    centers[#centers + 1] = { x, y, z }
+    radii[#radii + 1] = radius
+    minx, maxx = math.min(minx, x - radius), math.max(maxx, x + radius)
+    miny, maxy = math.min(miny, y - radius), math.max(maxy, y + radius)
+    minz, maxz = math.min(minz, z - radius), math.max(maxz, z + radius)
+  end
+  if #centers == 0 then
+    return { triangles = {}, area = 0, cells = { 0, 0, 0 }, step = step }
+  end
+
+  minx, miny, minz = minx - step, miny - step, minz - step
+  maxx, maxy, maxz = maxx + step, maxy + step, maxz + step
+  local nx = math.floor((maxx - minx) / step) + 1
+  local ny = math.floor((maxy - miny) / step) + 1
+  local nz = math.floor((maxz - minz) / step) + 1
+  local cells = nx * ny * nz
+  if cells > MAX_CELLS then
+    error(string.format(
+      "chem.surface: grid would need %d cells (limit %d); increase opts.step",
+      cells, MAX_CELLS), 3)
+  end
+
+  local field = {}
+  for index = 1, cells do field[index] = 1e9 end
+
+  for atom = 1, #centers do
+    local center, radius = centers[atom], radii[atom]
+    local first_x = math.max(1,
+      math.floor((center[1] - radius - minx) / step) + 1)
+    local last_x = math.min(nx,
+      math.ceil((center[1] + radius - minx) / step) + 1)
+    local first_y = math.max(1,
+      math.floor((center[2] - radius - miny) / step) + 1)
+    local last_y = math.min(ny,
+      math.ceil((center[2] + radius - miny) / step) + 1)
+    local first_z = math.max(1,
+      math.floor((center[3] - radius - minz) / step) + 1)
+    local last_z = math.min(nz,
+      math.ceil((center[3] + radius - minz) / step) + 1)
+    for k = first_z, last_z do
+      local z = minz + (k - 1) * step
+      local dz = z - center[3]
+      for j = first_y, last_y do
+        local y = miny + (j - 1) * step
+        local dy = y - center[2]
+        for i = first_x, last_x do
+          local x = minx + (i - 1) * step
+          local dx = x - center[1]
+          local distance = math.sqrt(dx * dx + dy * dy + dz * dz) - radius
+          local index = index_of(i, j, k, nx, ny)
+          if distance < field[index] then field[index] = distance end
+        end
+      end
+    end
+  end
+
+  -- Corner offsets in the same order as the tetrahedra tables.
+  local CORNERS = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 }, { 1, 0, 1 }, { 1, 1, 1 }, { 0, 1, 1 },
+  }
+
+  local triangles = {}
+  for k = 1, nz - 1 do
+    for j = 1, ny - 1 do
+      for i = 1, nx - 1 do
+        local values, points = {}, {}
+        local positive, negative = 0, 0
+        for corner = 1, 8 do
+          local offset = CORNERS[corner]
+          local value = field[index_of(i + offset[1], j + offset[2],
+            k + offset[3], nx, ny)]
+          values[corner] = value
+          points[corner] = {
+            minx + (i + offset[1] - 1) * step,
+            miny + (j + offset[2] - 1) * step,
+            minz + (k + offset[3] - 1) * step,
+          }
+          if value < 0 then negative = negative + 1 else positive = positive + 1 end
+        end
+        if positive > 0 and negative > 0 then
+          for tetrahedron = 1, 6 do
+            local tet = TETRAHEDRA[tetrahedron]
+            emit_tetrahedron(triangles,
+              { points[tet[1]], points[tet[2]], points[tet[3]],
+                points[tet[4]] },
+              { values[tet[1]], values[tet[2]], values[tet[3]],
+                values[tet[4]] })
+          end
+        end
+      end
+    end
+  end
+
+  local area = 0
+  for index = 1, #triangles do area = area + triangle_area(triangles[index]) end
+
+  return {
+    triangles = triangles,
+    area = area,
+    cells = { nx, ny, nz },
+    step = step,
+    probe = probe,
+  }
+end
+
+return Surface

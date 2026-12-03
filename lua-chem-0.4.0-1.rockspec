@@ -57,5 +57,6 @@ build = {
     ["chem.depict"] = "chem/depict.lua",
     ["chem.scene"] = "chem/scene.lua",
     ["chem.ss"] = "chem/ss.lua",
+    ["chem.surface"] = "chem/surface.lua",
   },
 }

@@ -48,6 +48,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | viewer scene (atoms, bonds, representations, camera) | done |
 | secondary structure and spline-smoothed cartoon ribbons | done |
 | force-field energy from prmtop and GROMACS top (bonds, angles, dihedrals, LJ, Coulomb) | done |
+| solvent-accessible surface (marching tetrahedra) | done |
 | lua-notebooks renderer, XTC/TRR, NetCDF | next |
 | viewer widget for lua-notebooks | planned |
 

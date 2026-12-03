@@ -24,6 +24,7 @@ local CHAIN_COLORS = {
 local REPRESENTATIONS = {
   ["ball-and-stick"] = { radius = 0.28, bond_radius = 0.10 },
   cartoon = { radius = 0, bond_radius = 0 },
+  surface = { radius = 0, bond_radius = 0 },
   licorice = { radius = 0.12, bond_radius = 0.12 },
   spacefill = { radius = 1.0, bond_radius = 0.0 },
   line = { radius = 0.0, bond_radius = 0.03 },
@@ -305,6 +306,17 @@ function Scene.build(system, opts)
         definition.selection or selection, opts.assignment)
       representation.atoms = geometry.atoms
       representation.segments = geometry.segments
+    elseif kind == "surface" then
+      local surface = require("chem.surface").sas(system, {
+        frame = frame,
+        selection = definition.selection or selection,
+        probe = definition.probe,
+        step = definition.step,
+      })
+      representation.atoms = {}
+      representation.triangles = surface.triangles
+      representation.area = surface.area
+      representation.color = definition.color or { 0.72, 0.75, 0.80 }
     end
     representations[#representations + 1] = representation
   end

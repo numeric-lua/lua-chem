@@ -27,6 +27,7 @@ local files = {
   "test_scene",
   "test_selection",
   "test_smarts",
+  "test_surface",
   "test_ss",
   "test_trajectory",
   "test_top",
