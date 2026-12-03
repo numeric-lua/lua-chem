@@ -15,6 +15,7 @@ local files = {
   "test_dcd",
   "test_depict",
   "test_element",
+  "test_ff",
   "test_measure",
   "test_mmcif",
   "test_mol2",

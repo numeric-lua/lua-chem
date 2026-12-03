@@ -8,6 +8,10 @@ All notable changes to `lua-chem` are recorded here.
 
 ### Added
 
+- force-field energy from Amber prmtop parameters: bonds, angles, periodic
+  dihedrals, Lennard-Jones and Coulomb with `EXCLUDED_ATOMS_LIST`, 1-4
+  scaling from `SCEE`/`SCNB` (or the 1-4 LJ coefficients) and an optional
+  cutoff;
 - secondary-structure assignment with Kabsch-Sander hydrogen bonds: donor
   hydrogens from the structure or estimated along C->N, i -> i+4 helix
   detection, mutual/parallel strand bridges, per-residue letters and

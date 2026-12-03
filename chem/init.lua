@@ -36,6 +36,7 @@ local Layout = require("chem.layout")
 local Depict = require("chem.depict")
 local Scene = require("chem.scene")
 local SS = require("chem.ss")
+local FF = require("chem.ff")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -59,6 +60,10 @@ chem.layout = Layout
 chem.depict = Depict
 chem.scene = Scene
 chem.ss = SS
+chem.ff = FF
+chem.energy = function(system, parameters, opts)
+  return FF.energy(system, parameters, opts)
+end
 
 function chem.from_smiles(text)
   return SMILES.parse(text)

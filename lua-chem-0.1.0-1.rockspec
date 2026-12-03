@@ -27,6 +27,7 @@ build = {
   modules = {
     chem = "chem/init.lua",
     ["chem.element"] = "chem/element.lua",
+    ["chem.ff"] = "chem/ff.lua",
     ["chem.structure"] = "chem/structure.lua",
     ["chem.selection"] = "chem/selection.lua",
     ["chem.measure"] = "chem/measure.lua",

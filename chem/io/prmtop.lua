@@ -184,4 +184,32 @@ function PRMTOP.read(path, opts)
   return PRMTOP.parse(text, opts)
 end
 
+-- Decoded sections by name, for parameter consumers such as chem.ff.
+local function decoded_sections(lines)
+  local sections = section_map(lines)
+  local values = {}
+  for name, section in pairs(sections) do
+    if type(name) == "string" then
+      values[name] = decode_section(section)
+    end
+  end
+  return values
+end
+
+-- Returns the topology and every decoded section.
+function PRMTOP.read_full(path)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.prmtop: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  local lines = {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    lines[#lines + 1] = line
+  end
+  local topology = PRMTOP.parse(text, { source = path })
+  return topology, decoded_sections(lines)
+end
+
 return PRMTOP

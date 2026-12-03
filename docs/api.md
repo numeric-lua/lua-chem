@@ -193,6 +193,22 @@ in the target, extra target bonds are allowed, and each target atom is used
 once.  Symmetric patterns return one mapping per symmetry operation, so
 benzene against benzene yields 12 matches.
 
+## Force-field energy
+
+```lua
+local ff = chem.ff.load("system.prmtop")      -- topology + all sections
+local energy = chem.ff.energy(system, ff)    -- kcal/mol, frame 1 by default
+energy.bonds, energy.angles, energy.dihedrals, energy.vdw,
+energy.electrostatic, energy.total
+```
+
+Bonds use `k (r-r0)^2`, angles `k (theta-theta0)^2`, dihedrals
+`(Vn/2)(1+cos(n phi-phase))`, Lennard-Jones `A/r^12 - B/r^6` and Coulomb
+`332.0716 qi qj / r`.  `EXCLUDED_ATOMS_LIST` removes 1-2 and 1-3 pairs; 1-4
+pairs come from the dihedrals and are divided by `SCEE_SCALE_FACTOR` and
+`SCNB_SCALE_FACTOR` (or use the `LENNARD_JONES_14_*` coefficients when
+present).  `opts.cutoff` skips non-bonded pairs beyond a distance.
+
 ## Secondary structure
 
 ```lua

@@ -17,6 +17,7 @@ end
 local modules = {
   "chem/init.lua",
   "chem/element.lua",
+  "chem/ff.lua",
   "chem/structure.lua",
   "chem/selection.lua",
   "chem/measure.lua",
