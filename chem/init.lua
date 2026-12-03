@@ -24,6 +24,8 @@ local INPCRD = require("chem.io.inpcrd")
 local PSF = require("chem.io.psf")
 local TOP = require("chem.io.top")
 local NETCDF = require("chem.io.netcdf")
+local XTC = require("chem.io.xtc")
+local TRR = require("chem.io.trr")
 local Molecule = require("chem.molecule")
 local SMILES = require("chem.smiles")
 local Fingerprint = require("chem.fingerprint")
@@ -66,7 +68,7 @@ function chem.match(molecule, pattern)
 end
 chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
   gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF,
-  top = TOP, netcdf = NETCDF }
+  top = TOP, netcdf = NETCDF, xtc = XTC, trr = TRR }
 
 local System = Structure.System
 
@@ -170,6 +172,8 @@ local readers = {
   nc = NETCDF.read,
   ncdf = NETCDF.read,
   netcdf = NETCDF.read,
+  xtc = XTC.read,
+  trr = TRR.read,
 }
 
 local function format_of(path)

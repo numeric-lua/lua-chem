@@ -31,6 +31,7 @@ local files = {
   "test_sdf",
   "test_gro",
   "test_layout",
+  "test_xtc",
   "test_xyz",
 }
 

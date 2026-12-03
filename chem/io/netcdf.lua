@@ -11,6 +11,7 @@
 
 local ffi = require("ffi")
 local Structure = require("chem.structure")
+local Binary = require("chem.io.binary")
 
 local NetCDF = {}
 
@@ -33,37 +34,8 @@ end
 local Reader = {}
 Reader.__index = Reader
 
--- NetCDF stores every header integer big-endian.
-local function be_uint(data, position, size)
-  local value = 0
-  for offset = 1, size do
-    value = value * 256 + data:byte(position + offset)
-  end
-  return value
-end
-
-local function be_int(data, position, size)
-  local value = be_uint(data, position, size)
-  local limit = 2 ^ (size * 8 - 1)
-  if value >= limit then value = value - 2 * limit end
-  return value
-end
-
--- IEEE-754 values are big-endian on disk and little-endian in memory here.
-local function be_float(data, position)
-  local buffer = ffi.new("uint8_t[4]")
-  for index = 0, 3 do buffer[index] = data:byte(position + 3 - index) end
-  return ffi.cast("const float*", buffer)[0]
-end
-
-local function be_double(data, position)
-  local buffer = ffi.new("uint8_t[8]")
-  for index = 0, 7 do buffer[index] = data:byte(position + 7 - index) end
-  return ffi.cast("const double*", buffer)[0]
-end
-
 local function read_int(reader)
-  local value = be_int(reader.data, reader.position, reader.int_size)
+  local value = Binary.int(reader.data, reader.position + 1, reader.int_size)
   reader.position = reader.position + reader.int_size
   return value
 end
@@ -85,19 +57,19 @@ local function decode(reader, type_id, count)
   local values = {}
   if type_id == TYPE.FLOAT then
     for index = 0, count - 1 do
-      values[#values + 1] = be_float(data, position + index * 4)
+      values[#values + 1] = Binary.float(data, position + index * 4)
     end
   elseif type_id == TYPE.DOUBLE then
     for index = 0, count - 1 do
-      values[#values + 1] = be_double(data, position + index * 8)
+      values[#values + 1] = Binary.double(data, position + index * 8)
     end
   elseif type_id == TYPE.INT then
     for index = 0, count - 1 do
-      values[#values + 1] = be_int(data, position + index * 4, 4)
+      values[#values + 1] = Binary.int(data, position + index * 4, 4)
     end
   elseif type_id == TYPE.SHORT then
     for index = 0, count - 1 do
-      values[#values + 1] = be_int(data, position + index * 2, 2)
+      values[#values + 1] = Binary.int(data, position + index * 2, 2)
     end
   elseif type_id == TYPE.BYTE then
     for index = 0, count - 1 do

@@ -67,8 +67,16 @@ All notable changes to `lua-chem` are recorded here.
   attributes and variables, fixed and record variables with the interleaved
   record stride, plus an Amber trajectory adapter that reads `coordinates`,
   `time`, `cell_lengths` and `cell_angles`;
+- XTC reader with the GROMACS 3dfcoord decoder (precision, min/max integers,
+  small-integer runs, the water-pair swap, <=9-atom raw frames), validated
+  against a real 5,547-atom trajectory;
+- TRR reader for the uncompressed GROMACS layout (title header, prologue,
+  natoms/step/time/lambda, box, float32 coordinates), cross-checked against
+  XTC on the same run;
+- shared big-endian binary helpers (`chem.io.binary`) used by NetCDF, XTC and
+  TRR;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 123 tests over every reader, selection,
+- dependency-free test harness with 134 tests over every reader, selection,
   geometry, and trajectory behaviour.

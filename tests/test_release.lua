@@ -41,7 +41,10 @@ local modules = {
   "chem/io/inpcrd.lua",
   "chem/io/psf.lua",
   "chem/io/top.lua",
+  "chem/io/binary.lua",
   "chem/io/netcdf.lua",
+  "chem/io/xtc.lua",
+  "chem/io/trr.lua",
 }
 
 test("VERSION matches the rockspec filename and tag", function()

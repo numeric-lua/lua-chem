@@ -262,6 +262,15 @@ traj:frame(2)
 traj:rmsd(traj, 2, 1)          -- frame 2 against frame 1
 ```
 
+XTC and TRR (GROMACS) also need a topology; the XTC decoder implements the
+3dfcoord compression (precision, min/max integers, small-integer runs and the
+water-pair swap), and TRR reads the uncompressed frames:
+
+```lua
+local traj = chem.load("run.xtc", { topology = "system.tpr" })
+local traj = chem.load("run.trr", { topology = "system.psf" })
+```
+
 NetCDF (Amber) trajectories work the same way and carry times and cell
 lengths when present:
 
