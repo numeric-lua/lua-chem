@@ -22,6 +22,7 @@ local DCD = require("chem.io.dcd")
 local PRMTOP = require("chem.io.prmtop")
 local INPCRD = require("chem.io.inpcrd")
 local PSF = require("chem.io.psf")
+local TOP = require("chem.io.top")
 local Molecule = require("chem.molecule")
 local SMILES = require("chem.smiles")
 local Fingerprint = require("chem.fingerprint")
@@ -61,7 +62,8 @@ function chem.match(molecule, pattern)
   return Substructure.contains(molecule, pattern)
 end
 chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
-  gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF }
+  gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF,
+  top = TOP }
 
 local System = Structure.System
 
@@ -196,6 +198,9 @@ function chem.load_topology(path, opts)
   if extension == "psf" then
     return PSF.read(path, opts)
   end
+  if extension == "top" or extension == "itp" then
+    return TOP.read(path, opts)
+  end
   local system = chem.load(path, opts)
   return system.topology
 end
@@ -222,7 +227,7 @@ function chem.parse(text, format, opts)
   local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse,
     cif = CIF.parse, mmcif = CIF.parse, mol2 = MOL2.parse, mol = SDF.parse,
     sdf = SDF.parse, gro = GRO.parse, prmtop = PRMTOP.parse,
-    psf = PSF.parse })[format]
+    psf = PSF.parse, top = TOP.parse })[format]
   if not parser then
     error("chem.parse: unsupported format '" .. tostring(format) .. "'", 3)
   end

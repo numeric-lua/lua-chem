@@ -37,7 +37,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
 | superposition (Horn quaternion) and RMSD | done |
 | DCD trajectory reader (needs a topology) | done |
-| Amber prmtop + inpcrd, CHARMM PSF | done |
+| Amber prmtop + inpcrd, CHARMM PSF, GROMACS .top/.itp | done |
 | SMILES parser and molecular graph | done |
 | Morgan fingerprints + Tanimoto | done |
 | descriptors: formula, MW, HBD/HBA, rings, rotatable | done |
@@ -45,7 +45,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | SMARTS parser and substructure search | done |
 | 2-D layout and SVG depiction | done |
-| XTC/TRR, viewer widget | next |
+| XTC/TRR, NetCDF, viewer widget | next |
 | viewer widget for lua-notebooks | planned |
 
 ## Install

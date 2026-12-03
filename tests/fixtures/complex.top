@@ -1,0 +1,36 @@
+; lua-chem topology fixture
+[ defaults ]
+1 2 yes 0.5 0.8333
+
+[ atomtypes ]
+CT   6  12.011  0.0  A  0.3399  0.4577
+N3   7  14.007  0.0  A  0.3250  0.7110
+OW   8  15.999  0.0  A  0.3150  0.6360
+HW   1   1.008  0.0  A  0.0000  0.0000
+
+[ moleculetype ]
+ALA 3
+[ atoms ]
+1 N3 1 ALA N   1 -0.300 14.007
+2 CT 1 ALA CA  1  0.100 12.011
+3 CT 1 ALA C   1  0.600 12.011
+[ bonds ]
+1 2
+2 3
+
+[ moleculetype ]
+SOL 2
+[ atoms ]
+1 OW 1 SOL OW  1 -0.834 15.999
+2 HW 1 SOL HW1 1  0.417  1.008
+3 HW 1 SOL HW2 1  0.417  1.008
+[ bonds ]
+1 2
+1 3
+
+[ system ]
+lua-chem test
+
+[ molecules ]
+ALA 1
+SOL 2

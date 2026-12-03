@@ -40,6 +40,7 @@ build = {
     ["chem.io.prmtop"] = "chem/io/prmtop.lua",
     ["chem.io.inpcrd"] = "chem/io/inpcrd.lua",
     ["chem.io.psf"] = "chem/io/psf.lua",
+    ["chem.io.top"] = "chem/io/top.lua",
     ["chem.analysis"] = "chem/analysis.lua",
     ["chem.molecule"] = "chem/molecule.lua",
     ["chem.smiles"] = "chem/smiles.lua",

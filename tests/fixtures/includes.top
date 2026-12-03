@@ -1,0 +1,7 @@
+#include "include.itp"
+
+[ system ]
+included ion
+
+[ molecules ]
+ION 2

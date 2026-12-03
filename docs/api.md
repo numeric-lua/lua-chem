@@ -213,8 +213,14 @@ escapes the title; it needs no external assets.
 ```lua
 local topology = chem.load_topology("system.prmtop")     -- Amber prmtop
 local topology = chem.load_topology("system.psf")        -- CHARMM PSF
+local topology = chem.load_topology("system.top")        -- GROMACS .top
 local system = chem.load_complex("system.prmtop", "system.inpcrd")
 ```
+
+The GROMACS reader follows `#include` files relative to the including file,
+skips `#define`/`#ifdef` directives, instantiates every `[ molecules ]` entry
+(with atom and residue offsets), and falls back to one instance of each
+`[ moleculetype ]` when there is no `[ molecules ]` section.
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores

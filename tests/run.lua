@@ -24,6 +24,7 @@ local files = {
   "test_selection",
   "test_smarts",
   "test_trajectory",
+  "test_top",
   "test_sdf",
   "test_gro",
   "test_layout",

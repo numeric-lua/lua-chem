@@ -40,6 +40,8 @@ All notable changes to `lua-chem` are recorded here.
   sections, and BOX_DIMENSIONS;
 - Amber inpcrd reader with optional box and a required topology;
 - CHARMM PSF reader with !NATOM and !NBOND and segid chains;
+- GROMACS .top/.itp reader: atomtypes, moleculetypes, atoms, bonds, #include
+  resolution, and [ molecules ] instantiation with atom/residue offsets;
 - `chem.load_topology` and `chem.load_complex`, and DCD/inpcrd can pair with
   prmtop or PSF topology files;
 - SMILES parser (organic subset, aromatic atoms, branches, ring closures,
@@ -61,5 +63,5 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 104 tests over every reader, selection,
+- dependency-free test harness with 109 tests over every reader, selection,
   geometry, and trajectory behaviour.
