@@ -42,8 +42,15 @@ All notable changes to `lua-chem` are recorded here.
 - CHARMM PSF reader with !NATOM and !NBOND and segid chains;
 - `chem.load_topology` and `chem.load_complex`, and DCD/inpcrd can pair with
   prmtop or PSF topology files;
+- SMILES parser (organic subset, aromatic atoms, branches, ring closures,
+  components, wildcards, and bracket isotopes/charges/hydrogens);
+- molecular graph with implicit hydrogens, Hill formula, molecular weight,
+  smallest ring set, aromatic ring counting, rotatable bonds, and Lipinski
+  donor/acceptor counts;
+- Morgan-style circular fingerprints with Tanimoto similarity;
+- descriptors and a Lipinski rule helper;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 74 tests over every reader, selection,
+- dependency-free test harness with 83 tests over every reader, selection,
   geometry, and trajectory behaviour.

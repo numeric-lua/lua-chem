@@ -38,9 +38,12 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | superposition (Horn quaternion) and RMSD | done |
 | DCD trajectory reader (needs a topology) | done |
 | Amber prmtop + inpcrd, CHARMM PSF | done |
+| SMILES parser and molecular graph | done |
+| Morgan fingerprints + Tanimoto | done |
+| descriptors: formula, MW, HBD/HBA, rings, rotatable | done |
 | XTC/TRR, NetCDF, GROMACS .top | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
-| cheminformatics: SMILES, rings, fingerprints, descriptors | planned |
+| SMARTS/substructure search, 2-D layout | next |
 | viewer widget for lua-notebooks | planned |
 
 ## Install

@@ -22,6 +22,10 @@ local DCD = require("chem.io.dcd")
 local PRMTOP = require("chem.io.prmtop")
 local INPCRD = require("chem.io.inpcrd")
 local PSF = require("chem.io.psf")
+local Molecule = require("chem.molecule")
+local SMILES = require("chem.smiles")
+local Fingerprint = require("chem.fingerprint")
+local Descriptors = require("chem.descriptors")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -35,6 +39,14 @@ chem.element = Element
 chem.selection = Selection
 chem.measure = Measure
 chem.analysis = Analysis
+chem.molecule = Molecule
+chem.smiles = SMILES
+chem.fingerprint = Fingerprint
+chem.descriptors = Descriptors
+
+function chem.from_smiles(text)
+  return SMILES.parse(text)
+end
 chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
   gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF }
 

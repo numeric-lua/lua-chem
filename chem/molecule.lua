@@ -1,0 +1,342 @@
+-- Molecular graph: atoms, bonds, implicit hydrogens, rings and bulk
+-- properties.  This is the object the SMILES parser produces and the
+-- fingerprint/descriptor/substructure code consumes.
+
+local Element = require("chem.element")
+
+local Molecule = {}
+Molecule.__index = Molecule
+
+-- Typical valences used to fill implicit hydrogens for organic-subset atoms.
+local VALENCE = {
+  B = 3, C = 4, N = 3, O = 2, P = 3, S = 2,
+  F = 1, Cl = 1, Br = 1, I = 1, H = 1,
+}
+
+local AROMATIC_ORDER = 1.5
+
+function Molecule.new(opts)
+  opts = opts or {}
+  return setmetatable({
+    atoms = {},
+    bonds = {},
+    n_atoms = 0,
+    name = opts.name,
+  }, Molecule)
+end
+
+-- spec: symbol, aromatic, charge, isotope, hydrogens (explicit), wildcard
+function Molecule:add_atom(spec)
+  local element = spec.element
+  if not element and spec.symbol and spec.symbol ~= "*" then
+    element = Element.get(spec.symbol)
+    if not element then
+      error("chem.molecule: unknown element '" .. tostring(spec.symbol) .. "'", 3)
+    end
+  end
+  self.n_atoms = self.n_atoms + 1
+  local atom = {
+    index = self.n_atoms,
+    element = element,
+    symbol = element and element.symbol or "*",
+    aromatic = spec.aromatic or false,
+    charge = spec.charge or 0,
+    isotope = spec.isotope,
+    explicit_hydrogens = spec.hydrogens,
+    chirality = spec.chirality,
+    wildcard = spec.wildcard or false,
+  }
+  self.atoms[atom.index] = atom
+  return atom.index
+end
+
+function Molecule:add_bond(i, j, order, aromatic)
+  if not self.atoms[i] or not self.atoms[j] then
+    error(string.format("chem.molecule: bond (%s, %s) refers to a missing atom",
+      tostring(i), tostring(j)), 3)
+  end
+  if i == j then return nil end
+  local bond = {
+    i = i, j = j,
+    order = order or (aromatic and AROMATIC_ORDER) or 1,
+    aromatic = aromatic or (order == AROMATIC_ORDER) or false,
+  }
+  self.bonds[#self.bonds + 1] = bond
+  return bond
+end
+
+function Molecule:atom(index)
+  return self.atoms[index]
+end
+
+-- list of {index, bond} for atom i
+function Molecule:neighbors(i)
+  local result = {}
+  for _, bond in ipairs(self.bonds) do
+    if bond.i == i then
+      result[#result + 1] = { index = bond.j, bond = bond }
+    elseif bond.j == i then
+      result[#result + 1] = { index = bond.i, bond = bond }
+    end
+  end
+  return result
+end
+
+function Molecule:degree(i)
+  return #self:neighbors(i)
+end
+
+function Molecule:hydrogen_count(i)
+  local atom = self.atoms[i]
+  if not atom then
+    error(string.format("chem.molecule: atom %s is out of range", tostring(i)), 3)
+  end
+  if atom.explicit_hydrogens ~= nil then
+    return atom.explicit_hydrogens
+  end
+  if atom.wildcard or atom.aromatic and atom.symbol == "*" then
+    return 0
+  end
+  local sum = 0
+  for _, neighbor in ipairs(self:neighbors(i)) do
+    sum = sum + neighbor.bond.order
+  end
+  local valence = VALENCE[atom.symbol] or 0
+  local hydrogens = math.floor(valence - sum + 0.5)
+  if hydrogens < 0 then hydrogens = 0 end
+  return hydrogens
+end
+
+function Molecule:total_hydrogens()
+  local total = 0
+  for i = 1, self.n_atoms do total = total + self:hydrogen_count(i) end
+  return total
+end
+
+function Molecule:formula()
+  local counts, order = {}, {}
+  for i = 1, self.n_atoms do
+    local symbol = self.atoms[i].symbol
+    if symbol ~= "*" then
+      if not counts[symbol] then order[#order + 1] = symbol end
+      counts[symbol] = (counts[symbol] or 0) + 1
+    end
+  end
+  local hydrogens = self:total_hydrogens()
+  if hydrogens > 0 then
+    if not counts.H then order[#order + 1] = "H" end
+    counts.H = (counts.H or 0) + hydrogens
+  end
+  -- Hill order: C, H, then alphabetical.
+  local parts = {}
+  if counts.C then
+    parts[#parts + 1] = "C" .. (counts.C > 1 and counts.C or "")
+    counts.C = nil
+  end
+  if counts.H then
+    parts[#parts + 1] = "H" .. (counts.H > 1 and counts.H or "")
+    counts.H = nil
+  end
+  local rest = {}
+  for symbol in pairs(counts) do rest[#rest + 1] = symbol end
+  table.sort(rest)
+  for _, symbol in ipairs(rest) do
+    parts[#parts + 1] = symbol .. (counts[symbol] > 1 and counts[symbol] or "")
+  end
+  return table.concat(parts)
+end
+
+function Molecule:molecular_weight()
+  local weight = 0
+  for i = 1, self.n_atoms do
+    local atom = self.atoms[i]
+    if atom.element then
+      weight = weight + (atom.isotope or atom.element.mass)
+    end
+    weight = weight + self:hydrogen_count(i) * Element.get("H").mass
+  end
+  return weight
+end
+
+function Molecule:charge()
+  local total = 0
+  for i = 1, self.n_atoms do total = total + (self.atoms[i].charge or 0) end
+  return total
+end
+
+function Molecule:components()
+  local seen, components = {}, 0
+  for start = 1, self.n_atoms do
+    if not seen[start] then
+      components = components + 1
+      local stack = { start }
+      seen[start] = true
+      while #stack > 0 do
+        local index = table.remove(stack)
+        for _, neighbor in ipairs(self:neighbors(index)) do
+          if not seen[neighbor.index] then
+            seen[neighbor.index] = true
+            stack[#stack + 1] = neighbor.index
+          end
+        end
+      end
+    end
+  end
+  return components
+end
+
+-- Shortest path from `from` to `to` that does not use `skip_bond`.
+function Molecule:_shortest_path(from, to, skip_bond)
+  local previous, queue, head = {}, { from }, 1
+  previous[from] = false
+  while head <= #queue do
+    local index = queue[head]
+    head = head + 1
+    if index == to then
+      local path = {}
+      local cursor = to
+      while cursor do
+        table.insert(path, 1, cursor)
+        cursor = previous[cursor]
+      end
+      return path
+    end
+    for _, neighbor in ipairs(self:neighbors(index)) do
+      if neighbor.bond ~= skip_bond and previous[neighbor.index] == nil then
+        previous[neighbor.index] = index
+        queue[#queue + 1] = neighbor.index
+      end
+    end
+  end
+  return nil
+end
+
+-- Smallest set of rings (approximate SSSR): the shortest cycle through each
+-- bond, deduplicated, then trimmed to the Euler ring count.
+function Molecule:rings()
+  if self._rings then return self._rings end
+  local cycles, seen = {}, {}
+  for _, bond in ipairs(self.bonds) do
+    local path = self:_shortest_path(bond.i, bond.j, bond)
+    if path then
+      local sorted = {}
+      for _, index in ipairs(path) do sorted[#sorted + 1] = index end
+      table.sort(sorted)
+      local key = table.concat(sorted, ",")
+      if not seen[key] then
+        seen[key] = true
+        cycles[#cycles + 1] = path
+      end
+    end
+  end
+  table.sort(cycles, function(a, b) return #a < #b end)
+  local expected = #self.bonds - self.n_atoms + self:components()
+  local result = {}
+  for index = 1, math.min(expected, #cycles) do
+    result[index] = cycles[index]
+  end
+  self._rings = result
+  return result
+end
+
+function Molecule:ring_count()
+  return #self:rings()
+end
+
+function Molecule:is_in_ring(atom_index)
+  for _, ring in ipairs(self:rings()) do
+    for _, index in ipairs(ring) do
+      if index == atom_index then return true end
+    end
+  end
+  return false
+end
+
+function Molecule:aromatic_atoms()
+  local count = 0
+  for i = 1, self.n_atoms do
+    if self.atoms[i].aromatic then count = count + 1 end
+  end
+  return count
+end
+
+function Molecule:aromatic_rings()
+  local count = 0
+  for _, ring in ipairs(self:rings()) do
+    local aromatic = true
+    for _, index in ipairs(ring) do
+      if not self.atoms[index].aromatic then aromatic = false; break end
+    end
+    if aromatic then count = count + 1 end
+  end
+  return count
+end
+
+-- Rotatable bonds: single, acyclic, between two atoms that both have at
+-- least one other heavy neighbour.
+function Molecule:rotatable_bonds()
+  local count = 0
+  for _, bond in ipairs(self.bonds) do
+    if bond.order == 1 and not bond.aromatic then
+      local in_ring = false
+      for _, ring in ipairs(self:rings()) do
+        for position, index in ipairs(ring) do
+          local next_index = ring[position % #ring + 1]
+          if (index == bond.i and next_index == bond.j) or
+             (index == bond.j and next_index == bond.i) then
+            in_ring = true
+            break
+          end
+        end
+        if in_ring then break end
+      end
+      if not in_ring then
+        local function heavy_degree(atom)
+          local degree = 0
+          for _, neighbor in ipairs(self:neighbors(atom)) do
+            if self.atoms[neighbor.index].symbol ~= "H" then
+              degree = degree + 1
+            end
+          end
+          return degree
+        end
+        if heavy_degree(bond.i) >= 2 and heavy_degree(bond.j) >= 2 then
+          count = count + 1
+        end
+      end
+    end
+  end
+  return count
+end
+
+-- Hydrogen-bond donors/acceptors counted the Lipinski way.
+function Molecule:hydrogen_bond_donors()
+  local count = 0
+  for i = 1, self.n_atoms do
+    local atom = self.atoms[i]
+    if (atom.symbol == "N" or atom.symbol == "O") and
+       self:hydrogen_count(i) > 0 then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+function Molecule:hydrogen_bond_acceptors()
+  local count = 0
+  for i = 1, self.n_atoms do
+    local symbol = self.atoms[i].symbol
+    if symbol == "N" or symbol == "O" then count = count + 1 end
+  end
+  return count
+end
+
+function Molecule:heavy_atoms()
+  local count = 0
+  for i = 1, self.n_atoms do
+    if self.atoms[i].symbol ~= "H" then count = count + 1 end
+  end
+  return count
+end
+
+return Molecule

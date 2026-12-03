@@ -130,6 +130,48 @@ m.transform(points, fit)
 m.degrees(radians)
 ```
 
+## Chemistry
+
+```lua
+local mol = chem.from_smiles("c1ccccc1")
+mol = chem.smiles.parse("CCO")
+```
+
+The parser understands the organic subset, aromatic lowercase atoms, branches,
+ring closures (`1`-`9`, `%nn`), `- = # : / \`, `.` components, `*`, and bracket
+atoms with isotope, chirality, explicit hydrogens and charge (`[13CH3-]`,
+`[nH]`, `[NH4+]`).  Stereochemistry is stored on the atom but not interpreted.
+
+Molecule:
+
+```lua
+mol:formula()                  -- Hill order, hydrogens included
+mol:molecular_weight()
+mol:rings()                    -- smallest set of rings, each a list of atoms
+mol:ring_count()
+mol:aromatic_rings(), mol:aromatic_atoms()
+mol:is_in_ring(atom)
+mol:neighbors(atom), mol:degree(atom)
+mol:hydrogen_count(atom)
+mol:rotatable_bonds()
+mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
+mol:components(), mol:charge(), mol:heavy_atoms()
+```
+
+Fingerprints and descriptors:
+
+```lua
+local fingerprint = chem.fingerprint.morgan(mol, { radius = 2 })
+chem.fingerprint.tanimoto(a, b)
+chem.fingerprint.size(fingerprint)
+chem.fingerprint.from_smiles("CCO")
+
+local d = chem.descriptors.calculate(mol)
+-- formula, molecular_weight, heavy_atoms, hydrogens, charge, rings,
+-- aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba, components
+chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass` and `descriptors`
+```
+
 ## Topologies
 
 ```lua

@@ -11,6 +11,7 @@ local chem = require("chem")
 
 local files = {
   "test_analysis",
+  "test_chemistry",
   "test_dcd",
   "test_element",
   "test_measure",
