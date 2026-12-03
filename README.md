@@ -28,7 +28,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | area | state |
 | --- | --- |
 | periodic table (118 elements, masses, radii, colours) | done |
-| PDB reader: ATOM/HETATM, CONECT, MODEL/ENDMDL, CRYST1 | done |
+| PDB reader and writer: ATOM/HETATM, CONECT, MODEL/ENDMDL, CRYST1 | done |
 | mmCIF atom_site, models, covalent links, unit cell | done |
 | mol2 (Tripos), SDF/molfile V2000, GRO | done |
 | XYZ reader, multi-frame | done |

@@ -187,4 +187,56 @@ function PDB.read(path, opts)
   return PDB.parse(text, opts)
 end
 
+
+-- Write a System as PDB.  One MODEL per frame when there is more than one,
+-- CONECT for each bond, CRYST1 when the topology carries a unit cell.
+function PDB.write(path, system, opts)
+  opts = opts or {}
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.pdb: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+
+  local topology = system.topology
+  if topology.title then
+    handle:write(string.format("TITLE     %s\n", topology.title:sub(1, 70)))
+  end
+  local cell = topology.unit_cell
+  if cell and cell.a then
+    handle:write(string.format(
+      "CRYST1%9.3f%9.3f%9.3f%7.2f%7.2f%7.2f P 1           1\n",
+      cell.a, cell.b, cell.c, cell.alpha or 90, cell.beta or 90,
+      cell.gamma or 90))
+  end
+
+  local multiple = system:n_frames() > 1
+  for frame_index = 1, system:n_frames() do
+    if multiple then
+      handle:write(string.format("MODEL     %4d\n", frame_index))
+    end
+    for index, atom in ipairs(topology.atoms) do
+      local x, y, z = system:position(frame_index, index)
+      local name = atom.name:sub(1, 4)
+      local record = atom.hetero and "HETATM" or "ATOM  "
+      handle:write(string.format(
+        "%s%5d %-4s %3s %1s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f          %2s  \n",
+        record, index, name, atom.residue_name:sub(1, 3),
+        atom.chain or " ", atom.resseq,
+        x, y, z, atom.occupancy or 1.00, atom.bfactor or 0.00,
+        atom.symbol))
+    end
+    handle:write("TER\n")
+    if multiple then
+      handle:write("ENDMDL\n")
+    end
+  end
+
+  for _, bond in ipairs(topology.bonds) do
+    handle:write(string.format("CONECT%5d%5d\n", bond.i, bond.j))
+  end
+  handle:write("END\n")
+  handle:close()
+  return path
+end
+
 return PDB

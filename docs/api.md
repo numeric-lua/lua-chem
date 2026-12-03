@@ -20,6 +20,12 @@ Supported formats in 0.1.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
 `chem.io.sdf.read_all(path)` returns every record of an SDF file as a list
 of Systems; `chem.load` on an SDF returns the first record.
 
+Writing is available for PDB:
+
+```lua
+chem.save("out.pdb", system)          -- one MODEL per frame
+```
+
 ## System
 
 A `System` is a `Topology` plus zero or more coordinate frames.

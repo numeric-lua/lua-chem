@@ -31,5 +31,7 @@ All notable changes to `lua-chem` are recorded here.
 - geometry primitives: distance, angle, IUPAC dihedral, centroid,
   mass-weighted centre of mass, radius of gyration, raw RMSD, and Horn
   quaternion superposition;
-- dependency-free test harness with 31 tests over PDB, XYZ, selection,
+- PDB writer with `MODEL` frames, `CONECT`, `CRYST1` and a read/write round
+  trip;
+- dependency-free test harness with 48 tests over every reader, selection,
   geometry, and trajectory behaviour.

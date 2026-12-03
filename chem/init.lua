@@ -152,6 +152,15 @@ function chem.load(path, opts)
 end
 
 -- Parse an in-memory string.
+-- Write a System to disk; only the PDB writer is available in 0.1.0.
+function chem.save(path, system, opts)
+  local extension = (format_of(path) or "pdb"):lower()
+  if extension ~= "pdb" and extension ~= "ent" then
+    error("chem.save: no writer for '" .. tostring(path) .. "'", 3)
+  end
+  return PDB.write(path, system, opts)
+end
+
 function chem.parse(text, format, opts)
   opts = opts or {}
   format = (format or "pdb"):lower()
