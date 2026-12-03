@@ -45,5 +45,7 @@ build = {
     ["chem.smiles"] = "chem/smiles.lua",
     ["chem.fingerprint"] = "chem/fingerprint.lua",
     ["chem.descriptors"] = "chem/descriptors.lua",
+    ["chem.smarts"] = "chem/smarts.lua",
+    ["chem.substructure"] = "chem/substructure.lua",
   },
 }

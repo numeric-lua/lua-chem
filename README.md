@@ -43,7 +43,8 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | descriptors: formula, MW, HBD/HBA, rings, rotatable | done |
 | XTC/TRR, NetCDF, GROMACS .top | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
-| SMARTS/substructure search, 2-D layout | next |
+| SMARTS parser and substructure search | done |
+| 2-D layout, XTC/TRR, viewer | next |
 | viewer widget for lua-notebooks | planned |
 
 ## Install

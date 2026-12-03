@@ -172,6 +172,27 @@ local d = chem.descriptors.calculate(mol)
 chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass` and `descriptors`
 ```
 
+## Substructure search
+
+```lua
+chem.smarts.parse("c1ccccc1")          -- compiled pattern
+chem.substructure.match(mol, "C(=O)O") -- list of mappings
+chem.substructure.match(mol, pattern, { limit = 100 })
+chem.substructure.contains(mol, "n1ccccc1")
+chem.substructure.atoms(mol, "[R]")    -- matched target atoms, sorted
+chem.match(mol, "C(=O)O")              -- boolean convenience
+```
+
+SMARTS support: element symbols (`C`) and aromatic symbols (`c`), `*`, `#n`,
+`Dn`, `Xn`, `Hn`, `Rn`, `rn`, `+`/`-`/`+n`/`-n`, `!` negation, `;` AND, `,`
+OR, combined expressions such as `[NH4+]` or `[CH2]`, and the bond operators
+`- = # : ~`.  Branches, ring closures and `.` behave as in SMILES.
+
+Matching is a non-induced subgraph isomorphism: every pattern bond must exist
+in the target, extra target bonds are allowed, and each target atom is used
+once.  Symmetric patterns return one mapping per symmetry operation, so
+benzene against benzene yields 12 matches.
+
 ## Topologies
 
 ```lua

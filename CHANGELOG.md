@@ -47,10 +47,14 @@ All notable changes to `lua-chem` are recorded here.
 - molecular graph with implicit hydrogens, Hill formula, molecular weight,
   smallest ring set, aromatic ring counting, rotatable bonds, and Lipinski
   donor/acceptor counts;
+- SMARTS parser with atom primitives (#n, Dn, Hn, Rn, rn, charge, negation,
+  AND/OR lists, combined [NH4+]-style expressions) and bond operators;
+- substructure search by backtracking subgraph isomorphism, with `contains`,
+  `match`, `atoms` and a `chem.match` convenience;
 - Morgan-style circular fingerprints with Tanimoto similarity;
 - descriptors and a Lipinski rule helper;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 83 tests over every reader, selection,
+- dependency-free test harness with 92 tests over every reader, selection,
   geometry, and trajectory behaviour.

@@ -21,6 +21,7 @@ local files = {
   "test_prmtop",
   "test_psf",
   "test_selection",
+  "test_smarts",
   "test_trajectory",
   "test_sdf",
   "test_gro",

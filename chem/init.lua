@@ -26,6 +26,8 @@ local Molecule = require("chem.molecule")
 local SMILES = require("chem.smiles")
 local Fingerprint = require("chem.fingerprint")
 local Descriptors = require("chem.descriptors")
+local SMARTS = require("chem.smarts")
+local Substructure = require("chem.substructure")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -43,9 +45,16 @@ chem.molecule = Molecule
 chem.smiles = SMILES
 chem.fingerprint = Fingerprint
 chem.descriptors = Descriptors
+chem.smarts = SMARTS
+chem.substructure = Substructure
 
 function chem.from_smiles(text)
   return SMILES.parse(text)
+end
+
+-- Substructure test with an SMARTS pattern.
+function chem.match(molecule, pattern)
+  return Substructure.contains(molecule, pattern)
 end
 chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
   gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF }
