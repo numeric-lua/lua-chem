@@ -36,7 +36,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | NGL-style selection language | done |
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
 | superposition (Horn quaternion) and RMSD | done |
-| DCD trajectory reader (needs a topology) | done |
+| DCD and NetCDF trajectory readers (need a topology) | done |
 | Amber prmtop + inpcrd, CHARMM PSF, GROMACS .top/.itp | done |
 | SMILES parser and molecular graph | done |
 | Morgan fingerprints + Tanimoto | done |

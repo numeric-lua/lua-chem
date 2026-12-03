@@ -262,6 +262,14 @@ traj:frame(2)
 traj:rmsd(traj, 2, 1)          -- frame 2 against frame 1
 ```
 
+NetCDF (Amber) trajectories work the same way and carry times and cell
+lengths when present:
+
+```lua
+local traj = chem.load("traj.nc", { topology = "system.prmtop" })
+chem.io.netcdf.open("traj.nc")      -- header: dimensions, variables, attributes
+```
+
 DCD carries coordinates only; `opts.topology` may be a System or a path.  The
 reader walks the Fortran records, so fixed atoms and unit-cell blocks are
 handled.  Coordinates are float32 little-endian; big-endian files are

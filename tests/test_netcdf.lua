@@ -1,0 +1,63 @@
+local chem = require("chem")
+
+local netcdf = chem.io.netcdf
+local reader = netcdf.open(ROOT .. "/tests/fixtures/water.nc")
+local system = chem.load(ROOT .. "/tests/fixtures/water.nc",
+  { topology = ROOT .. "/tests/fixtures/water.gro" })
+
+test("NetCDF header exposes dimensions, variables and attributes", function()
+  assert_equal(reader.numrecs, 2)
+  assert_equal(#reader.dimensions, 3)
+  assert_equal(reader.dimensions[1].name, "frame")
+  assert_equal(reader.dimensions[1].size, 0)
+  assert_equal(#reader.variables, 2)
+  assert_equal(reader.variables[1].name, "coordinates")
+  assert_equal(reader.variables[1].type, 5)
+  assert_equal(reader.record_size, 40)
+
+  assert_equal(#reader.attributes, 1)
+  assert_equal(reader.attributes[1].name, "title")
+  assert_equal(string.char(unpack(reader.attributes[1].values)), "water")
+  local units = reader.variables[1].attributes[1]
+  assert_equal(units.name, "units")
+  assert_equal(string.char(unpack(units.values)), "angstrom")
+end)
+
+test("NetCDF shape substitutes the record count", function()
+  local shape = reader:shape("coordinates")
+  assert_equal(shape[1], 2)
+  assert_equal(shape[2], 3)
+  assert_equal(shape[3], 3)
+  local time = reader:shape("time")
+  assert_equal(#time, 1)
+  assert_equal(time[1], 2)
+end)
+
+test("NetCDF trajectory attaches coordinates and times", function()
+  assert_equal(system:n_atoms(), 3)
+  assert_equal(system:n_frames(), 2)
+  assert_near(system:position(1, 2), 0.957, 1e-6)
+  assert_near(system:position(2, 2), 1.957, 1e-6)
+  assert_near(system.times[1], 0, 1e-9)
+  assert_near(system.times[2], 1, 1e-9)
+  assert_near(system:rmsd(system, 2, 1), 1.0, 1e-6)
+end)
+
+test("NetCDF trajectories need a matching topology", function()
+  assert_error(function()
+    chem.load(ROOT .. "/tests/fixtures/water.nc")
+  end, "no topology")
+  assert_error(function()
+    chem.load(ROOT .. "/tests/fixtures/water.nc",
+      { topology = ROOT .. "/tests/fixtures/alanine.pdb" })
+  end, "topology has")
+end)
+
+test("NetCDF rejects foreign files", function()
+  local path = os.tmpname()
+  local handle = io.open(path, "wb")
+  handle:write("not a netcdf file at all, just text")
+  handle:close()
+  assert_error(function() netcdf.open(path) end, "not a NetCDF")
+  os.remove(path)
+end)

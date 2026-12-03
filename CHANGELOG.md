@@ -63,8 +63,12 @@ All notable changes to `lua-chem` are recorded here.
 - SDF writer for molecules with 2-D coordinates and `M  CHG` charges;
 - Morgan-style circular fingerprints with Tanimoto similarity;
 - descriptors and a Lipinski rule helper;
+- NetCDF classic reader (CDF-1/CDF-2, big-endian): header dimensions,
+  attributes and variables, fixed and record variables with the interleaved
+  record stride, plus an Amber trajectory adapter that reads `coordinates`,
+  `time`, `cell_lengths` and `cell_angles`;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 118 tests over every reader, selection,
+- dependency-free test harness with 123 tests over every reader, selection,
   geometry, and trajectory behaviour.

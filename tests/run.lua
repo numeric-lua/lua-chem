@@ -18,6 +18,7 @@ local files = {
   "test_measure",
   "test_mmcif",
   "test_mol2",
+  "test_netcdf",
   "test_pdb",
   "test_prmtop",
   "test_psf",
