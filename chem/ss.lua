@@ -90,6 +90,20 @@ local function donor_hydrogen(system, frame, residue, previous)
   return { n[1] + ax * 1.01, n[2] + ay * 1.01, n[3] + az * 1.01 }
 end
 
+-- Kabsch-Sander energy from precomputed N/H (donor) and O/C (acceptor)
+-- positions, so the assignment loop does not re-read coordinates per pair.
+local function energy_from_positions(donor, acceptor)
+  local n, h = donor.npos, donor.hpos
+  local o, c = acceptor.opos, acceptor.cpos
+  if not n or not h or not o or not c then return nil end
+  local r_on = distance(o, n)
+  local r_ch = distance(c, h)
+  local r_oh = distance(o, h)
+  local r_cn = distance(c, n)
+  if r_on == 0 or r_ch == 0 or r_oh == 0 or r_cn == 0 then return nil end
+  return 0.084 * 332 * (1 / r_on + 1 / r_ch - 1 / r_oh - 1 / r_cn)
+end
+
 -- Hydrogen-bond energy between the donor residue and the acceptor residue.
 function SS.hbond_energy(system, frame, residues, donor, acceptor)
   if not donor.N or not acceptor.O or not acceptor.C then
@@ -97,15 +111,10 @@ function SS.hbond_energy(system, frame, residues, donor, acceptor)
   end
   local h = donor.hydrogen
   if not h then return nil end
-  local n = position(system, frame, donor.N)
-  local o = position(system, frame, acceptor.O)
-  local c = position(system, frame, acceptor.C)
-  local r_on = distance(o, n)
-  local r_ch = distance(c, h)
-  local r_oh = distance(o, h)
-  local r_cn = distance(c, n)
-  if r_on == 0 or r_ch == 0 or r_oh == 0 or r_cn == 0 then return nil end
-  return 0.084 * 332 * (1 / r_on + 1 / r_ch - 1 / r_oh - 1 / r_cn)
+  return energy_from_positions(
+    { npos = position(system, frame, donor.N), hpos = h },
+    { opos = position(system, frame, acceptor.O),
+      cpos = position(system, frame, acceptor.C) })
 end
 
 -- opts.frame (default 1)
@@ -117,7 +126,11 @@ function SS.assign(system, opts)
   local previous
   for _, index in ipairs(order) do
     local residue = residues[index]
-    residue.hydrogen = donor_hydrogen(system, frame, residue, previous)
+    residue.hpos = donor_hydrogen(system, frame, residue, previous)
+    residue.hydrogen = residue.hpos
+    residue.npos = residue.N and position(system, frame, residue.N) or nil
+    residue.opos = residue.O and position(system, frame, residue.O) or nil
+    residue.cpos = residue.C and position(system, frame, residue.C) or nil
     previous = residue
   end
 
@@ -125,9 +138,12 @@ function SS.assign(system, opts)
   for _, donor_index in ipairs(order) do
     local donor = residues[donor_index]
     for _, acceptor_index in ipairs(order) do
-      if donor_index ~= acceptor_index then
-        local energy = SS.hbond_energy(system, frame, residues, donor,
-          residues[acceptor_index])
+      local acceptor = residues[acceptor_index]
+      -- An N-O distance beyond 5 A cannot reach the -0.5 kcal/mol threshold;
+      -- rejecting it first turns the all-pairs loop into a local one.
+      if donor_index ~= acceptor_index and donor.npos and acceptor.opos and
+         distance(acceptor.opos, donor.npos) <= 5.0 then
+        local energy = energy_from_positions(donor, acceptor)
         if energy and energy < HBOND_THRESHOLD then
           bonds[donor_index] = bonds[donor_index] or {}
           bonds[donor_index][acceptor_index] = energy

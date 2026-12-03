@@ -128,6 +128,31 @@ test("cartoon geometry follows the assignment", function()
   end
 end)
 
+test("cartoon cross-sections stay perpendicular to the spline", function()
+  local scene = chem.scene.build(helix, {
+    representations = { { kind = "cartoon", selection = "protein" } },
+  })
+  for _, segment in ipairs(scene.representations[1].segments) do
+    for quad = 1, segment.quads do
+      local left1, right1 = segment.points[2 * quad - 1],
+        segment.points[2 * quad]
+      local left2, right2 = segment.points[2 * quad + 1],
+        segment.points[2 * quad + 2]
+      local mx1 = (left1[1] + right1[1]) / 2
+      local my1 = (left1[2] + right1[2]) / 2
+      local mz1 = (left1[3] + right1[3]) / 2
+      local mx2 = (left2[1] + right2[1]) / 2
+      local my2 = (left2[2] + right2[2]) / 2
+      local mz2 = (left2[3] + right2[3]) / 2
+      local tx, ty, tz = mx2 - mx1, my2 - my1, mz2 - mz1
+      local wx, wy, wz = left1[1] - right1[1], left1[2] - right1[2],
+        left1[3] - right1[3]
+      local dot = tx * wx + ty * wy + tz * wz
+      assert_near(dot, 0, 1e-6, "cross-section not perpendicular")
+    end
+  end
+end)
+
 test("cartoon skips structures without a CA trace", function()
   local water = chem.load(ROOT .. "/tests/fixtures/water.gro")
   local scene = chem.scene.build(water, {

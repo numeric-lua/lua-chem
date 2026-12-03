@@ -11,6 +11,13 @@ All notable changes to `lua-chem` are recorded here.
   follows the secondary-structure class (1.1 A helix, 0.9 A strand/bridge,
   0.7 A coil) with smooth transitions at class boundaries;
 
+### Performance
+
+- hydrogen-bond assignment pre-filters residue pairs by the O...N distance
+  (only pairs within 5 A can reach the -0.5 kcal/mol threshold); assignment on
+  the 1U19 structure drops from 0.24 s to 0.009 s with identical letters, and
+  cartoon scene construction drops to 0.04 s;
+
 ## 0.3.0 — 2026-12-03
 
 ### Fixed
