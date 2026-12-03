@@ -23,6 +23,7 @@ local CHAIN_COLORS = {
 
 local REPRESENTATIONS = {
   ["ball-and-stick"] = { radius = 0.28, bond_radius = 0.10 },
+  cartoon = { radius = 0, bond_radius = 0 },
   licorice = { radius = 0.12, bond_radius = 0.12 },
   spacefill = { radius = 1.0, bond_radius = 0.0 },
   line = { radius = 0.0, bond_radius = 0.03 },
@@ -48,6 +49,116 @@ local function color_for(atom, system, color_by)
   local element = atom.element
   if element and element.color then return element.color end
   return { 0.6, 0.6, 0.6 }
+end
+
+
+-- Colours for the three secondary-structure classes.
+local STRUCTURE_COLORS = {
+  H = { 0.86, 0.34, 0.34 },
+  E = { 0.93, 0.76, 0.24 },
+  C = { 0.62, 0.65, 0.70 },
+}
+
+local CARTOON_HALF_WIDTH = 0.8
+
+-- Builds the ribbon strips for a cartoon representation: one strip per
+-- contiguous secondary-structure segment, each a list of cross-section
+-- vertices in pairs (left, right) plus the quad count.
+local function cartoon_segments(system, frame, selection, assignment)
+  local indices = system:select(selection)
+  local ca, oxygen = {}, {}
+  for _, index in ipairs(indices) do
+    local atom = system.topology:atom(index)
+    if atom.name == "CA" then
+      ca[atom.residue_index] = index
+    elseif atom.name == "O" then
+      oxygen[atom.residue_index] = index
+    end
+  end
+  local residues = {}
+  for residue_index in pairs(ca) do residues[#residues + 1] = residue_index end
+  table.sort(residues)
+  if #residues < 2 then
+    return { atoms = {}, segments = {} }
+  end
+
+  assignment = assignment or require("chem.ss").assign(system, { frame = frame })
+
+  local points = {}
+  for position_index, residue_index in ipairs(residues) do
+    points[position_index] = { system:position(frame, ca[residue_index]) }
+  end
+
+  local normals = {}
+  for position_index = 1, #points do
+    local previous = points[math.max(1, position_index - 1)]
+    local following = points[math.min(#points, position_index + 1)]
+    local tx, ty, tz = following[1] - previous[1], following[2] - previous[2],
+      following[3] - previous[3]
+    local length = math.sqrt(tx * tx + ty * ty + tz * tz)
+    if length == 0 then tx, ty, tz, length = 1, 0, 0, 1 end
+    tx, ty, tz = tx / length, ty / length, tz / length
+
+    local hint = { 0, 1, 0 }
+    local oxygen_index = oxygen[residues[position_index]]
+    if oxygen_index then
+      local o = { system:position(frame, oxygen_index) }
+      local here = points[position_index]
+      hint = { here[1] - o[1], here[2] - o[2], here[3] - o[3] }
+    end
+    local dot = hint[1] * tx + hint[2] * ty + hint[3] * tz
+    local nx, ny, nz = hint[1] - dot * tx, hint[2] - dot * ty, hint[3] - dot * tz
+    local normal_length = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if normal_length < 1e-6 then
+      nx, ny, nz = -ty, tx, 0
+      normal_length = math.sqrt(nx * nx + ny * ny)
+      if normal_length < 1e-6 then nx, ny, nz, normal_length = 0, 0, 1, 1 end
+    end
+    normals[position_index] = { nx / normal_length, ny / normal_length,
+      nz / normal_length }
+  end
+
+  local function cross_section(position_index)
+    local point, normal = points[position_index], normals[position_index]
+    return {
+      { point[1] + normal[1] * CARTOON_HALF_WIDTH,
+        point[2] + normal[2] * CARTOON_HALF_WIDTH,
+        point[3] + normal[3] * CARTOON_HALF_WIDTH },
+      { point[1] - normal[1] * CARTOON_HALF_WIDTH,
+        point[2] - normal[2] * CARTOON_HALF_WIDTH,
+        point[3] - normal[3] * CARTOON_HALF_WIDTH },
+    }
+  end
+
+  local segments, current, last_letter = {}, nil, nil
+  local atoms = {}
+  for position_index, residue_index in ipairs(residues) do
+    atoms[#atoms + 1] = ca[residue_index]
+    local letter = assignment.residues[residue_index] or "C"
+    if not current or letter ~= last_letter then
+      current = {
+        structure = letter,
+        color = STRUCTURE_COLORS[letter] or STRUCTURE_COLORS.C,
+        points = {},
+        quads = 0,
+      }
+      segments[#segments + 1] = current
+      if position_index > 1 then
+        for _, vertex in ipairs(cross_section(position_index - 1)) do
+          current.points[#current.points + 1] = vertex
+        end
+      end
+      last_letter = letter
+    end
+    for _, vertex in ipairs(cross_section(position_index)) do
+      current.points[#current.points + 1] = vertex
+    end
+    if #current.points >= 4 then
+      current.quads = math.floor(#current.points / 2) - 1
+    end
+  end
+
+  return { atoms = atoms, segments = segments }
 end
 
 local function selection_set(system, expression)
@@ -105,12 +216,19 @@ function Scene.build(system, opts)
       error("chem.scene: unknown representation '" .. tostring(kind) .. "'", 3)
     end
     local list = system:select(definition.selection or selection)
-    representations[#representations + 1] = {
+    local representation = {
       kind = kind,
       radius = definition.radius or defaults.radius,
       bond_radius = definition.bond_radius or defaults.bond_radius,
       atoms = list,
     }
+    if kind == "cartoon" then
+      local geometry = cartoon_segments(system, frame,
+        definition.selection or selection, opts.assignment)
+      representation.atoms = geometry.atoms
+      representation.segments = geometry.segments
+    end
+    representations[#representations + 1] = representation
   end
 
   local center, radius = { 0, 0, 0 }, 0

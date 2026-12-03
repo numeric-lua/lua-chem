@@ -1,0 +1,136 @@
+local chem = require("chem")
+
+-- Two synthetic geometries: an i -> i+4 hydrogen-bond chain (helix) and a
+-- mutual pair far apart in sequence (antiparallel strand).
+
+local function helix_system(count)
+  local atoms, coords = {}, {}
+  local function add(name, resseq, x, y, z)
+    atoms[#atoms + 1] = {
+      name = name, element = name:sub(1, 1), residue_name = "ALA",
+      chain = "A", resseq = resseq,
+    }
+    coords[#coords + 1] = { x, y, z }
+  end
+  for residue = 1, count do
+    local oxygen = residue * 10
+    local nitrogen
+    if residue >= 5 then
+      nitrogen = (residue - 4) * 10 + 2.9
+    else
+      nitrogen = oxygen - 5
+    end
+    add("N", residue, nitrogen, 0, 0)
+    add("CA", residue, residue * 3, 10, 0)
+    add("C", residue, oxygen - 1.2, 0, 0)
+    add("O", residue, oxygen, 0, 0)
+    if residue >= 5 then
+      add("H", residue, (residue - 4) * 10 + 1.9, 0, 0)
+    end
+  end
+  return chem.system(atoms, coords)
+end
+
+local function strand_system()
+  local atoms, coords = {}, {}
+  local function add(name, residue, x, y, z)
+    atoms[#atoms + 1] = {
+      name = name, element = name:sub(1, 1), residue_name = "ALA",
+      chain = "A", resseq = residue,
+    }
+    coords[#coords + 1] = { x, y, z }
+  end
+  -- Residues 1 and 5 face each other; 2-4 sit far away.
+  add("N", 1, 8.9, 0, 0); add("H", 1, 7.9, 0, 0)
+  add("C", 1, -1.2, 0, 0); add("O", 1, 0, 0, 0); add("CA", 1, 0, 10, 0)
+  for residue = 2, 4 do
+    add("N", residue, residue * 20, 100, 0)
+    add("CA", residue, residue * 20, 110, 0)
+    add("C", residue, residue * 20 + 1, 100, 0)
+    add("O", residue, residue * 20 + 2, 100, 0)
+  end
+  add("N", 5, 2.9, 0, 0); add("H", 5, 1.9, 0, 0)
+  add("C", 5, 4.8, 0, 0); add("O", 5, 6, 0, 0); add("CA", 5, 6, 10, 0)
+  return chem.system(atoms, coords)
+end
+
+local helix = helix_system(12)
+local assignment = chem.ss.assign(helix)
+
+test("i -> i+4 hydrogen bonds assign an alpha helix", function()
+  assert_equal(assignment.string, "CHHHHHHHHHHC")
+  assert_equal(chem.ss.of(assignment, 1), "C")
+  assert_equal(chem.ss.of(assignment, 2), "H")
+  assert_equal(chem.ss.of(assignment, 11), "H")
+  assert_equal(chem.ss.of(assignment, 12), "C")
+  local helices = 0
+  for _, segment in ipairs(assignment.segments) do
+    if segment.structure == "H" then
+      helices = helices + 1
+      assert_equal(segment.start, 2)
+      assert_equal(segment.finish, 11)
+    end
+  end
+  assert_equal(helices, 1)
+end)
+
+test("mutual bonds assign an extended strand", function()
+  local strands = chem.ss.assign(strand_system())
+  assert_equal(strands.string:sub(1, 1), "E")
+  assert_equal(strands.string:sub(5, 5), "E")
+  assert_equal(strands.string:sub(2, 4), "CCC")
+end)
+
+test("no hydrogen bonds means coil", function()
+  local structure = chem.load(ROOT .. "/tests/fixtures/alanine.pdb")
+  local coil = chem.ss.assign(structure)
+  assert_equal(coil.string, "CCC")
+  assert_equal(#coil.segments, 1)
+  assert_equal(coil.segments[1].structure, "C")
+end)
+
+test("cartoon geometry follows the assignment", function()
+  local scene = chem.scene.build(helix, {
+    representations = { { kind = "cartoon", selection = "protein" } },
+  })
+  local representation = scene.representations[1]
+  assert_equal(representation.kind, "cartoon")
+  assert_equal(#representation.atoms, 12)
+  assert_equal(#representation.segments, 3)
+  local helix_segment = representation.segments[2]
+  assert_equal(helix_segment.structure, "H")
+  assert_equal(helix_segment.quads, 10)
+  assert_equal(#helix_segment.points, 22)
+  assert_near(helix_segment.color[1], 0.86, 1e-9)
+  for _, point in ipairs(helix_segment.points) do
+    assert_true(point[1] == point[1] and point[2] == point[2])
+  end
+end)
+
+test("cartoon skips structures without a CA trace", function()
+  local water = chem.load(ROOT .. "/tests/fixtures/water.gro")
+  local scene = chem.scene.build(water, {
+    representations = { { kind = "cartoon" } },
+  })
+  assert_equal(#scene.representations[1].segments, 0)
+end)
+
+test("cartoon scenes stay JSON-friendly", function()
+  local scene = chem.scene.build(helix, {
+    representations = { { kind = "cartoon" } },
+  })
+  local function walk(value)
+    local kind = type(value)
+    if kind == "table" then
+      assert_true(getmetatable(value) == nil)
+      for key, child in pairs(value) do
+        assert_true(type(key) == "string" or type(key) == "number")
+        walk(child)
+      end
+    else
+      assert_true(kind == "number" or kind == "string" or kind == "boolean")
+      if kind == "number" then assert_true(value == value) end
+    end
+  end
+  walk(scene)
+end)

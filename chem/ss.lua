@@ -1,0 +1,194 @@
+-- Secondary structure assignment (Kabsch-Sander hydrogen bonds).
+--
+-- The energy uses the DSSP formula
+--   E = 0.084 * 332 * (1/rON + 1/rCH - 1/rOH - 1/rCN)
+-- in kcal/mol and a bond is counted below -0.5.  Donor hydrogens come from the
+-- structure when present; otherwise they are estimated along the previous
+-- residue's C->N direction, as DSSP does.
+--
+-- Assignment is deliberately simpler than full DSSP: i -> i+4 bonds mark an
+-- alpha helix, and non-local bridges mark extended strands.  Everything else
+-- is coil.  Structures are returned per residue, as a string, and as
+-- contiguous segments.
+
+local AMINO = {}
+for _, name in ipairs({
+  "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
+  "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL",
+  "HID", "HIE", "HIP", "HSD", "HSE", "HSP", "CYX", "CYM", "ASH", "GLH",
+  "LYN", "MSE", "SEC", "PYL",
+}) do
+  AMINO[name] = true
+end
+
+local SS = {}
+
+local HBOND_THRESHOLD = -0.5
+
+local function distance(a, b)
+  local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+  return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+local function position(system, frame, atom)
+  return { system:position(frame, atom) }
+end
+
+-- Atom indices per protein residue: N, CA, C, O and an optional H.
+local function residue_table(system)
+  local residues, order = {}, {}
+  for index = 1, system.topology.n_atoms do
+    local atom = system.topology:atom(index)
+    if AMINO[(atom.residue_name or ""):upper()] then
+      local residue = residues[atom.residue_index]
+      if not residue then
+        residue = { index = atom.residue_index, name = atom.residue_name }
+        residues[atom.residue_index] = residue
+        order[#order + 1] = atom.residue_index
+      end
+      local name = atom.name
+      if name == "N" or name == "CA" or name == "C" or name == "O" or
+         name == "H" or name == "HN" then
+        residue[name == "HN" and "H" or name] = index
+      end
+    end
+  end
+  table.sort(order)
+  return residues, order
+end
+
+local function donor_hydrogen(system, frame, residue, previous)
+  if residue.H then
+    return position(system, frame, residue.H)
+  end
+  if not residue.N or not previous or not previous.C then
+    return nil
+  end
+  local n = position(system, frame, residue.N)
+  local c = position(system, frame, previous.C)
+  local dx, dy, dz = n[1] - c[1], n[2] - c[2], n[3] - c[3]
+  local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+  if length == 0 then return nil end
+  return { n[1] + dx / length * 1.01, n[2] + dy / length * 1.01,
+    n[3] + dz / length * 1.01 }
+end
+
+-- Hydrogen-bond energy between the donor residue and the acceptor residue.
+function SS.hbond_energy(system, frame, residues, donor, acceptor)
+  if not donor.N or not acceptor.O or not acceptor.C then
+    return nil
+  end
+  local h = donor.hydrogen
+  if not h then return nil end
+  local n = position(system, frame, donor.N)
+  local o = position(system, frame, acceptor.O)
+  local c = position(system, frame, acceptor.C)
+  local r_on = distance(o, n)
+  local r_ch = distance(c, h)
+  local r_oh = distance(o, h)
+  local r_cn = distance(c, n)
+  if r_on == 0 or r_ch == 0 or r_oh == 0 or r_cn == 0 then return nil end
+  return 0.084 * 332 * (1 / r_on + 1 / r_ch - 1 / r_oh - 1 / r_cn)
+end
+
+-- opts.frame (default 1)
+function SS.assign(system, opts)
+  opts = opts or {}
+  local frame = opts.frame or 1
+  local residues, order = residue_table(system)
+
+  local previous
+  for _, index in ipairs(order) do
+    local residue = residues[index]
+    residue.hydrogen = donor_hydrogen(system, frame, residue, previous)
+    previous = residue
+  end
+
+  local bonds = {}
+  for _, donor_index in ipairs(order) do
+    local donor = residues[donor_index]
+    for _, acceptor_index in ipairs(order) do
+      if donor_index ~= acceptor_index then
+        local energy = SS.hbond_energy(system, frame, residues, donor,
+          residues[acceptor_index])
+        if energy and energy < HBOND_THRESHOLD then
+          bonds[donor_index] = bonds[donor_index] or {}
+          bonds[donor_index][acceptor_index] = energy
+        end
+      end
+    end
+  end
+
+  local function bonded(donor, acceptor)
+    return bonds[donor] ~= nil and bonds[donor][acceptor] ~= nil
+  end
+
+  local structure = {}
+  for _, index in ipairs(order) do structure[index] = "C" end
+
+  -- Alpha helices: the C=O of residue i bonds the N-H of i+4, so the donor
+  -- is the later residue.  Two consecutive such bonds define a helix.
+  for position_index = 2, #order - 3 do
+    local i = order[position_index]
+    local before = order[position_index - 1]
+    local i3 = order[position_index + 3]
+    local i4 = order[position_index + 4]
+    if i4 and i3 and bonded(i4, i) and bonded(i3, before) then
+      for offset = 0, 3 do
+        local index = order[position_index + offset]
+        if structure[index] == "C" then structure[index] = "H" end
+      end
+    end
+  end
+
+  -- Strands: non-local bridges.  Antiparallel bridges are mutual hydrogen
+  -- bonds; parallel bridges pair i-1 -> j with j -> i+1.
+  for first_position = 1, #order - 3 do
+    for second_position = first_position + 3, #order do
+      local first = order[first_position]
+      local second = order[second_position]
+      local previous = order[first_position - 1]
+      local following = order[first_position + 1]
+      local antiparallel = bonded(first, second) and bonded(second, first)
+      local parallel = previous and following and
+        bonded(second, previous) and bonded(following, second)
+      if antiparallel or parallel then
+        if structure[first] == "C" then structure[first] = "E" end
+        if structure[second] == "C" then structure[second] = "E" end
+      end
+    end
+  end
+
+  local letters = {}
+  for position_index, index in ipairs(order) do
+    letters[position_index] = structure[index]
+  end
+
+  local segments = {}
+  local current
+  for position_index, index in ipairs(order) do
+    local letter = structure[index]
+    if not current or current.structure ~= letter then
+      current = { structure = letter, start = position_index,
+        finish = position_index }
+      segments[#segments + 1] = current
+    else
+      current.finish = position_index
+    end
+  end
+
+  return {
+    string = table.concat(letters),
+    residues = structure,
+    order = order,
+    segments = segments,
+    bonds = bonds,
+  }
+end
+
+-- Convenience: structure letter for one residue index.
+function SS.of(assignment, residue_index)
+  return assignment.residues[residue_index] or "C"
+end
+
+return SS

@@ -46,6 +46,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | SMARTS parser and substructure search | done |
 | 2-D layout and SVG depiction | done |
 | viewer scene (atoms, bonds, representations, camera) | done |
+| secondary structure and cartoon ribbons | done |
 | lua-notebooks renderer, XTC/TRR, NetCDF | next |
 | viewer widget for lua-notebooks | planned |
 

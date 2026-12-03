@@ -30,6 +30,7 @@ local modules = {
   "chem/layout.lua",
   "chem/depict.lua",
   "chem/scene.lua",
+  "chem/ss.lua",
   "chem/io/pdb.lua",
   "chem/io/xyz.lua",
   "chem/io/mmcif.lua",

@@ -4,6 +4,18 @@ All notable changes to `lua-chem` are recorded here.
 
 ## Unreleased
 
+## Unreleased
+
+### Added
+
+- secondary-structure assignment with Kabsch-Sander hydrogen bonds: donor
+  hydrogens from the structure or estimated along C->N, i -> i+4 helix
+  detection, mutual/parallel strand bridges, per-residue letters and
+  contiguous segments;
+- `cartoon` scene representation: CA trace frames from the carbonyl oxygen,
+  ribbon cross-sections split per secondary-structure segment, structure
+  colours, and JSON-ready strip points/quads.
+
 ## 0.1.0 — 2026-12-03
 
 ### Added

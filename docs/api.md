@@ -193,6 +193,22 @@ in the target, extra target bonds are allowed, and each target atom is used
 once.  Symmetric patterns return one mapping per symmetry operation, so
 benzene against benzene yields 12 matches.
 
+## Secondary structure
+
+```lua
+local assignment = chem.ss.assign(system)        -- Kabsch-Sander H bonds
+assignment.string        -- "CHHHHHHHHC..."
+assignment.residues      -- residue index -> "H" | "E" | "C"
+assignment.segments      -- {structure, start, finish}
+assignment.bonds         -- donor residue -> acceptor residue -> energy
+chem.ss.hbond_energy(system, frame, residues, donor, acceptor)
+```
+
+Hydrogen positions are taken from the structure when present, otherwise
+estimated along the previous residue's C->N direction.  i -> i+4 bonds mark an
+alpha helix; mutual or parallel non-local bridges mark a strand; everything
+else is coil.
+
 ## Viewer scene
 
 ```lua
@@ -216,7 +232,11 @@ color`), `bonds` (`i j order`, only when both atoms are selected),
 `radius` and `cell`.
 
 Representation kinds and their defaults: `ball-and-stick` (0.28 / 0.10),
-`licorice` (0.12 / 0.12), `spacefill` (1.0 / 0), `line` (0 / 0.03).
+`licorice` (0.12 / 0.12), `spacefill` (1.0 / 0), `line` (0 / 0.03), and
+`cartoon` (no sphere/bond radii).  A cartoon representation replaces `atoms`
+with the CA indices and adds `segments`: one strip per contiguous secondary
+structure, each with `structure`, `color`, `points` (cross-section vertices in
+left/right pairs) and `quads`.
 
 Every value is JSON-serialisable: no functions, metatables or userdata.
 
