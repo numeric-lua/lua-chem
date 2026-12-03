@@ -2,7 +2,29 @@
 
 All notable changes to `lua-chem` are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- secondary-structure hydrogen positions now use the sp2 geometry of the
+  nitrogen (opposite the N-C and N-CA bisector) instead of a linear
+  C->N estimate; real sheet bonds in 1CRN went from weak positives to
+  -2.9 kcal/mol, and the 1CRN helices now match 7-18 and 23-30;
+- isolated beta bridges are assigned `B` (as in DSSP) instead of being
+  reported as strands or dropped; `E` still requires a ladder.
+
 ## 0.2.0 — 2026-12-03
+
+## Unreleased
+
+### Fixed
+
+- secondary-structure hydrogen positions now use the sp2 geometry of the
+  nitrogen (opposite the N-C and N-CA bisector) instead of a linear
+  C->N estimate; real sheet bonds in 1CRN went from weak positives to
+  -2.9 kcal/mol, and the 1CRN helices now match 7-18 and 23-30;
+- isolated beta bridges are assigned `B` (as in DSSP) instead of being
+  reported as strands or dropped; `E` still requires a ladder.
 
 ## 0.2.0 — 2026-12-03
 

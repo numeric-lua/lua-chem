@@ -57,6 +57,10 @@ local function residue_table(system)
   return residues, order
 end
 
+-- Places the amide hydrogen from the sp2 geometry of the nitrogen: the H is
+-- opposite the bisector of the N-C(previous) and N-CA bonds.  A linear
+-- estimate along C(previous)->N is only a fallback (it weakens real sheet
+-- bonds by placing the hydrogen too far from the acceptor oxygen).
 local function donor_hydrogen(system, frame, residue, previous)
   if residue.H then
     return position(system, frame, residue.H)
@@ -66,11 +70,24 @@ local function donor_hydrogen(system, frame, residue, previous)
   end
   local n = position(system, frame, residue.N)
   local c = position(system, frame, previous.C)
-  local dx, dy, dz = n[1] - c[1], n[2] - c[2], n[3] - c[3]
-  local length = math.sqrt(dx * dx + dy * dy + dz * dz)
-  if length == 0 then return nil end
-  return { n[1] + dx / length * 1.01, n[2] + dy / length * 1.01,
-    n[3] + dz / length * 1.01 }
+  local ca = residue.CA and position(system, frame, residue.CA)
+  local function unit(x, y, z)
+    local length = math.sqrt(x * x + y * y + z * z)
+    if length == 0 then return nil end
+    return x / length, y / length, z / length
+  end
+  local ax, ay, az = unit(c[1] - n[1], c[2] - n[2], c[3] - n[3])
+  if ax and ca then
+    local bx, by, bz = unit(ca[1] - n[1], ca[2] - n[2], ca[3] - n[3])
+    if bx then
+      local sx, sy, sz = unit(ax + bx, ay + by, az + bz)
+      if sx then
+        return { n[1] - sx * 1.01, n[2] - sy * 1.01, n[3] - sz * 1.01 }
+      end
+    end
+  end
+  if not ax then return nil end
+  return { n[1] + ax * 1.01, n[2] + ay * 1.01, n[3] + az * 1.01 }
 end
 
 -- Hydrogen-bond energy between the donor residue and the acceptor residue.
@@ -175,6 +192,19 @@ function SS.assign(system, opts)
             structure[residue] = "E"
           end
         end
+      end
+    end
+  end
+
+  -- Bridges that never found a ladder partner are beta bridges (B), the way
+  -- DSSP distinguishes an isolated bridge from an extended strand.
+  for key in pairs(bridges) do
+    local first_position, second_position = key:match("^(%d+):(%d+)$")
+    for _, position_index in ipairs({ tonumber(first_position),
+      tonumber(second_position) }) do
+      local residue = order[position_index]
+      if residue and structure[residue] == "C" then
+        structure[residue] = "B"
       end
     end
   end

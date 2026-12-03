@@ -146,3 +146,30 @@ test("cartoon scenes stay JSON-friendly", function()
   end
   walk(scene)
 end)
+
+test("an isolated mutual bridge is a beta bridge, not a strand", function()
+  local system = strand_system()
+  -- Rebuild with a single bridge: residues 1 and 4 face each other, 2-3 sit
+  -- far away.
+  local atoms, coords = {}, {}
+  local function add(name, residue, x, y, z)
+    atoms[#atoms + 1] = {
+      name = name, element = name:sub(1, 1), residue_name = "ALA",
+      chain = "A", resseq = residue,
+    }
+    coords[#coords + 1] = { x, y, z }
+  end
+  add("N", 1, 8.9, 0, 0); add("H", 1, 7.9, 0, 0)
+  add("C", 1, -1.2, 0, 0); add("O", 1, 0, 0, 0); add("CA", 1, 0, 10, 0)
+  for residue = 2, 3 do
+    add("N", residue, residue * 20, 100, 0)
+    add("CA", residue, residue * 20, 110, 0)
+    add("C", residue, residue * 20 + 1, 100, 0)
+    add("O", residue, residue * 20 + 2, 100, 0)
+  end
+  add("N", 4, 2.9, 0, 0); add("H", 4, 1.9, 0, 0)
+  add("C", 4, 4.8, 0, 0); add("O", 4, 6, 0, 0); add("CA", 4, 6, 10, 0)
+  local single = chem.ss.assign(chem.system(atoms, coords))
+  assert_equal(single.string, "BCCB")
+  assert_equal(#single.segments, 3)
+end)
