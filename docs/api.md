@@ -129,6 +129,43 @@ m.transform(points, fit)
 m.degrees(radians)
 ```
 
+## Trajectories
+
+```lua
+local traj = chem.load("run.dcd", { topology = "system.pdb" })
+traj:n_frames()
+traj:frame(2)
+traj:rmsd(traj, 2, 1)          -- frame 2 against frame 1
+```
+
+DCD carries coordinates only; `opts.topology` may be a System or a path.  The
+reader walks the Fortran records, so fixed atoms and unit-cell blocks are
+handled.  Coordinates are float32 little-endian; big-endian files are
+rejected.
+
+## Analysis
+
+```lua
+chem.analysis.rmsf(system, {
+  reference = 1,             -- frame used as the reference
+  selection = "name CA",     -- atoms reported
+  fit_indices = { 1, 2, 3 }, -- atoms used for the fit
+  align = true,              -- false to skip superposition
+})
+
+chem.analysis.distance_matrix(system, frame, "name CA", "name CA")
+chem.analysis.contact_pairs(system, 4.0, {
+  selection1 = "protein",
+  selection2 = "resname LIG",
+  exclude_self = true,
+})
+chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
+```
+
+`rmsf` returns an array of per-atom values plus `mean` and the reported
+indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
+unordered pair.
+
 ## Errors
 
 Every parser and measurement validates its input and raises a Lua error with

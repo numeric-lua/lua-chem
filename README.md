@@ -36,7 +36,8 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | NGL-style selection language | done |
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
 | superposition (Horn quaternion) and RMSD | done |
-| DCD, XTC/TRR, NetCDF trajectories | next |
+| DCD trajectory reader (needs a topology) | done |
+| XTC/TRR, NetCDF trajectories | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | cheminformatics: SMILES, rings, fingerprints, descriptors | planned |
 | viewer widget for lua-notebooks | planned |
@@ -62,6 +63,21 @@ luarocks --lua-version=5.1 make lua-chem-0.1.0-1.rockspec
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
+
+## Analysis
+
+```lua
+local rmsf = chem.analysis.rmsf(system)              -- aligned per-atom RMSF
+local pairs = chem.analysis.contact_pairs(system, 4.0,
+  { selection1 = "protein", selection2 = "resname LIG" })
+local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
+```
+
+DCD has no topology: pass one when loading.
+
+```lua
+local traj = chem.load("run.dcd", { topology = "system.pdb" })
+```
 
 ## Selection language
 

@@ -10,6 +10,8 @@ package.path = root .. "/?.lua;" .. root .. "/?/init.lua;" .. package.path
 local chem = require("chem")
 
 local files = {
+  "test_analysis",
+  "test_dcd",
   "test_element",
   "test_measure",
   "test_mmcif",

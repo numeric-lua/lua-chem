@@ -33,5 +33,9 @@ All notable changes to `lua-chem` are recorded here.
   quaternion superposition;
 - PDB writer with `MODEL` frames, `CONECT`, `CRYST1` and a read/write round
   trip;
-- dependency-free test harness with 48 tests over every reader, selection,
+- DCD trajectory reader over FFI: Fortran record walking, float32 X/Y/Z
+  blocks, unit cells, and a required topology because DCD stores no atoms;
+- `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
+  frames, and minimum-image distances for orthorhombic boxes;
+- dependency-free test harness with 60 tests over every reader, selection,
   geometry, and trajectory behaviour.

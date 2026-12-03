@@ -18,6 +18,8 @@ local CIF = require("chem.io.mmcif")
 local MOL2 = require("chem.io.mol2")
 local SDF = require("chem.io.sdf")
 local GRO = require("chem.io.gro")
+local DCD = require("chem.io.dcd")
+local Analysis = require("chem.analysis")
 
 local chem = {
   _NAME = "lua-chem",
@@ -29,7 +31,8 @@ chem.System = Structure.System
 chem.element = Element
 chem.selection = Selection
 chem.measure = Measure
-chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF, gro = GRO }
+chem.analysis = Analysis
+chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF, gro = GRO, dcd = DCD }
 
 local System = Structure.System
 
@@ -128,6 +131,7 @@ local readers = {
   mol = SDF.read,
   sdf = SDF.read,
   gro = GRO.read,
+  dcd = DCD.read,
 }
 
 local function format_of(path)
