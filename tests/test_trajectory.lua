@@ -1,0 +1,40 @@
+local chem = require("chem")
+
+local system = chem.load(ROOT .. "/tests/fixtures/alanine_traj.pdb")
+
+test("multi-model PDB becomes frames", function()
+  assert_equal(system:n_frames(), 2)
+  assert_equal(system:n_atoms(), 15)
+end)
+
+test("frames carry their own coordinates", function()
+  local x, y = system:position(1, 1)
+  assert_near(x, -1.2, 1e-9)
+  assert_near(y, 0.4, 1e-9)
+  local x2 = system:position(2, 1)
+  assert_near(x2, -0.2, 1e-9)
+end)
+
+test("translation shows up as rmsd and superposition", function()
+  assert_near(system:rmsd(system, 2, 1), 1.0, 1e-9)
+  -- Frames are rigid copies, so fitting frame 2 onto frame 1 gives zero.
+  local fit = chem.measure.superpose(system:frame(2), system:frame(1))
+  assert_near(fit.rmsd, 0, 1e-9)
+  assert_near(fit.translation[1], -1, 1e-9)
+end)
+
+test("subset keeps frames aligned", function()
+  local ca = system:selected("name CA")
+  assert_equal(ca:n_atoms(), 3)
+  assert_equal(ca:n_frames(), 2)
+  assert_near(ca:distance(1, 2, 2), 3.786819, 1e-5)
+end)
+
+test("center of mass is mass weighted", function()
+  local a = system.topology:atom(2)
+  local b = system.topology:atom(7)
+  local xa, xb = system:position(1, 2), system:position(1, 7)
+  local expected = (xa * a.mass + xb * b.mass) / (a.mass + b.mass)
+  assert_near(system:center_of_mass(1, { 2, 7 })[1], expected, 1e-9)
+  assert_true(system:radius_of_gyration(1) > 0)
+end)

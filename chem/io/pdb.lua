@@ -1,0 +1,190 @@
+-- Protein Data Bank (PDB) reader.
+--
+-- Understands ATOM/HETATM, CONECT, MODEL/ENDMDL (as trajectory frames),
+-- CRYST1 (unit cell) and TITLE/HEADER.  Fixed-width columns are used, with
+-- whitespace splitting as a fallback for files that lost their padding.
+--
+-- Multi-model files become a System with one frame per model.  Alternative
+-- locations are kept only for blank or "A" conformers, which matches what
+-- most analysis tools do by default.
+
+local Structure = require("chem.structure")
+local Element = require("chem.element")
+
+local PDB = {}
+
+local function number_or_nil(text)
+  if not text then return nil end
+  text = text:gsub("%s+$", ""):gsub("^%s+", "")
+  if text == "" then return nil end
+  return tonumber(text)
+end
+
+local function parse_charge(text)
+  if not text then return nil end
+  text = text:gsub("%s", "")
+  if text == "" then return nil end
+  local magnitude, sign = text:match("^(%d)([+-])$")
+  if magnitude then
+    return (sign == "+") and tonumber(magnitude) or -tonumber(magnitude)
+  end
+  local signed, s = text:match("^([+-])(%d)$")
+  if signed then
+    return (signed == "+") and tonumber(s) or -tonumber(s)
+  end
+  return nil
+end
+
+local function split_columns(line)
+  -- Fallback for unpadded files: whitespace tokens.
+  local tokens = {}
+  for token in line:gmatch("%S+") do tokens[#tokens + 1] = token end
+  return tokens
+end
+
+function PDB.parse(text, opts)
+  opts = opts or {}
+  local topology = Structure.Topology.new({ format = "pdb", source = opts.source })
+  local frames = {}
+  local serial_to_index = {}
+  local conect = {}
+  local titles = {}
+  local current = nil
+  local seen_model = false
+
+  local function ensure_frame()
+    if not current then
+      current = {}
+      frames[#frames + 1] = current
+    end
+    return current
+  end
+
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    local record = line:sub(1, 6):gsub("%s+$", "")
+    if record == "MODEL" then
+      seen_model = true
+      current = {}
+      frames[#frames + 1] = current
+    elseif record == "ENDMDL" then
+      current = nil
+    elseif record == "ATOM" or record == "HETATM" then
+      local frame = ensure_frame()
+      local altloc = line:sub(17, 17)
+      if altloc == " " or altloc == "" or altloc == "A" then
+        local name = line:sub(13, 16):gsub("^%s+", ""):gsub("%s+$", "")
+        local resname = line:sub(18, 20):gsub("%s+$", "")
+        if name == "" or resname == "" then
+          local tokens = split_columns(line)
+          name = name ~= "" and name or (tokens[3] or "?")
+          resname = resname ~= "" and resname or (tokens[4] or "UNK")
+        end
+        local chain = line:sub(22, 22)
+        if chain == " " then chain = nil end
+        local resseq = number_or_nil(line:sub(23, 26))
+        local insertion = line:sub(27, 27)
+        local x = number_or_nil(line:sub(31, 38))
+        local y = number_or_nil(line:sub(39, 46))
+        local z = number_or_nil(line:sub(47, 54))
+        if not resseq or not x or not y or not z then
+          -- Last-resort whitespace parse: record serial name resname chain resseq x y z
+          local tokens = split_columns(line)
+          x = x or tonumber(tokens[6])
+          y = y or tonumber(tokens[7])
+          z = z or tonumber(tokens[8])
+          resseq = resseq or tonumber(tokens[5])
+          chain = chain or tokens[4]
+          resname = (resname ~= "" and resname) or tokens[3]
+          name = (name ~= "" and name) or tokens[2]
+        end
+        if x and y and z then
+          local element_field = line:sub(77, 78):gsub("%s", "")
+          local element = Element.from_atom_name(name, element_field, line:sub(13, 16))
+          local atom
+          if not seen_model or #frames == 1 then
+            atom = topology:add_atom({
+              name = name,
+              element = element,
+              residue_name = resname,
+              chain = chain,
+              resseq = resseq,
+              insertion = insertion,
+              occupancy = number_or_nil(line:sub(55, 60)),
+              bfactor = number_or_nil(line:sub(61, 66)),
+              segid = line:sub(73, 76):gsub("%s+$", ""),
+              hetero = record == "HETATM",
+              charge = parse_charge(line:sub(79, 80)),
+            })
+            local serial = number_or_nil(line:sub(7, 11))
+            if serial then serial_to_index[serial] = atom.index end
+          else
+            atom = topology.atoms[#frame + 1]
+          end
+          frame[#frame + 1] = { x, y, z }
+        end
+      end
+    elseif record == "CONECT" then
+      local serials = {}
+      for position = 7, #line, 5 do
+        local value = number_or_nil(line:sub(position, position + 4))
+        if value then serials[#serials + 1] = value end
+      end
+      for i = 2, #serials do
+        conect[#conect + 1] = { serials[1], serials[i] }
+      end
+    elseif record == "CRYST1" then
+      local a = number_or_nil(line:sub(7, 15))
+      local b = number_or_nil(line:sub(16, 24))
+      local c = number_or_nil(line:sub(25, 33))
+      local alpha = number_or_nil(line:sub(34, 40))
+      local beta = number_or_nil(line:sub(41, 47))
+      local gamma = number_or_nil(line:sub(48, 54))
+      if a and b and c then
+        topology.unit_cell = { a = a, b = b, c = c, alpha = alpha,
+          beta = beta, gamma = gamma }
+      end
+    elseif record == "TITLE" then
+      titles[#titles + 1] = line:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+    end
+  end
+
+  if #frames == 0 then
+    error("chem.io.pdb: no ATOM or HETATM records found", 3)
+  end
+
+  for _, pair in ipairs(conect) do
+    local i, j = serial_to_index[pair[1]], serial_to_index[pair[2]]
+    if i and j then
+      topology:add_bond(i, j)
+    end
+  end
+
+  if #titles > 0 then
+    topology.title = table.concat(titles, " ")
+  end
+
+  local system = Structure.System.new(topology)
+  for index, frame in ipairs(frames) do
+    system:add_frame(frame, { box = topology.unit_cell })
+    if #frame ~= topology.n_atoms then
+      error(string.format(
+        "chem.io.pdb: model %d has %d coordinates for %d atoms",
+        index, #frame, topology.n_atoms), 3)
+    end
+  end
+  return system
+end
+
+function PDB.read(path, opts)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.pdb: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  opts = opts or {}
+  opts.source = opts.source or path
+  return PDB.parse(text, opts)
+end
+
+return PDB

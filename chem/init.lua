@@ -1,0 +1,164 @@
+-- lua-chem public surface.
+--
+--   local chem = require("chem")
+--   local system = chem.load("protein.pdb")
+--   print(system:summary())
+--   local ca = system:select("name CA and protein")
+--
+-- The package is dependency-free: only LuaJIT and the standard library are
+-- required.  Coordinates are plain Lua tables and every index is 1-based.
+
+local Structure = require("chem.structure")
+local Element = require("chem.element")
+local Selection = require("chem.selection")
+local Measure = require("chem.measure")
+local PDB = require("chem.io.pdb")
+local XYZ = require("chem.io.xyz")
+
+local chem = {
+  _NAME = "lua-chem",
+  _VERSION = "0.1.0",
+}
+
+chem.Topology = Structure.Topology
+chem.System = Structure.System
+chem.element = Element
+chem.selection = Selection
+chem.measure = Measure
+chem.io = { pdb = PDB, xyz = XYZ }
+
+local System = Structure.System
+
+-- Selected atom indices (1-based) for the first frame, so "within" works.
+function System:select(expr)
+  return Selection.select(self.topology, expr, self.frames[1])
+end
+
+-- A new System with only the selected atoms.
+function System:selected(expr)
+  return self:subset(self:select(expr))
+end
+
+-- Coordinates only, as an array of {x, y, z} tables.
+function System:coordinates(frame)
+  return self:frame(frame)
+end
+
+local function point(system, frame, index)
+  local x, y, z = system:position(frame, index)
+  return { x, y, z }
+end
+
+function System:distance(i, j, frame)
+  return Measure.distance(point(self, frame, i), point(self, frame, j))
+end
+
+function System:angle(i, j, k, frame)
+  return Measure.angle(point(self, frame, i), point(self, frame, j),
+    point(self, frame, k))
+end
+
+function System:dihedral(i, j, k, l, frame)
+  return Measure.dihedral(point(self, frame, i), point(self, frame, j),
+    point(self, frame, k), point(self, frame, l))
+end
+
+-- RMSD against another System without superposition.  frame and other_frame
+-- default to 1; use (other, 2, 1) to compare frames of the same trajectory.
+function System:rmsd(other, frame, other_frame, indices)
+  if other:n_atoms() ~= self:n_atoms() then
+    error("chem: rmsd needs systems with the same atom count", 3)
+  end
+  frame = frame or 1
+  other_frame = other_frame or frame
+  return Measure.rmsd(self:frame(frame), other:frame(other_frame), indices)
+end
+
+-- Superpose this system onto another; returns {rotation, translation, rmsd}.
+function System:superpose_to(other, frame, other_frame, indices)
+  frame = frame or 1
+  other_frame = other_frame or frame
+  return Measure.superpose(self:frame(frame), other:frame(other_frame), indices)
+end
+
+function System:centroid(frame, indices)
+  return Measure.centroid(self:frame(frame), indices)
+end
+
+function System:center_of_mass(frame, indices)
+  local masses = {}
+  for index, atom in ipairs(self.topology.atoms) do
+    masses[index] = atom.mass
+  end
+  return Measure.center_of_mass(self:frame(frame), masses, indices)
+end
+
+function System:radius_of_gyration(frame, indices)
+  local masses = {}
+  for index, atom in ipairs(self.topology.atoms) do
+    masses[index] = atom.mass
+  end
+  return Measure.radius_of_gyration(self:frame(frame), masses, indices)
+end
+
+function System:mass()
+  return self.topology:mass()
+end
+
+function System:charge()
+  return self.topology:charge()
+end
+
+function System:summary()
+  return self.topology:summary() ..
+    string.format(", %d frame%s", self:n_frames(), self:n_frames() == 1 and "" or "s")
+end
+
+local readers = {
+  pdb = PDB.read,
+  ent = PDB.read,
+  xyz = XYZ.read,
+}
+
+local function format_of(path)
+  local extension = path:match("%.([%a%d]+)$")
+  return extension and extension:lower()
+end
+
+-- Load a structure or trajectory from disk.  The format is inferred from the
+-- extension unless opts.format says otherwise.
+function chem.load(path, opts)
+  opts = opts or {}
+  local format = (opts.format or format_of(path) or ""):lower()
+  local reader = readers[format]
+  if not reader then
+    local supported = {}
+    for name in pairs(readers) do supported[#supported + 1] = name end
+    table.sort(supported)
+    error(string.format("chem.load: no reader for '%s' (supported: %s)",
+      tostring(path), table.concat(supported, ", ")), 3)
+  end
+  return reader(path, opts)
+end
+
+-- Parse an in-memory string.
+function chem.parse(text, format, opts)
+  opts = opts or {}
+  format = (format or "pdb"):lower()
+  local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse })[format]
+  if not parser then
+    error("chem.parse: unsupported format '" .. tostring(format) .. "'", 3)
+  end
+  return parser(text, opts)
+end
+
+-- Convenience constructor for tests and small systems.
+function chem.system(atoms, coordinates, opts)
+  local topology = Structure.Topology.new(opts)
+  for _, atom in ipairs(atoms) do topology:add_atom(atom) end
+  local system = Structure.System.new(topology)
+  if coordinates then system:add_frame(coordinates) end
+  return system
+end
+
+return chem

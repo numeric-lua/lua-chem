@@ -1,0 +1,87 @@
+# lua-chem
+
+Molecular structures, trajectories and cheminformatics for LuaJIT.
+
+`lua-chem` is the chemistry surface of the numeric-lua stack. It reads and
+writes molecular files, keeps topology and coordinates together, and computes
+the measurements that MD analysis and structure viewers need. It is pure Lua
+on top of LuaJIT: no C++ engine, no external rocks, and no second tensor
+library.
+
+```lua
+local chem = require("chem")
+
+local system = chem.load("protein.pdb")
+print(system:summary())            -- 3207 atoms, 412 residues, 2 chains, ... [C2024 N540 O612 S8]
+
+local ca = system:selected("name CA and protein")
+print(#ca:select("all"), ca:distance(1, 2))   -- 412, 3.8
+
+local fit = system:superpose_to(chem.load("reference.pdb"))
+print(string.format("RMSD %.3f A", fit.rmsd))
+```
+
+## Status
+
+`0.1.0`. The core is in place:
+
+| area | state |
+| --- | --- |
+| periodic table (118 elements, masses, radii, colours) | done |
+| PDB reader: ATOM/HETATM, CONECT, MODEL/ENDMDL, CRYST1 | done |
+| XYZ reader, multi-frame | done |
+| topology model: atoms, residues, chains, bonds | done |
+| NGL-style selection language | done |
+| geometry: distance, angle, dihedral, centroid, COM, Rg | done |
+| superposition (Horn quaternion) and RMSD | done |
+| mmCIF, mol2, SDF, GRO, DCD/XTC/TRR/NetCDF | next |
+| force fields: prmtop, GROMACS top, CHARMM psf | planned |
+| cheminformatics: SMILES, rings, fingerprints, descriptors | planned |
+| viewer widget for lua-notebooks | planned |
+
+## Install
+
+From a checkout:
+
+```sh
+luajit -e 'package.path="./?.lua;./?/init.lua;"..package.path; print(require("chem")._VERSION)'
+```
+
+With LuaRocks:
+
+```sh
+luarocks --lua-version=5.1 make lua-chem-0.1.0-1.rockspec
+```
+
+## Tests
+
+```sh
+./scripts/test.sh            # 31 dependency-free tests
+```
+
+The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
+
+## Selection language
+
+```
+protein, nucleic, water, ion, hetero, polymer, backbone, sidechain
+name CA,CA2      resname ALA,GLY     resseq 1-10,15
+resindex 1-3     index 2,7           chain A,B
+element C,N,O    segid PROA          within 5 of (protein)
+and / or / not / parentheses
+```
+
+Indices are 1-based. `within` uses the first frame and needs coordinates.
+
+## Roadmap
+
+1. **Formats** — mmCIF, mol2, SDF, GRO, DCD/XTC/TRR/NetCDF.
+2. **Analysis** — RMSF, contacts, hydrogen bonds, SASA, PCA, clustering, DSSP.
+3. **Force fields** — Amber prmtop/inpcrd, GROMACS top/itp, CHARMM psf.
+4. **Cheminformatics** — SMILES/SMARTS, rings and aromaticity, fingerprints,
+   substructure search, descriptors, 2-D layout.
+5. **Viewer** — scene export and a lua-notebooks molecule widget.
+
+## License
+
+BSD-3-Clause. See [LICENSE](LICENSE).

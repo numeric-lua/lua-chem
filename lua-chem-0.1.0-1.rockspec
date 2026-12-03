@@ -1,0 +1,36 @@
+package = "lua-chem"
+version = "0.1.0-1"
+
+source = {
+  url = "git+https://github.com/numeric-lua/lua-chem.git",
+  tag = "v0.1.0",
+}
+
+description = {
+  summary = "Molecular structures, trajectories and cheminformatics for LuaJIT",
+  detailed = [[
+    Pure-Lua chemistry for the numeric-lua stack: periodic table, PDB and XYZ
+    readers, a topology plus frame model, an NGL-style selection language,
+    geometry measurements, and Horn quaternion superposition.  No C extension,
+    no external rocks, no second tensor engine.
+  ]],
+  homepage = "https://github.com/numeric-lua/lua-chem",
+  license = "BSD-3-Clause",
+}
+
+dependencies = {
+  "lua >= 5.1",
+}
+
+build = {
+  type = "builtin",
+  modules = {
+    chem = "chem/init.lua",
+    ["chem.element"] = "chem/element.lua",
+    ["chem.structure"] = "chem/structure.lua",
+    ["chem.selection"] = "chem/selection.lua",
+    ["chem.measure"] = "chem/measure.lua",
+    ["chem.io.pdb"] = "chem/io/pdb.lua",
+    ["chem.io.xyz"] = "chem/io/xyz.lua",
+  },
+}

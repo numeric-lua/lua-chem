@@ -1,0 +1,6 @@
+# Generated artifacts
+*.src.rock
+*.all.rock
+examples/output/
+tests/output/
+tests/.tmp/
