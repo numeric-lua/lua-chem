@@ -21,6 +21,7 @@ local files = {
   "test_netcdf",
   "test_pdb",
   "test_prmtop",
+  "test_release",
   "test_psf",
   "test_scene",
   "test_selection",
