@@ -40,17 +40,28 @@ local function strand_system()
     }
     coords[#coords + 1] = { x, y, z }
   end
-  -- Residues 1 and 5 face each other; 2-4 sit far away.
-  add("N", 1, 8.9, 0, 0); add("H", 1, 7.9, 0, 0)
-  add("C", 1, -1.2, 0, 0); add("O", 1, 0, 0, 0); add("CA", 1, 0, 10, 0)
-  for residue = 2, 4 do
+  local function first_side(residue, y)
+    add("N", residue, 8.9, y, 0); add("H", residue, 7.9, y, 0)
+    add("C", residue, -1.2, y, 0); add("O", residue, 0, y, 0)
+    add("CA", residue, 0, y + 10, 0)
+  end
+  local function second_side(residue, y)
+    add("N", residue, 2.9, y, 0); add("H", residue, 1.9, y, 0)
+    add("C", residue, 4.8, y, 0); add("O", residue, 6, y, 0)
+    add("CA", residue, 6, y + 10, 0)
+  end
+  -- Antiparallel bridges (1, 6) and (2, 5) form a ladder; atoms are added in
+  -- residue order so residue_index matches sequence position.
+  first_side(1, 0)
+  first_side(2, 20)
+  for residue = 3, 4 do
     add("N", residue, residue * 20, 100, 0)
     add("CA", residue, residue * 20, 110, 0)
     add("C", residue, residue * 20 + 1, 100, 0)
     add("O", residue, residue * 20 + 2, 100, 0)
   end
-  add("N", 5, 2.9, 0, 0); add("H", 5, 1.9, 0, 0)
-  add("C", 5, 4.8, 0, 0); add("O", 5, 6, 0, 0); add("CA", 5, 6, 10, 0)
+  second_side(5, 20)
+  second_side(6, 0)
   return chem.system(atoms, coords)
 end
 
@@ -76,9 +87,10 @@ end)
 
 test("mutual bonds assign an extended strand", function()
   local strands = chem.ss.assign(strand_system())
-  assert_equal(strands.string:sub(1, 1), "E")
-  assert_equal(strands.string:sub(5, 5), "E")
-  assert_equal(strands.string:sub(2, 4), "CCC")
+  assert_equal(strands.string, "EECCEE")
+  assert_equal(strands.string:sub(1, 2), "EE")
+  assert_equal(strands.string:sub(3, 4), "CC")
+  assert_equal(strands.string:sub(5, 6), "EE")
 end)
 
 test("no hydrogen bonds means coil", function()

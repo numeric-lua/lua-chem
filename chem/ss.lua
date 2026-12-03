@@ -142,7 +142,10 @@ function SS.assign(system, opts)
   end
 
   -- Strands: non-local bridges.  Antiparallel bridges are mutual hydrogen
-  -- bonds; parallel bridges pair i-1 -> j with j -> i+1.
+  -- bonds; parallel bridges pair i-1 -> j with j -> i+1.  A single bridge is
+  -- not a strand: DSSP only calls beta structure where bridges form a ladder,
+  -- so a bridge counts only when a diagonal neighbour exists.
+  local bridges = {}
   for first_position = 1, #order - 3 do
     for second_position = first_position + 3, #order do
       local first = order[first_position]
@@ -153,8 +156,25 @@ function SS.assign(system, opts)
       local parallel = previous and following and
         bonded(second, previous) and bonded(following, second)
       if antiparallel or parallel then
-        if structure[first] == "C" then structure[first] = "E" end
-        if structure[second] == "C" then structure[second] = "E" end
+        bridges[first_position .. ":" .. second_position] = true
+      end
+    end
+  end
+  for key in pairs(bridges) do
+    local first_position, second_position = key:match("^(%d+):(%d+)$")
+    first_position, second_position = tonumber(first_position),
+      tonumber(second_position)
+    for _, step in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do
+      local neighbour_first = first_position + step[1]
+      local neighbour_second = second_position + step[2]
+      if bridges[neighbour_first .. ":" .. neighbour_second] then
+        for _, position_index in ipairs({ first_position, second_position,
+          neighbour_first, neighbour_second }) do
+          local residue = order[position_index]
+          if residue and structure[residue] == "C" then
+            structure[residue] = "E"
+          end
+        end
       end
     end
   end
