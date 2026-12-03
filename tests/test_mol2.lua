@@ -1,0 +1,26 @@
+local chem = require("chem")
+
+local system = chem.load(ROOT .. "/tests/fixtures/methanol.mol2")
+
+test("MOL2 atoms, bonds and types", function()
+  assert_equal(system:n_atoms(), 6)
+  assert_equal(#system.topology.bonds, 5)
+  assert_equal(system.topology:atom(1).symbol, "C")
+  assert_equal(system.topology:atom(2).symbol, "O")
+  assert_equal(system.topology:atom(3).symbol, "H")
+  assert_equal(system.topology:atom(1).residue_name, "MOL")
+  assert_equal(system.topology:atom(1).resseq, 1)
+end)
+
+test("MOL2 coordinates and charges", function()
+  assert_near(system:distance(1, 2), 1.4, 1e-9)
+  assert_near(system:charge(), 0, 1e-6)
+  assert_near(system.topology:atom(2).charge, -0.54, 1e-9)
+end)
+
+test("MOL2 errors", function()
+  assert_error(function() chem.parse("", "mol2") end, "no MOLECULE")
+  assert_error(function()
+    chem.parse("@<TRIPOS>MOLECULE\nx\n1 0\n@<TRIPOS>ATOM\n1 A ? ? ? C.3\n", "mol2")
+  end, "no coordinates")
+end)

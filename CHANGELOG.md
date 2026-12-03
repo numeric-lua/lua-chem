@@ -14,6 +14,14 @@ All notable changes to `lua-chem` are recorded here.
   frames, `CRYST1` unit cell, `TITLE`, altloc filtering, charge parsing, and a
   whitespace fallback for unpadded files;
 - XYZ reader with multi-frame support;
+- mmCIF/PDBx reader: `_atom_site` loop with author/label identifiers, altloc
+  filtering, per-model frames, `_struct_conn` covalent links, and `_cell`;
+- Tripos MOL2 reader with SYBYL-type element mapping, partial charges, and
+  substructure residues;
+- MDL SDF/molfile V2000 reader with `M  CHG` charges and multi-record
+  `read_all`;
+- GROMACS GRO reader with nm-to-Angstrom conversion, multi-frame files, and
+  ion/protein element heuristics;
 - topology model (`Topology`) with atoms, residues, chains, bonds, subsets,
   mass and charge sums, and a one-line summary;
 - `System` model tying a topology to one or more coordinate frames, with

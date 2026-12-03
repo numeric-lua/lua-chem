@@ -29,12 +29,14 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | --- | --- |
 | periodic table (118 elements, masses, radii, colours) | done |
 | PDB reader: ATOM/HETATM, CONECT, MODEL/ENDMDL, CRYST1 | done |
+| mmCIF atom_site, models, covalent links, unit cell | done |
+| mol2 (Tripos), SDF/molfile V2000, GRO | done |
 | XYZ reader, multi-frame | done |
 | topology model: atoms, residues, chains, bonds | done |
 | NGL-style selection language | done |
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
 | superposition (Horn quaternion) and RMSD | done |
-| mmCIF, mol2, SDF, GRO, DCD/XTC/TRR/NetCDF | next |
+| DCD, XTC/TRR, NetCDF trajectories | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | cheminformatics: SMILES, rings, fingerprints, descriptors | planned |
 | viewer widget for lua-notebooks | planned |

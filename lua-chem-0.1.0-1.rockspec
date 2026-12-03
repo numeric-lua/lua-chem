@@ -32,5 +32,9 @@ build = {
     ["chem.measure"] = "chem/measure.lua",
     ["chem.io.pdb"] = "chem/io/pdb.lua",
     ["chem.io.xyz"] = "chem/io/xyz.lua",
+    ["chem.io.mmcif"] = "chem/io/mmcif.lua",
+    ["chem.io.mol2"] = "chem/io/mol2.lua",
+    ["chem.io.sdf"] = "chem/io/sdf.lua",
+    ["chem.io.gro"] = "chem/io/gro.lua",
   },
 }

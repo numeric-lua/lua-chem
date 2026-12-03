@@ -1,0 +1,274 @@
+-- mmCIF / PDBx reader.
+--
+-- Parses the `_atom_site` loop (the PDBx atom table), optional `_struct_conn`
+-- covalent links, and the `_cell` unit-cell items.  Models are grouped by
+-- `pdbx_PDB_model_num` and become frames; the topology comes from the first
+-- model.  Values may be quoted with ' or " or written as ; ... ; text blocks
+-- (the text blocks are skipped here, atom_site never uses them).
+--
+-- Both author and label identifiers are accepted, preferring the author
+-- columns when present because they match PDB chain names.
+
+local Structure = require("chem.structure")
+local Element = require("chem.element")
+
+local CIF = {}
+
+local function is_null(value)
+  return value == nil or value == "." or value == "?"
+end
+
+local function tokenize(line)
+  local tokens, position, length = {}, 1, #line
+  while position <= length do
+    local char = line:sub(position, position)
+    if char:match("%s") then
+      position = position + 1
+    elseif char == "#" then
+      break
+    elseif char == "'" or char == '"' then
+      local close = line:find(char, position + 1, true)
+      if close then
+        tokens[#tokens + 1] = line:sub(position + 1, close - 1)
+        position = close + 1
+      else
+        -- CIF allows an unterminated quote when the value runs to the end.
+        tokens[#tokens + 1] = line:sub(position + 1)
+        break
+      end
+    else
+      local word = line:match("^[^%s]+", position)
+      tokens[#tokens + 1] = word
+      position = position + #word
+    end
+  end
+  return tokens
+end
+
+-- Returns { items = {tag = value}, loops = { {tags=..., rows=...} } }.
+local function parse(text)
+  local items, loops = {}, {}
+  local lines = {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    lines[#lines + 1] = line
+  end
+
+  local index = 1
+  local in_text = false
+  while index <= #lines do
+    local line = lines[index]
+    if in_text then
+      if line:sub(1, 1) == ";" then in_text = false end
+      index = index + 1
+    elseif line:sub(1, 1) == ";" then
+      in_text = true
+      index = index + 1
+    else
+      local trimmed = line:gsub("^%s+", ""):gsub("%s+$", "")
+      if trimmed == "loop_" then
+        index = index + 1
+        local tags = {}
+        while index <= #lines do
+          local tag_line = lines[index]:gsub("^%s+", ""):gsub("%s+$", "")
+          if tag_line:sub(1, 1) == "_" then
+            for token in tag_line:gmatch("%S+") do tags[#tags + 1] = token end
+            index = index + 1
+          else
+            break
+          end
+        end
+        local rows = {}
+        while index <= #lines do
+          local row_line = lines[index]
+          local row_trimmed = row_line:gsub("^%s+", ""):gsub("%s+$", "")
+          if row_trimmed == "" or row_trimmed:sub(1, 1) == "#" or
+             row_trimmed:sub(1, 1) == "_" or
+             row_trimmed:sub(1, 5) == "loop_" or
+             row_trimmed:sub(1, 5) == "data_" or
+             row_line:sub(1, 1) == ";" then
+            break
+          end
+          local tokens = tokenize(row_line)
+          if #tokens > 0 then
+            rows[#rows + 1] = tokens
+          end
+          index = index + 1
+        end
+        loops[#loops + 1] = { tags = tags, rows = rows }
+      elseif trimmed:sub(1, 1) == "_" then
+        local tokens = tokenize(trimmed)
+        if #tokens >= 2 then
+          items[tokens[1]] = tokens[2]
+        end
+        index = index + 1
+      else
+        index = index + 1
+      end
+    end
+  end
+  return items, loops
+end
+
+local function find_loop(loops, prefix)
+  for _, loop in ipairs(loops) do
+    if loop.tags[1] and loop.tags[1]:sub(1, #prefix) == prefix then
+      return loop
+    end
+  end
+  return nil
+end
+
+local function column_map(loop, prefix)
+  local map = {}
+  for position, tag in ipairs(loop.tags) do
+    map[tag:sub(#prefix + 1)] = position
+  end
+  return map
+end
+
+local function pick(row, map, ...)
+  for _, name in ipairs({ ... }) do
+    local position = map[name]
+    if position then
+      local value = row[position]
+      if not is_null(value) then
+        return value
+      end
+    end
+  end
+  return nil
+end
+
+local function number(value)
+  if is_null(value) then return nil end
+  return tonumber(value)
+end
+
+function CIF.parse(text, opts)
+  opts = opts or {}
+  local items, loops = parse(text)
+
+  local atom_loop = find_loop(loops, "_atom_site.")
+  if not atom_loop or #atom_loop.rows == 0 then
+    error("chem.io.mmcif: no _atom_site records found", 3)
+  end
+  local columns = column_map(atom_loop, "_atom_site.")
+
+  local topology = Structure.Topology.new({ format = "mmcif", source = opts.source })
+  local a = tonumber(items["_cell.length_a"])
+  local b = tonumber(items["_cell.length_b"])
+  local c = tonumber(items["_cell.length_c"])
+  if a and b and c then
+    topology.unit_cell = {
+      a = a, b = b, c = c,
+      alpha = tonumber(items["_cell.angle_alpha"]),
+      beta = tonumber(items["_cell.angle_beta"]),
+      gamma = tonumber(items["_cell.angle_gamma"]),
+    }
+  end
+
+  local models, model_order = {}, {}
+  local model_index = {}
+  for _, row in ipairs(atom_loop.rows) do
+    local model = pick(row, columns, "pdbx_PDB_model_num") or "1"
+    if not model_index[model] then
+      model_index[model] = true
+      model_order[#model_order + 1] = model
+      models[model] = {}
+    end
+    models[model][#models[model] + 1] = row
+  end
+
+  local function build_topology()
+    local first = model_order[1]
+    for _, row in ipairs(models[first]) do
+      local altloc = pick(row, columns, "label_alt_id")
+      if not altloc or altloc == "A" then
+        local name = pick(row, columns, "label_atom_id", "auth_atom_id")
+        local resname = pick(row, columns, "label_comp_id", "auth_comp_id") or "UNK"
+        local chain = pick(row, columns, "auth_asym_id", "label_asym_id")
+        local resseq = tonumber(pick(row, columns, "auth_seq_id", "label_seq_id"))
+        local symbol = pick(row, columns, "type_symbol")
+        local insertion = pick(row, columns, "pdbx_PDB_ins_code")
+        topology:add_atom({
+          name = name or "?",
+          element = symbol,
+          residue_name = resname,
+          chain = chain,
+          resseq = resseq,
+          insertion = insertion,
+          occupancy = number(pick(row, columns, "occupancy")),
+          bfactor = number(pick(row, columns, "B_iso_or_equiv")),
+          hetero = (pick(row, columns, "group_PDB") or "ATOM") == "HETATM",
+        })
+      end
+    end
+  end
+
+  build_topology()
+
+  -- Covalent links (_struct_conn) become bonds when both partners resolve.
+  local conn = find_loop(loops, "_struct_conn.")
+  if conn then
+    local map = column_map(conn, "_struct_conn.")
+    local key_to_index = {}
+    local function key(chain, resseq, atom)
+      return table.concat({ chain or "", resseq or 0, atom or "" }, "|")
+    end
+    for _, atom in ipairs(topology.atoms) do
+      key_to_index[key(atom.chain, atom.resseq, atom.name)] = atom.index
+    end
+    for _, row in ipairs(conn.rows) do
+      local kind = pick(row, map, "conn_type_id")
+      if kind == "covale" or kind == "disulf" then
+        local chain1 = pick(row, map, "ptnr1_label_asym_id")
+        local seq1 = tonumber(pick(row, map, "ptnr1_label_seq_id"))
+        local atom1 = pick(row, map, "ptnr1_label_atom_id")
+        local chain2 = pick(row, map, "ptnr2_label_asym_id")
+        local seq2 = tonumber(pick(row, map, "ptnr2_label_seq_id"))
+        local atom2 = pick(row, map, "ptnr2_label_atom_id")
+        local i = chain1 and key_to_index[key(chain1, seq1, atom1)]
+        local j = chain2 and key_to_index[key(chain2, seq2, atom2)]
+        if i and j then topology:add_bond(i, j) end
+      end
+    end
+  end
+
+  local system = Structure.System.new(topology)
+  for _, model in ipairs(model_order) do
+    local frame = {}
+    for _, row in ipairs(models[model]) do
+      local altloc = pick(row, columns, "label_alt_id")
+      if not altloc or altloc == "A" then
+        local x = number(pick(row, columns, "Cartn_x"))
+        local y = number(pick(row, columns, "Cartn_y"))
+        local z = number(pick(row, columns, "Cartn_z"))
+        if x and y and z then
+          frame[#frame + 1] = { x, y, z }
+        end
+      end
+    end
+    if #frame ~= topology.n_atoms then
+      error(string.format(
+        "chem.io.mmcif: model %s has %d coordinates for %d atoms",
+        tostring(model), #frame, topology.n_atoms), 3)
+    end
+    system:add_frame(frame, { box = topology.unit_cell })
+  end
+
+  return system
+end
+
+function CIF.read(path, opts)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.mmcif: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  opts = opts or {}
+  opts.source = opts.source or path
+  return CIF.parse(text, opts)
+end
+
+return CIF

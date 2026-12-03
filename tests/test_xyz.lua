@@ -23,7 +23,7 @@ test("XYZ frames stay independent", function()
 end)
 
 test("unknown formats and malformed input raise", function()
-  assert_error(function() chem.load("molecule.mol2") end, "no reader")
+  assert_error(function() chem.load("molecule.abc") end, "no reader")
   assert_error(function() chem.parse("5\nonly one\nH 0 0 0\n", "xyz") end, "truncated")
   assert_error(function() chem.parse("0\n", "xyz") end, "no atoms")
 end)

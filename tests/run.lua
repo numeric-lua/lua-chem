@@ -12,9 +12,13 @@ local chem = require("chem")
 local files = {
   "test_element",
   "test_measure",
+  "test_mmcif",
+  "test_mol2",
   "test_pdb",
   "test_selection",
   "test_trajectory",
+  "test_sdf",
+  "test_gro",
   "test_xyz",
 }
 

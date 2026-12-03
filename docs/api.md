@@ -13,8 +13,12 @@ local system = chem.load("file.pdb", { format = "pdb" })
 local system = chem.parse(text, "pdb")        -- from a string
 ```
 
-Supported formats in 0.1.0: `pdb`, `ent`, `xyz`. Unknown extensions raise
+Supported formats in 0.1.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
+`mol2`, `mol`, `sdf`, `gro`. Unknown extensions raise
 `chem.load: no reader for ...`.
+
+`chem.io.sdf.read_all(path)` returns every record of an SDF file as a list
+of Systems; `chem.load` on an SDF returns the first record.
 
 ## System
 

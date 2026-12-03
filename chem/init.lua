@@ -14,6 +14,10 @@ local Selection = require("chem.selection")
 local Measure = require("chem.measure")
 local PDB = require("chem.io.pdb")
 local XYZ = require("chem.io.xyz")
+local CIF = require("chem.io.mmcif")
+local MOL2 = require("chem.io.mol2")
+local SDF = require("chem.io.sdf")
+local GRO = require("chem.io.gro")
 
 local chem = {
   _NAME = "lua-chem",
@@ -25,7 +29,7 @@ chem.System = Structure.System
 chem.element = Element
 chem.selection = Selection
 chem.measure = Measure
-chem.io = { pdb = PDB, xyz = XYZ }
+chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF, gro = GRO }
 
 local System = Structure.System
 
@@ -118,6 +122,12 @@ local readers = {
   pdb = PDB.read,
   ent = PDB.read,
   xyz = XYZ.read,
+  cif = CIF.read,
+  mmcif = CIF.read,
+  mol2 = MOL2.read,
+  mol = SDF.read,
+  sdf = SDF.read,
+  gro = GRO.read,
 }
 
 local function format_of(path)
@@ -145,7 +155,9 @@ end
 function chem.parse(text, format, opts)
   opts = opts or {}
   format = (format or "pdb"):lower()
-  local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse })[format]
+  local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse,
+    cif = CIF.parse, mmcif = CIF.parse, mol2 = MOL2.parse, mol = SDF.parse,
+    sdf = SDF.parse, gro = GRO.parse })[format]
   if not parser then
     error("chem.parse: unsupported format '" .. tostring(format) .. "'", 3)
   end
