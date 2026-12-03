@@ -269,7 +269,10 @@ Representation kinds and their defaults: `ball-and-stick` (0.28 / 0.10),
 `cartoon` (no sphere/bond radii).  A cartoon representation replaces `atoms`
 with the CA indices and adds `segments`: one strip per contiguous secondary
 structure, each with `structure`, `color`, `points` (cross-section vertices in
-left/right pairs) and `quads`.
+left/right pairs) and `quads`.  The CA trace is smoothed with a Catmull-Rom
+spline (three samples per residue interval) and the ribbon half-width follows
+the class: 1.1 A for helices, 0.9 A for strands and bridges, 0.7 A for coil,
+interpolated across boundaries.
 
 Every value is JSON-serialisable: no functions, metatables or userdata.
 

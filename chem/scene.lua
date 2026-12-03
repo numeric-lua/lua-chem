@@ -60,11 +60,34 @@ local STRUCTURE_COLORS = {
   C = { 0.62, 0.65, 0.70 },
 }
 
-local CARTOON_HALF_WIDTH = 0.8
+-- Half-widths per secondary-structure class (Angstrom).
+local CARTOON_HALF_WIDTH = { H = 1.1, E = 0.9, B = 0.9, C = 0.7 }
+local CARTOON_SAMPLES = 3
 
--- Builds the ribbon strips for a cartoon representation: one strip per
--- contiguous secondary-structure segment, each a list of cross-section
--- vertices in pairs (left, right) plus the quad count.
+local function normalize(x, y, z)
+  local length = math.sqrt(x * x + y * y + z * z)
+  if length < 1e-9 then return nil end
+  return x / length, y / length, z / length
+end
+
+-- Catmull-Rom interpolation of one coordinate.
+local function spline(a, b, c, d, t)
+  local t2, t3 = t * t, t * t * t
+  return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 +
+    (-a + 3 * b - 3 * c + d) * t3)
+end
+
+-- Derivative of the same spline, for the ribbon tangent.
+local function spline_derivative(a, b, c, d, t)
+  local t2 = t * t
+  return 0.5 * ((-a + c) + (2 * a - 5 * b + 4 * c - d) * 2 * t +
+    (-a + 3 * b - 3 * c + d) * 3 * t2)
+end
+
+-- Builds the ribbon strips for a cartoon representation.  The CA trace is
+-- smoothed with a Catmull-Rom spline (three samples per residue interval),
+-- the ribbon width follows the secondary-structure class, and each
+-- contiguous class becomes one strip of cross-section vertex pairs.
 local function cartoon_segments(system, frame, selection, assignment)
   local indices = system:select(selection)
   local ca, oxygen = {}, {}
@@ -85,20 +108,21 @@ local function cartoon_segments(system, frame, selection, assignment)
 
   assignment = assignment or require("chem.ss").assign(system, { frame = frame })
 
-  local points = {}
+  local points, normals, width, letters = {}, {}, {}, {}
   for position_index, residue_index in ipairs(residues) do
     points[position_index] = { system:position(frame, ca[residue_index]) }
+    letters[position_index] = assignment.residues[residue_index] or "C"
+    width[position_index] = CARTOON_HALF_WIDTH[letters[position_index]] or
+      CARTOON_HALF_WIDTH.C
   end
 
-  local normals = {}
   for position_index = 1, #points do
     local previous = points[math.max(1, position_index - 1)]
     local following = points[math.min(#points, position_index + 1)]
     local tx, ty, tz = following[1] - previous[1], following[2] - previous[2],
       following[3] - previous[3]
-    local length = math.sqrt(tx * tx + ty * ty + tz * tz)
-    if length == 0 then tx, ty, tz, length = 1, 0, 0, 1 end
-    tx, ty, tz = tx / length, ty / length, tz / length
+    tx, ty, tz = normalize(tx, ty, tz)
+    if not tx then tx, ty, tz = 1, 0, 0 end
 
     local hint = { 0, 1, 0 }
     local oxygen_index = oxygen[residues[position_index]]
@@ -109,25 +133,64 @@ local function cartoon_segments(system, frame, selection, assignment)
     end
     local dot = hint[1] * tx + hint[2] * ty + hint[3] * tz
     local nx, ny, nz = hint[1] - dot * tx, hint[2] - dot * ty, hint[3] - dot * tz
-    local normal_length = math.sqrt(nx * nx + ny * ny + nz * nz)
-    if normal_length < 1e-6 then
-      nx, ny, nz = -ty, tx, 0
-      normal_length = math.sqrt(nx * nx + ny * ny)
-      if normal_length < 1e-6 then nx, ny, nz, normal_length = 0, 0, 1, 1 end
+    nx, ny, nz = normalize(nx, ny, nz)
+    if not nx then
+      nx, ny, nz = normalize(-ty, tx, 0)
+      if not nx then nx, ny, nz = 0, 0, 1 end
     end
-    normals[position_index] = { nx / normal_length, ny / normal_length,
-      nz / normal_length }
+    normals[position_index] = { nx, ny, nz }
   end
 
-  local function cross_section(position_index)
-    local point, normal = points[position_index], normals[position_index]
+  -- Sample the spline, keeping the class and half-width of the nearer CA.
+  local samples = {}
+  local function add_sample(position, normal, letter, half_width)
+    samples[#samples + 1] = {
+      position = position, normal = normal, letter = letter,
+      width = half_width,
+    }
+  end
+  for position_index = 1, #points - 1 do
+    local p0 = points[math.max(1, position_index - 1)]
+    local p1 = points[position_index]
+    local p2 = points[position_index + 1]
+    local p3 = points[math.min(#points, position_index + 2)]
+    for step = 0, CARTOON_SAMPLES - 1 do
+      local t = step / CARTOON_SAMPLES
+      local position = {
+        spline(p0[1], p1[1], p2[1], p3[1], t),
+        spline(p0[2], p1[2], p2[2], p3[2], t),
+        spline(p0[3], p1[3], p2[3], p3[3], t),
+      }
+      local tx = spline_derivative(p0[1], p1[1], p2[1], p3[1], t)
+      local ty = spline_derivative(p0[2], p1[2], p2[2], p3[2], t)
+      local tz = spline_derivative(p0[3], p1[3], p2[3], p3[3], t)
+      tx, ty, tz = normalize(tx, ty, tz)
+      if not tx then tx, ty, tz = 1, 0, 0 end
+      local n1, n2 = normals[position_index], normals[position_index + 1]
+      local nx = n1[1] + (n2[1] - n1[1]) * t
+      local ny = n1[2] + (n2[2] - n1[2]) * t
+      local nz = n1[3] + (n2[3] - n1[3]) * t
+      local dot = nx * tx + ny * ty + nz * tz
+      nx, ny, nz = normalize(nx - dot * tx, ny - dot * ty, nz - dot * tz)
+      if not nx then nx, ny, nz = 0, 0, 1 end
+      local nearer = t < 0.5 and position_index or position_index + 1
+      add_sample(position, { nx, ny, nz }, letters[nearer],
+        width[position_index] + (width[position_index + 1] -
+          width[position_index]) * t)
+    end
+  end
+  add_sample(points[#points], normals[#points], letters[#points],
+    width[#points])
+
+  local function cross_section(sample)
+    local point, normal = sample.position, sample.normal
     return {
-      { point[1] + normal[1] * CARTOON_HALF_WIDTH,
-        point[2] + normal[2] * CARTOON_HALF_WIDTH,
-        point[3] + normal[3] * CARTOON_HALF_WIDTH },
-      { point[1] - normal[1] * CARTOON_HALF_WIDTH,
-        point[2] - normal[2] * CARTOON_HALF_WIDTH,
-        point[3] - normal[3] * CARTOON_HALF_WIDTH },
+      { point[1] + normal[1] * sample.width,
+        point[2] + normal[2] * sample.width,
+        point[3] + normal[3] * sample.width },
+      { point[1] - normal[1] * sample.width,
+        point[2] - normal[2] * sample.width,
+        point[3] - normal[3] * sample.width },
     }
   end
 
@@ -135,23 +198,24 @@ local function cartoon_segments(system, frame, selection, assignment)
   local atoms = {}
   for position_index, residue_index in ipairs(residues) do
     atoms[#atoms + 1] = ca[residue_index]
-    local letter = assignment.residues[residue_index] or "C"
-    if not current or letter ~= last_letter then
+  end
+  for sample_index, sample in ipairs(samples) do
+    if not current or sample.letter ~= last_letter then
       current = {
-        structure = letter,
-        color = STRUCTURE_COLORS[letter] or STRUCTURE_COLORS.C,
+        structure = sample.letter,
+        color = STRUCTURE_COLORS[sample.letter] or STRUCTURE_COLORS.C,
         points = {},
         quads = 0,
       }
       segments[#segments + 1] = current
-      if position_index > 1 then
-        for _, vertex in ipairs(cross_section(position_index - 1)) do
+      if sample_index > 1 then
+        for _, vertex in ipairs(cross_section(samples[sample_index - 1])) do
           current.points[#current.points + 1] = vertex
         end
       end
-      last_letter = letter
+      last_letter = sample.letter
     end
-    for _, vertex in ipairs(cross_section(position_index)) do
+    for _, vertex in ipairs(cross_section(sample)) do
       current.points[#current.points + 1] = vertex
     end
     if #current.points >= 4 then

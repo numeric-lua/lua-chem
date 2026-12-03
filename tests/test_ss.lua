@@ -111,9 +111,18 @@ test("cartoon geometry follows the assignment", function()
   assert_equal(#representation.segments, 3)
   local helix_segment = representation.segments[2]
   assert_equal(helix_segment.structure, "H")
-  assert_equal(helix_segment.quads, 10)
-  assert_equal(#helix_segment.points, 22)
+  assert_true(helix_segment.quads >= 25, "spline should resample the helix")
+  assert_equal(#helix_segment.points, 2 * (helix_segment.quads + 1))
   assert_near(helix_segment.color[1], 0.86, 1e-9)
+  local left, right = helix_segment.points[11], helix_segment.points[12]
+  local dx, dy, dz = left[1] - right[1], left[2] - right[2], left[3] - right[3]
+  assert_near(math.sqrt(dx * dx + dy * dy + dz * dz), 2.2, 1e-9,
+    "helix ribbon width")
+  local coil_segment = representation.segments[1]
+  left, right = coil_segment.points[1], coil_segment.points[2]
+  dx, dy, dz = left[1] - right[1], left[2] - right[2], left[3] - right[3]
+  assert_near(math.sqrt(dx * dx + dy * dy + dz * dz), 1.4, 1e-9,
+    "coil ribbon width")
   for _, point in ipairs(helix_segment.points) do
     assert_true(point[1] == point[1] and point[2] == point[2])
   end
