@@ -128,6 +128,30 @@ test("cartoon geometry follows the assignment", function()
   end
 end)
 
+test("cartoon ribbons never twist between cross-sections", function()
+  local scene = chem.scene.build(helix, {
+    representations = { { kind = "cartoon", selection = "protein" } },
+  })
+  for _, segment in ipairs(scene.representations[1].segments) do
+    for quad = 2, segment.quads do
+      local left1, right1 = segment.points[2 * quad - 3],
+        segment.points[2 * quad - 2]
+      local left2, right2 = segment.points[2 * quad - 1],
+        segment.points[2 * quad]
+      local ax, ay, az = left1[1] - right1[1], left1[2] - right1[2],
+        left1[3] - right1[3]
+      local bx, by, bz = left2[1] - right2[1], left2[2] - right2[2],
+        left2[3] - right2[3]
+      local length = math.sqrt((ax * ax + ay * ay + az * az) *
+        (bx * bx + by * by + bz * bz))
+      if length > 0 then
+        assert_true((ax * bx + ay * by + az * bz) / length > -1e-6,
+          "ribbon twisted between quads")
+      end
+    end
+  end
+end)
+
 test("cartoon cross-sections stay perpendicular to the spline", function()
   local scene = chem.scene.build(helix, {
     representations = { { kind = "cartoon", selection = "protein" } },

@@ -11,6 +11,12 @@ All notable changes to `lua-chem` are recorded here.
   follows the secondary-structure class (1.1 A helix, 0.9 A strand/bridge,
   0.7 A coil) with smooth transitions at class boundaries;
 
+### Fixed
+
+- consecutive carbonyl-derived ribbon normals are flipped when their dot
+  product is negative, so the strip cannot twist between residues; the 1CRN
+  and 1U19 cartoons report zero twisted quads;
+
 ### Performance
 
 - hydrogen-bond assignment pre-filters residue pairs by the O...N distance

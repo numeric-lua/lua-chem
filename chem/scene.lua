@@ -141,6 +141,19 @@ local function cartoon_segments(system, frame, selection, assignment)
     normals[position_index] = { nx, ny, nz }
   end
 
+  -- Keep the ribbon from flipping over: the carbonyl-derived normal can point
+  -- to either side between consecutive residues, which would twist the strip.
+  -- Flip a normal whose dot product with the previous one is negative.
+  for position_index = 2, #normals do
+    local previous, current = normals[position_index - 1],
+      normals[position_index]
+    local dot = previous[1] * current[1] + previous[2] * current[2] +
+      previous[3] * current[3]
+    if dot < 0 then
+      normals[position_index] = { -current[1], -current[2], -current[3] }
+    end
+  end
+
   -- Sample the spline, keeping the class and half-width of the nearer CA.
   local samples = {}
   local function add_sample(position, normal, letter, half_width)
