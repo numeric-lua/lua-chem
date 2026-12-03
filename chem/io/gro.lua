@@ -11,41 +11,6 @@ local Element = require("chem.element")
 
 local GRO = {}
 
--- Atom names that are chemistry, not two-letter elements.
-local PROTEIN_NAMES = {
-  N = true, CA = true, C = true, O = true, CB = true, CG = true, CD = true,
-  CE = true, CZ = true, CH = true, ND = true, NE = true, NH = true, NZ = true,
-  OD = true, OE = true, OG = true, OH = true, SD = true, SG = true,
-  OXT = true, OT1 = true, OT2 = true,
-}
-
-local WATER_NAMES = { OW = true, HW = true, HW1 = true, HW2 = true,
-  H1 = true, H2 = true }
-
-local function element_for(name, resname)
-  local stripped = name:gsub("%d", "")
-  if WATER_NAMES[stripped] then
-    return Element.get(stripped:sub(1, 1))
-  end
-  if PROTEIN_NAMES[stripped] then
-    return Element.get(stripped:sub(1, 1))
-  end
-  -- An ion residue names the element: resname CA with atom CA is calcium.
-  local upper = stripped:upper()
-  if #upper <= 2 and upper == (resname or ""):upper() then
-    local symbol = upper:sub(1, 1) .. upper:sub(2, 2):lower()
-    local element = Element.get(symbol)
-    if element then return element end
-  end
-  if #stripped <= 2 and stripped:match("^%u%u$") then
-    local element = Element.get(stripped:sub(1, 1) .. stripped:sub(2, 2):lower())
-    if element and element.number > 2 then
-      return element
-    end
-  end
-  return Element.get(stripped:sub(1, 1))
-end
-
 function GRO.parse(text, opts)
   opts = opts or {}
   local lines = {}
@@ -84,7 +49,7 @@ function GRO.parse(text, opts)
       if #frames == 0 then
         topology:add_atom({
           name = name,
-          element = element_for(name, resname),
+          element = Element.from_md_name(name, resname),
           residue_name = resname ~= "" and resname or "MOL",
           chain = "A",
           resseq = resseq,

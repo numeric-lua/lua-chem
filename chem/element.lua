@@ -256,4 +256,38 @@ function Element.count()
   return #Element.list
 end
 
+-- Element from a molecular-dynamics atom name (GRO/PSF), where the format has
+-- no element column.  Protein atom names win over two-letter symbols, ion
+-- residues name their element, and water keeps O/H.
+local MD_PROTEIN_NAMES = {
+  N = true, CA = true, C = true, O = true, CB = true, CG = true, CD = true,
+  CE = true, CZ = true, CH = true, ND = true, NE = true, NH = true, NZ = true,
+  OD = true, OE = true, OG = true, OH = true, SD = true, SG = true,
+  OXT = true, OT1 = true, OT2 = true, H = true, HA = true, HB = true,
+}
+
+function Element.from_md_name(name, resname)
+  if not name or name == "" then return nil end
+  local stripped = name:gsub("%d", "")
+  if stripped == "" then return nil end
+  if stripped == "OW" or stripped:match("^HW") or stripped:match("^OW") then
+    return Element.get(stripped:sub(1, 1))
+  end
+  local upper = stripped:upper()
+  -- An ion residue names its element; check this before protein names so
+  -- calcium in a "CA" residue is not mistaken for an alpha carbon.
+  if #upper <= 2 and upper == tostring(resname or ""):upper() then
+    local element = Element.get(upper:sub(1, 1) .. upper:sub(2, 2):lower())
+    if element then return element end
+  end
+  if MD_PROTEIN_NAMES[stripped] then
+    return Element.get(stripped:sub(1, 1))
+  end
+  if #stripped == 2 and stripped:match("^%u%u$") then
+    local element = Element.get(stripped:sub(1, 1) .. stripped:sub(2, 2):lower())
+    if element and element.number > 2 then return element end
+  end
+  return Element.get(stripped:sub(1, 1))
+end
+
 return Element

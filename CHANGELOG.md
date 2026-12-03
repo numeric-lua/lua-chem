@@ -35,8 +35,15 @@ All notable changes to `lua-chem` are recorded here.
   trip;
 - DCD trajectory reader over FFI: Fortran record walking, float32 X/Y/Z
   blocks, unit cells, and a required topology because DCD stores no atoms;
+- Amber prmtop reader: %FLAG/%FORMAT decoding, POINTERS, atom names, masses,
+  Amber charges converted from 18.2223 e units, residue pointers, both bond
+  sections, and BOX_DIMENSIONS;
+- Amber inpcrd reader with optional box and a required topology;
+- CHARMM PSF reader with !NATOM and !NBOND and segid chains;
+- `chem.load_topology` and `chem.load_complex`, and DCD/inpcrd can pair with
+  prmtop or PSF topology files;
 - `chem.analysis` with aligned RMSF, distance matrices, contact pairs across
   frames, minimum-image distances for orthorhombic boxes, and Shrake-Rupley
   SASA;
-- dependency-free test harness with 63 tests over every reader, selection,
+- dependency-free test harness with 74 tests over every reader, selection,
   geometry, and trajectory behaviour.

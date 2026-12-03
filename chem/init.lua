@@ -19,6 +19,9 @@ local MOL2 = require("chem.io.mol2")
 local SDF = require("chem.io.sdf")
 local GRO = require("chem.io.gro")
 local DCD = require("chem.io.dcd")
+local PRMTOP = require("chem.io.prmtop")
+local INPCRD = require("chem.io.inpcrd")
+local PSF = require("chem.io.psf")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -32,7 +35,8 @@ chem.element = Element
 chem.selection = Selection
 chem.measure = Measure
 chem.analysis = Analysis
-chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF, gro = GRO, dcd = DCD }
+chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
+  gro = GRO, dcd = DCD, prmtop = PRMTOP, inpcrd = INPCRD, psf = PSF }
 
 local System = Structure.System
 
@@ -132,6 +136,7 @@ local readers = {
   sdf = SDF.read,
   gro = GRO.read,
   dcd = DCD.read,
+  inpcrd = INPCRD.read,
 }
 
 local function format_of(path)
@@ -156,6 +161,27 @@ function chem.load(path, opts)
 end
 
 -- Parse an in-memory string.
+-- Read a topology-only format (Amber prmtop).
+function chem.load_topology(path, opts)
+  opts = opts or {}
+  local extension = (format_of(path) or ""):lower()
+  if extension == "prmtop" or extension == "parm7" then
+    return PRMTOP.read(path, opts)
+  end
+  if extension == "psf" then
+    return PSF.read(path, opts)
+  end
+  local system = chem.load(path, opts)
+  return system.topology
+end
+
+-- Load a topology and its coordinates together (prmtop + inpcrd).
+function chem.load_complex(topology_path, coordinates_path, opts)
+  opts = opts or {}
+  local topology = chem.load_topology(topology_path, opts)
+  return INPCRD.read(coordinates_path, { topology = topology })
+end
+
 -- Write a System to disk; only the PDB writer is available in 0.1.0.
 function chem.save(path, system, opts)
   local extension = (format_of(path) or "pdb"):lower()
@@ -170,7 +196,8 @@ function chem.parse(text, format, opts)
   format = (format or "pdb"):lower()
   local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse,
     cif = CIF.parse, mmcif = CIF.parse, mol2 = MOL2.parse, mol = SDF.parse,
-    sdf = SDF.parse, gro = GRO.parse })[format]
+    sdf = SDF.parse, gro = GRO.parse, prmtop = PRMTOP.parse,
+    psf = PSF.parse })[format]
   if not parser then
     error("chem.parse: unsupported format '" .. tostring(format) .. "'", 3)
   end

@@ -156,8 +156,13 @@ function DCD.parse(data, opts)
   local topology
   if opts.topology then
     if type(opts.topology) == "string" then
-      local loaded = require("chem").load(opts.topology)
-      topology = loaded.topology:clone()
+      local chem = require("chem")
+      if opts.topology:match("%.prmtop$") or opts.topology:match("%.parm7$") or
+           opts.topology:match("%.psf$") then
+        topology = chem.load_topology(opts.topology)
+      else
+        topology = chem.load(opts.topology).topology:clone()
+      end
     else
       topology = opts.topology.topology and opts.topology.topology:clone()
         or opts.topology:clone()

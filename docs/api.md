@@ -14,7 +14,8 @@ local system = chem.parse(text, "pdb")        -- from a string
 ```
 
 Supported formats in 0.1.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
-`mol2`, `mol`, `sdf`, `gro`. Unknown extensions raise
+`mol2`, `mol`, `sdf`, `gro`, `dcd`, `inpcrd` (with a topology), `prmtop`
+and `psf` (topology only). Unknown extensions raise
 `chem.load: no reader for ...`.
 
 `chem.io.sdf.read_all(path)` returns every record of an SDF file as a list
@@ -128,6 +129,18 @@ m.superpose(mobile, reference [, indices])
 m.transform(points, fit)
 m.degrees(radians)
 ```
+
+## Topologies
+
+```lua
+local topology = chem.load_topology("system.prmtop")     -- Amber prmtop
+local topology = chem.load_topology("system.psf")        -- CHARMM PSF
+local system = chem.load_complex("system.prmtop", "system.inpcrd")
+```
+
+`load_topology` returns a Topology without coordinates.  `load_complex` reads
+an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores
+them in units of 18.2223 e and they are converted on read.
 
 ## Trajectories
 

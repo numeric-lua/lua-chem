@@ -1,0 +1,14 @@
+PSF EXT
+
+       2 !NTITLE
+ REMARKS lua-chem test system
+ REMARKS generated fixture
+       3 !NATOM
+       1 PROA 1    ALA  N    NH3   -0.300000       14.0070           0
+       2 PROA 1    ALA  CA   CT1    0.100000       12.0110           0
+       3 TIP3 2    TIP3 OH2  OT    -0.834000       15.9994           0
+       2 !NBOND: bonds
+       1       2       2       3
+       1 !NTHETA: angles
+       1       2       3
+       0 !NPHI: dihedrals

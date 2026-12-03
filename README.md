@@ -37,7 +37,8 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
 | superposition (Horn quaternion) and RMSD | done |
 | DCD trajectory reader (needs a topology) | done |
-| XTC/TRR, NetCDF trajectories | next |
+| Amber prmtop + inpcrd, CHARMM PSF | done |
+| XTC/TRR, NetCDF, GROMACS .top | next |
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | cheminformatics: SMILES, rings, fingerprints, descriptors | planned |
 | viewer widget for lua-notebooks | planned |
@@ -74,10 +75,13 @@ local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
 local sasa = chem.analysis.sasa(system)             -- A^2 per atom + .total
 ```
 
-DCD has no topology: pass one when loading.
+DCD has no topology: pass one when loading.  The same options accept a PDB,
+PSF, or prmtop, so the usual Amber and CHARMM pairs work directly.
 
 ```lua
-local traj = chem.load("run.dcd", { topology = "system.pdb" })
+local traj = chem.load("run.dcd", { topology = "system.psf" })
+local system = chem.load_complex("system.prmtop", "system.inpcrd")
+local topology = chem.load_topology("system.prmtop")
 ```
 
 ## Selection language

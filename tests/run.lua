@@ -17,6 +17,8 @@ local files = {
   "test_mmcif",
   "test_mol2",
   "test_pdb",
+  "test_prmtop",
+  "test_psf",
   "test_selection",
   "test_trajectory",
   "test_sdf",

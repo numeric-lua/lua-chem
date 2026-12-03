@@ -37,6 +37,9 @@ build = {
     ["chem.io.sdf"] = "chem/io/sdf.lua",
     ["chem.io.gro"] = "chem/io/gro.lua",
     ["chem.io.dcd"] = "chem/io/dcd.lua",
+    ["chem.io.prmtop"] = "chem/io/prmtop.lua",
+    ["chem.io.inpcrd"] = "chem/io/inpcrd.lua",
+    ["chem.io.psf"] = "chem/io/psf.lua",
     ["chem.analysis"] = "chem/analysis.lua",
   },
 }
