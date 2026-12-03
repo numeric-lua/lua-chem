@@ -138,7 +138,7 @@ mol = chem.smiles.parse("CCO")
 ```
 
 The parser understands the organic subset, aromatic lowercase atoms, branches,
-ring closures (`1`-`9`, `%nn`), `- = # : / \`, `.` components, `*`, and bracket
+ring closures (`1`-`9`, `%nn`), `- = # : /`, `.` components, `*`, and bracket
 atoms with isotope, chirality, explicit hydrogens and charge (`[13CH3-]`,
 `[nH]`, `[NH4+]`).  Stereochemistry is stored on the atom but not interpreted.
 
