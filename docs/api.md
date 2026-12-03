@@ -193,6 +193,33 @@ in the target, extra target bonds are allowed, and each target atom is used
 once.  Symmetric patterns return one mapping per symmetry operation, so
 benzene against benzene yields 12 matches.
 
+## Viewer scene
+
+```lua
+local scene = chem.scene.build(system, {
+  frame = 1,
+  selection = "all",              -- atoms included in the scene
+  color_by = "element",           -- element, chain, residue
+  representations = {
+    { kind = "ball-and-stick", selection = "protein" },
+    { kind = "licorice", selection = "hetero", radius = 0.12 },
+  },
+  title = "my system",
+})
+chem.scene.cell(system)           -- { scene = ... } for a notebook cell
+```
+
+Scene fields: `type = "molecule"`, `version`, `title`, `frame`, `n_frames`,
+`n_atoms`, `atoms` (`x y z element name residue residue_index chain radius
+color`), `bonds` (`i j order`, only when both atoms are selected),
+`representations` (`kind`, `radius`, `bond_radius`, `atoms`), `center`,
+`radius` and `cell`.
+
+Representation kinds and their defaults: `ball-and-stick` (0.28 / 0.10),
+`licorice` (0.12 / 0.12), `spacefill` (1.0 / 0), `line` (0 / 0.03).
+
+Every value is JSON-serialisable: no functions, metatables or userdata.
+
 ## 2-D layout and depiction
 
 ```lua

@@ -31,6 +31,7 @@ local SMARTS = require("chem.smarts")
 local Substructure = require("chem.substructure")
 local Layout = require("chem.layout")
 local Depict = require("chem.depict")
+local Scene = require("chem.scene")
 local Analysis = require("chem.analysis")
 
 local chem = {
@@ -52,6 +53,7 @@ chem.smarts = SMARTS
 chem.substructure = Substructure
 chem.layout = Layout
 chem.depict = Depict
+chem.scene = Scene
 
 function chem.from_smiles(text)
   return SMILES.parse(text)

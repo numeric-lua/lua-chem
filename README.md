@@ -45,7 +45,8 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | SMARTS parser and substructure search | done |
 | 2-D layout and SVG depiction | done |
-| XTC/TRR, NetCDF, viewer widget | next |
+| viewer scene (atoms, bonds, representations, camera) | done |
+| lua-notebooks renderer, XTC/TRR, NetCDF | next |
 | viewer widget for lua-notebooks | planned |
 
 ## Install
@@ -69,6 +70,24 @@ luarocks --lua-version=5.1 make lua-chem-0.1.0-1.rockspec
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
+
+## Viewer
+
+```lua
+local scene = chem.scene.build(system, {
+  frame = 1,
+  representations = {
+    { kind = "ball-and-stick", selection = "protein" },
+    { kind = "licorice", selection = "hetero" },
+  },
+  color_by = "element",          -- or "chain", "residue"
+})
+-- notebook cell: return chem.scene.cell(system)
+```
+
+The scene is a plain table (numbers, strings, tables) ready for JSON: atoms
+with coordinates, element, radius and colour, filtered bonds, per-
+representation atom lists, a camera centre/radius and the frame's unit cell.
 
 ## Analysis
 
