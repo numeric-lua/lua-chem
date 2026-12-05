@@ -4,6 +4,21 @@ Version `0.5.0`. Everything is 1-based: atom indices, residue indices, frame
 indices, chains, and selections. Coordinates are `{x, y, z}` tables in
 Angstrom; angles are radians unless a function says otherwise.
 
+## Compatibility
+
+The `1.0.0` release freezes the public surface documented here: the `chem`
+table, the module tables (`element`, `selection`, `measure`, `analysis`,
+`molecule`, `smiles`, `fingerprint`, `descriptors`, `smarts`, `substructure`,
+`layout`, `depict`, `scene`, `ss`, `ff`, `surface`, `io.*`), the `System` and
+`Topology` methods, and the documented fields of the returned tables.
+
+Within the 1.x line, additions (new options, fields, formats and modules) are
+non-breaking; existing names keep their meaning and argument order.  A change
+that removes or reinterprets a documented name requires a major version.
+Errors keep the `chem.<area>:` prefix, so callers can distinguish validation
+failures from Lua runtime errors.  Names starting with `_` (such as
+`chem._VERSION`) and undocumented internals are not part of the contract.
+
 ## Loading
 
 ```lua
@@ -11,36 +26,63 @@ local chem = require("chem")
 local system = chem.load("file.pdb")          -- dispatch on the extension
 local system = chem.load("file.pdb", { format = "pdb" })
 local system = chem.parse(text, "pdb")        -- from a string
+local system = chem.system(atoms, coordinates)
 ```
 
-Supported formats in 0.5.0: `pdb`, `ent`, `xyz`, `cif`, `mmcif`,
-`mol2`, `mol`, `sdf`, `gro`, `dcd`, `inpcrd` (with a topology), `prmtop`
-and `psf` (topology only). Unknown extensions raise
-`chem.load: no reader for ...`.
+`chem.load` reads `pdb`/`ent`, `xyz`, `cif`/`mmcif`, `mol2`, `mol`/`sdf`,
+`gro`, `dcd`, `inpcrd` (with a topology), `nc`/`ncdf`/`netcdf`, `xtc` and
+`trr`.  Unknown extensions raise `chem.load: no reader for ...` and list the
+supported names.  `opts.format` overrides the extension.
 
-`chem.io.sdf.read_all(path)` returns every record of an SDF file as a list
-of Systems; `chem.load` on an SDF returns the first record.
+Topology-only formats go through `chem.load_topology`: `prmtop`/`parm7`,
+`psf` and `top`/`itp`.  `chem.parse(text, format)` covers the text formats
+`pdb`/`ent`, `xyz`, `cif`/`mmcif`, `mol2`, `mol`/`sdf`, `gro`, `prmtop`,
+`psf` and `top`; binary trajectories have to be loaded from disk.
 
-Writing is available for PDB:
+`chem.system(atoms, coordinates)` builds a small System from `{name=...,
+element=...}` atom tables and a coordinate frame, mainly for tests and
+examples.
+
+Every reader is also available as `chem.io.<format>.read(path[, opts])`; text
+readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)`
+returns every record of an SDF file as a list of Systems; `chem.load` on an
+SDF returns the first record.
+
+Writing is available for PDB/ENT and XYZ:
 
 ```lua
 chem.save("out.pdb", system)          -- one MODEL per frame
+chem.save("out.xyz", system, { title = "trajectory" })
+chem.save("trajectory", system, { format = "xyz" })
 ```
+
+The PDB writer keeps atoms, bonds, the unit cell and the title.  The XYZ
+writer keeps only element symbols and coordinates, one count/comment block
+per frame; it raises `chem.io.xyz: system has no frames` or `... no atoms`
+instead of writing a file the reader cannot load.  Unknown writer formats
+raise `chem.save: no writer for ...` with the supported list.
 
 ## System
 
 A `System` is a `Topology` plus zero or more coordinate frames.
 
 ```lua
+system.topology, system.frames, system.times, system.boxes
 system:n_atoms()
 system:n_frames()
 system:frame(i)                -- array of {x, y, z}
+system:coordinates(i)          -- alias for frame(i)
 system:xyz(i)                  -- flat {x1, y1, z1, x2, ...}
 system:position(frame, atom)   -- x, y, z
+system:add_frame(coordinates [, { time = t, box = cell }])
 system:subset(indices)         -- new System, frames included
 system:summary()               -- "N atoms, R residues, ..."
 system:mass(), system:charge()
 ```
+
+`add_frame` accepts either an array of `{x, y, z}` points or a flat
+`{x1, y1, z1, ...}` table, and records the optional time and box alongside
+the frame in `system.times` and `system.boxes`.
 
 ### Selections
 
@@ -81,7 +123,9 @@ system:superpose_to(other [, frame [, other_frame [, indices]]])
 ```
 
 `dihedral` follows the IUPAC sign convention. `rmsd` does **not** superpose;
-use `superpose_to` for a fitted RMSD. `superpose_to` returns:
+use `superpose_to` for a fitted RMSD. Both need systems with the same atom
+count and raise `chem: ... same atom count` otherwise; `indices` narrows
+which atoms enter the calculation. `superpose_to` returns:
 
 ```lua
 { rotation = {{...}, {...}, {...}}, translation = {x, y, z},
@@ -96,11 +140,14 @@ use `superpose_to` for a fitted RMSD. `superpose_to` returns:
 system.topology:atom(i)              -- name, element, symbol, mass, residue_*
 system.topology:atom_by_name("CA" [, residue_index])
 system.topology:residue(i)           -- name, chain, resseq, atoms
+system.topology:chain_ids()          -- ordered chain identifiers
 system.topology:chains()             -- {id, residues, n_atoms}
 system.topology:add_atom{...}
 system.topology:add_bond(i, j [, order])
 system.topology:subset(indices)
+system.topology:clone()
 system.topology:summary()
+system.topology.n_atoms
 system.topology.unit_cell             -- {a, b, c, alpha, beta, gamma}
 system.topology.title
 ```
@@ -112,6 +159,8 @@ local element = chem.element.get("Fe")     -- or chem.element.get(26)
 element.symbol, element.name, element.number, element.mass
 element.covalent_radius, element.vdw_radius, element.color, element.color_hex
 chem.element.from_atom_name("CA", "C", " CA ")   -- PDB columns 13-16 aware
+chem.element.from_md_name("CA", "ALA")           -- GRO/PSF names without a column
+chem.element.count()                             -- 118
 ```
 
 ## Measure
@@ -176,6 +225,7 @@ chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass` and `descriptors`
 
 ```lua
 chem.smarts.parse("c1ccccc1")          -- compiled pattern
+chem.substructure.compile("C(=O)O")    -- same, named entry point
 chem.substructure.match(mol, "C(=O)O") -- list of mappings
 chem.substructure.match(mol, pattern, { limit = 100 })
 chem.substructure.contains(mol, "n1ccccc1")
@@ -198,6 +248,7 @@ benzene against benzene yields 12 matches.
 ```lua
 local ff = chem.ff.load("system.prmtop")      -- topology + all sections
 local energy = chem.ff.energy(system, ff)    -- kcal/mol, frame 1 by default
+local same = chem.energy(system, ff)         -- shorthand for chem.ff.energy
 energy.bonds, energy.angles, energy.dihedrals, energy.vdw,
 energy.electrostatic, energy.total
 ```
@@ -248,9 +299,10 @@ million cells.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
 ```lua
 local assignment = chem.ss.assign(system)        -- Kabsch-Sander H bonds
 assignment.string        -- "CHHHHHHHHC..."
-assignment.residues      -- residue index -> "H" | "E" | "C"
+assignment.residues      -- residue index -> "H" | "E" | "B" | "C"
 assignment.segments      -- {structure, start, finish}
 assignment.bonds         -- donor residue -> acceptor residue -> energy
+chem.ss.of(assignment, 12)                       -- letter, "C" when unassigned
 chem.ss.hbond_energy(system, frame, residues, donor, acceptor)
 ```
 
@@ -293,6 +345,12 @@ spline (three samples per residue interval) and the ribbon half-width follows
 the class: 1.1 A for helices, 0.9 A for strands and bridges, 0.7 A for coil,
 interpolated across boundaries.
 
+A `surface` representation runs `chem.surface.sas` on its own selection and
+replaces `atoms` with the mesh, carrying `triangles`, `area` and a translucent
+default colour.  An unknown representation kind raises
+`chem.scene: unknown representation ...`; an unknown `color_by` raises
+`chem.scene: unknown color_by ...` rather than silently using element colours.
+
 Every value is JSON-serialisable: no functions, metatables or userdata.
 
 ## 2-D layout and depiction
@@ -314,6 +372,7 @@ escapes the title; it needs no external assets.
 
 ```lua
 local topology = chem.load_topology("system.prmtop")     -- Amber prmtop
+local topology = chem.load_topology("system.parm7")      -- same, Amber alias
 local topology = chem.load_topology("system.psf")        -- CHARMM PSF
 local topology = chem.load_topology("system.top")        -- GROMACS .top
 local system = chem.load_complex("system.prmtop", "system.inpcrd")
@@ -322,7 +381,9 @@ local system = chem.load_complex("system.prmtop", "system.inpcrd")
 The GROMACS reader follows `#include` files relative to the including file,
 skips `#define`/`#ifdef` directives, instantiates every `[ molecules ]` entry
 (with atom and residue offsets), and falls back to one instance of each
-`[ moleculetype ]` when there is no `[ molecules ]` section.
+`[ moleculetype ]` when there is no `[ molecules ]` section.  `top`/`itp`
+topologies share the `.top` reader.  For any other supported extension,
+`load_topology` loads the file and returns its `.topology`.
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores
@@ -337,9 +398,11 @@ traj:frame(2)
 traj:rmsd(traj, 2, 1)          -- frame 2 against frame 1
 ```
 
-XTC and TRR (GROMACS) also need a topology; the XTC decoder implements the
-3dfcoord compression (precision, min/max integers, small-integer runs and the
-water-pair swap), and TRR reads the uncompressed frames:
+DCD, XTC, TRR and NetCDF are binary and need a topology (a System or a path);
+`opts.format` overrides the extension.  XTC and TRR (GROMACS) also need a
+topology; the XTC decoder implements the 3dfcoord compression (precision,
+min/max integers, small-integer runs and the water-pair swap), and TRR reads
+the uncompressed frames:
 
 ```lua
 local traj = chem.load("run.xtc", { topology = "system.tpr" })
@@ -388,6 +451,11 @@ unordered pair.
 
 ## Errors
 
-Every parser and measurement validates its input and raises a Lua error with
-a `chem.<area>:` prefix, for example `chem.io.pdb: no ATOM or HETATM records
-found` or `chem: bond (5, 99) refers to a missing atom`.
+Every parser, writer and measurement validates its input and raises a Lua
+error with a `chem.<area>:` prefix, for example
+`chem.io.pdb: no ATOM or HETATM records found`,
+`chem: bond (5, 99) refers to a missing atom`,
+`chem: superpose_to needs systems with the same atom count`,
+`chem.measure: rmsd needs points with the same count (3 and 4)`,
+`chem.scene: unknown color_by 'element_name' ...`, or
+`chem.io.xyz: system has no frames`.

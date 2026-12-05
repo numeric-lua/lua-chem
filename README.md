@@ -1,5 +1,7 @@
 # lua-chem
 
+[![LuaRocks](https://img.shields.io/luarocks/v/mateus-m-reis/lua-chem)](https://luarocks.org/modules/mateus-m-reis/lua-chem)
+
 Molecular structures, trajectories and cheminformatics for LuaJIT.
 
 `lua-chem` is the chemistry surface of the numeric-lua stack. It reads and
@@ -21,6 +23,10 @@ local fit = system:superpose_to(chem.load("reference.pdb"))
 print(string.format("RMSD %.3f A", fit.rmsd))
 ```
 
+Structures round-trip through PDB (`chem.save("out.pdb", system)`) and XYZ
+(`chem.save("out.xyz", system, { title = "trajectory" })`); the writers emit
+one MODEL or XYZ block per frame.
+
 ## Status
 
 `0.5.0`. The core is in place:
@@ -31,7 +37,7 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | PDB reader and writer: ATOM/HETATM, CONECT, MODEL/ENDMDL, CRYST1 | done |
 | mmCIF atom_site, models, covalent links, unit cell | done |
 | mol2 (Tripos), SDF/molfile V2000, GRO | done |
-| XYZ reader, multi-frame | done |
+| XYZ reader and multi-frame writer | done |
 | topology model: atoms, residues, chains, bonds | done |
 | NGL-style selection language | done |
 | geometry: distance, angle, dihedral, centroid, COM, Rg | done |
@@ -41,16 +47,23 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 | SMILES parser and molecular graph | done |
 | Morgan fingerprints + Tanimoto | done |
 | descriptors: formula, MW, HBD/HBA, rings, rotatable | done |
-| XTC/TRR, NetCDF, GROMACS .top | next |
-| force fields: prmtop, GROMACS top, CHARMM psf | planned |
 | SMARTS parser and substructure search | done |
 | 2-D layout and SVG depiction | done |
 | viewer scene (atoms, bonds, representations, camera) | done |
 | secondary structure and spline-smoothed cartoon ribbons | done |
 | force-field energy from prmtop and GROMACS top (bonds, angles, dihedrals, LJ, Coulomb) | done |
 | solvent-accessible surface (marching tetrahedra) | done |
-| lua-notebooks renderer, XTC/TRR, NetCDF | next |
+| lua-notebooks molecule renderer | next |
 | viewer widget for lua-notebooks | planned |
+
+## Stability
+
+The `1.0.0` release freezes the public surface documented in
+[docs/api.md](docs/api.md). Within the 1.x line, new options, fields, formats
+and modules are additive; existing names keep their meaning and argument
+order. Deprecations are announced one minor release ahead, and a breaking
+change requires 2.0. Every parser, writer and measurement reports validation
+failures with a `chem.<area>:` prefix.
 
 ## Install
 
@@ -69,10 +82,12 @@ luarocks --lua-version=5.1 make lua-chem-0.5.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 31 dependency-free tests
+./scripts/test.sh            # 163 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
+It also checks that the version, rockspec, changelog and docs name the same
+release.
 
 ## Viewer
 
