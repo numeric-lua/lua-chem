@@ -1,6 +1,6 @@
 # lua-chem API
 
-Version `0.5.0`. Everything is 1-based: atom indices, residue indices, frame
+Version `1.0.0`. Everything is 1-based: atom indices, residue indices, frame
 indices, chains, and selections. Coordinates are `{x, y, z}` tables in
 Angstrom; angles are radians unless a function says otherwise.
 

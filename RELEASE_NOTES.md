@@ -1,3 +1,74 @@
+# lua-chem 1.0.0
+
+The first stable release.  The API in [docs/api.md](docs/api.md) is now a
+compatibility contract for the 1.x line.
+
+## Added
+
+- `chem.io.xyz.write` and `chem.save("out.xyz", system)`: one
+  count/comment block per frame, preserving element symbols and coordinates,
+  with a clear error when the System has no frames or no atoms;
+- `chem.save` now accepts `opts.format`, matching `chem.load`, and its
+  unknown-writer error lists the supported formats;
+- a full public-API audit in `docs/api.md`: the compatibility promise, the
+  real load/parse/write format lists, System frame/time/box access,
+  `Topology:chain_ids`/`clone`, and the smaller helpers that were already
+  public but undocumented.
+
+## Changed
+
+- `chem.scene.build` now validates `color_by` (`element`, `chain`,
+  `residue`) and raises `chem.scene: unknown color_by ...` instead of
+  silently falling back to element colours.
+
+## Fixed
+
+- `Measure.rmsd` and `Measure.superpose` reject point tables with different
+  lengths instead of failing on a nil index, and `System:superpose_to`
+  reports the same-atom-count error that `System:rmsd` already had;
+- the README status table no longer calls finished trajectory readers and
+  force-field energies next/planned, and its test count is current.
+
+## Verification
+
+- 163 dependency-free tests pass under LuaJIT (`./scripts/test.sh`);
+- `luarocks lint lua-chem-1.0.0-1.rockspec` is clean;
+- the LuaRocks install smoke test (`luarocks make --tree=... --deps-mode=none`)
+  installs every module and loads `chem` from the tree;
+- CI runs the suite on Ubuntu with LuaJIT, and the tag workflow verifies the
+  tag, version, changelog and rockspec before creating the GitHub release.
+
+## API stability
+
+Within 1.x, new options, fields, formats and modules are additive; existing
+documented names keep their meaning and argument order.  Deprecations are
+announced one minor release ahead, and a breaking change requires 2.0.
+Errors keep the `chem.<area>:` prefix.
+
+## Carried over from 0.5.0
+
+- solvent-accessible surface via marching tetrahedra, with the `surface`
+  scene representation;
+- Catmull-Rom cartoon ribbons, sp2 amide hydrogens and the DSSP-style
+  secondary-structure assignment;
+- prmtop and GROMACS `.top` force-field energies;
+- the full structure, trajectory, analysis and cheminformatics surface.
+
+## Limits
+
+- XYZ stores no topology: bonds, residues and charges need a PDB or the
+  original topology file.
+- PDB is still the only writer that preserves topology and bonds.
+- CHARMM PSF is supported as a topology; PSF force-field energy is not.
+- SAS only (no SES), and SASA/minimum-image distances assume orthorhombic
+  boxes.
+
+## Install
+
+```sh
+luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
+```
+
 # lua-chem 0.5.0
 
 Solvent-accessible surfaces for LuaJIT.

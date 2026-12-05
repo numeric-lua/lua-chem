@@ -70,7 +70,7 @@ end)
 
 test("changelog and docs name the release", function()
   local changelog = read("CHANGELOG.md")
-  assert_true(changelog:find("## " .. chem._VERSION .. " —", 1, true) ~= nil,
+  assert_true(changelog:find("## [" .. chem._VERSION .. "] —", 1, true) ~= nil,
     "CHANGELOG has no section for " .. chem._VERSION)
   local api = read("docs/api.md")
   assert_true(api:find("Version `" .. chem._VERSION .. "`", 1, true) ~= nil,

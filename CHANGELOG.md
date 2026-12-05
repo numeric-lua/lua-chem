@@ -2,6 +2,47 @@
 
 All notable changes to `lua-chem` are recorded here.
 
+## Unreleased
+
+## [1.0.0] — 2026-12-05
+
+First stable release.  The API documented in `docs/api.md` is frozen for the
+1.x line.
+
+### Added
+
+- `chem.io.xyz.write` and `chem.save("out.xyz", system)`: multi-frame XYZ
+  output with one atom-count/comment block per frame, preserving element
+  symbols and coordinates; the writer rejects systems without atoms or
+  frames instead of producing a file the reader cannot load;
+- `chem.save` now honours `opts.format` as `chem.load` already did, and its
+  unknown-writer error lists the supported formats;
+- the public API reference documents the compatibility contract, the actual
+  load/parse/write format lists, and previously undocumented helpers
+  (`chem.energy`, `chem.system`, `Topology:chain_ids`/`clone`,
+  `System:coordinates`/`add_frame`, `chem.ss.of`, and the element helpers).
+
+### Changed
+
+- `chem.scene.build` validates `color_by` (`element`, `chain`, `residue`) and
+  raises `chem.scene: unknown color_by ...` instead of silently falling back
+  to element colours;
+- README status table no longer reports finished trajectory readers and
+  force-field energies as next/planned, and the test count is current.
+
+### Fixed
+
+- `Measure.rmsd` and `Measure.superpose` reject point tables with different
+  lengths with a `chem.measure:` error instead of failing later on a nil
+  index; `System:superpose_to` now checks the atom count like `System:rmsd`.
+
+### API stability
+
+- the documented `chem` modules, `System`/`Topology` methods and returned
+  fields are the 1.x contract; additions are non-breaking, existing names
+  keep their meaning, and errors keep the `chem.<area>:` prefix;
+- `chem._VERSION` is `1.0.0` and the rockspec is `lua-chem-1.0.0-1`.
+
 ## 0.5.0 — 2026-12-03
 
 ### Added

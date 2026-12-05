@@ -1,18 +1,21 @@
 package = "lua-chem"
-version = "0.5.0-1"
+version = "1.0.0-1"
 
 source = {
   url = "git+https://github.com/numeric-lua/lua-chem.git",
-  tag = "v0.5.0",
+  tag = "v1.0.0",
 }
 
 description = {
   summary = "Molecular structures, trajectories and cheminformatics for LuaJIT",
   detailed = [[
-    Pure-Lua chemistry for the numeric-lua stack: periodic table, PDB and XYZ
-    readers, a topology plus frame model, an NGL-style selection language,
-    geometry measurements, and Horn quaternion superposition.  No C extension,
-    no external rocks, no second tensor engine.
+    Pure-Lua chemistry for the numeric-lua stack: PDB/mmCIF/MOL2/SDF/GRO/XYZ
+    I/O, DCD/NetCDF/XTC/TRR trajectories, a topology plus frame model, an
+    NGL-style selection language, geometry and superposition, Amber and
+    GROMACS force-field energies, SMILES/SMARTS, fingerprints, descriptors,
+    2-D depiction, a viewer scene and a solvent-accessible surface.  The 1.0
+    API is documented and frozen for the 1.x line.  No C extension, no
+    external rocks, no second tensor engine.
   ]],
   homepage = "https://github.com/numeric-lua/lua-chem",
   license = "BSD-3-Clause",

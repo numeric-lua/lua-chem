@@ -29,7 +29,7 @@ one MODEL or XYZ block per frame.
 
 ## Status
 
-`0.5.0`. The core is in place:
+`1.0.0`. The core is in place and the documented API is stable:
 
 | area | state |
 | --- | --- |
@@ -76,7 +76,7 @@ luajit -e 'package.path="./?.lua;./?/init.lua;"..package.path; print(require("ch
 With LuaRocks:
 
 ```sh
-luarocks --lua-version=5.1 make lua-chem-0.5.0-1.rockspec
+luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ```
 
 ## Tests
