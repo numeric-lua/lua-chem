@@ -128,6 +128,9 @@ end
 
 -- Superpose this system onto another; returns {rotation, translation, rmsd}.
 function System:superpose_to(other, frame, other_frame, indices)
+  if other:n_atoms() ~= self:n_atoms() then
+    error("chem: superpose_to needs systems with the same atom count", 3)
+  end
   frame = frame or 1
   other_frame = other_frame or frame
   return Measure.superpose(self:frame(frame), other:frame(other_frame), indices)
@@ -206,8 +209,7 @@ function chem.load(path, opts)
   return reader(path, opts)
 end
 
--- Parse an in-memory string.
--- Read a topology-only format (Amber prmtop).
+-- Read a topology-only format (Amber prmtop, CHARMM PSF, GROMACS top).
 function chem.load_topology(path, opts)
   opts = opts or {}
   local extension = (format_of(path) or ""):lower()
@@ -231,13 +233,20 @@ function chem.load_complex(topology_path, coordinates_path, opts)
   return INPCRD.read(coordinates_path, { topology = topology })
 end
 
--- Write a System to disk; only the PDB writer is available.
+-- Write a System to disk: PDB/ENT keep the topology, XYZ keeps coordinates.
 function chem.save(path, system, opts)
-  local extension = (format_of(path) or "pdb"):lower()
-  if extension ~= "pdb" and extension ~= "ent" then
-    error("chem.save: no writer for '" .. tostring(path) .. "'", 3)
+  opts = opts or {}
+  local writers = { pdb = PDB.write, ent = PDB.write, xyz = XYZ.write }
+  local format = (opts.format or format_of(path) or "pdb"):lower()
+  local writer = writers[format]
+  if not writer then
+    local supported = {}
+    for name in pairs(writers) do supported[#supported + 1] = name end
+    table.sort(supported)
+    error(string.format("chem.save: no writer for '%s' (supported: %s)",
+      tostring(path), table.concat(supported, ", ")), 3)
   end
-  return PDB.write(path, system, opts)
+  return writer(path, system, opts)
 end
 
 function chem.parse(text, format, opts)

@@ -121,6 +121,11 @@ end
 
 -- Root-mean-square deviation without superposition.
 function Measure.rmsd(a, b, indices)
+  if not indices and #a ~= #b then
+    error(string.format(
+      "chem.measure: rmsd needs points with the same count (%d and %d)",
+      #a, #b), 3)
+  end
   local sum, count = 0, 0
   local function add(index)
     local dx, dy, dz = a[index][1] - b[index][1],
@@ -198,6 +203,11 @@ Measure._jacobi = jacobi
 -- Horn quaternion superposition: returns rotation (3x3), translation, and
 -- the RMSD after fitting mobile onto reference.
 function Measure.superpose(mobile, reference, indices)
+  if not indices and #mobile ~= #reference then
+    error(string.format(
+      "chem.measure: superposition needs points with the same count (%d and %d)",
+      #mobile, #reference), 3)
+  end
   local n = #mobile
   local count = 0
   local cm, cr = { 0, 0, 0 }, { 0, 0, 0 }

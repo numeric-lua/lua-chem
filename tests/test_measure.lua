@@ -61,3 +61,18 @@ test("superposition rejects degenerate input", function()
     measure.superpose({ { 0, 0, 0 }, { 1, 0, 0 } }, { { 0, 0, 0 }, { 1, 0, 0 } })
   end, "at least three")
 end)
+
+test("rmsd and superposition reject mismatched point counts", function()
+  local two = { { 0, 0, 0 }, { 1, 0, 0 } }
+  local three = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } }
+  assert_error(function() measure.rmsd(two, three) end, "same count")
+  assert_error(function() measure.superpose(two, three) end, "same count")
+end)
+
+test("System:superpose_to validates the atom count", function()
+  local one = chem.system({ { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  local two = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 1, 0, 0 } })
+  assert_error(function() one:superpose_to(two) end, "same atom count")
+end)

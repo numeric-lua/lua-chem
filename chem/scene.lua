@@ -30,6 +30,8 @@ local REPRESENTATIONS = {
   line = { radius = 0.0, bond_radius = 0.03 },
 }
 
+local COLOR_MODES = { element = true, chain = true, residue = true }
+
 local function chain_index(system, chain)
   local index = 0
   for _, id in ipairs(system.topology:chain_ids()) do
@@ -255,6 +257,10 @@ function Scene.build(system, opts)
   local frame = opts.frame or 1
   local coords = system:frame(frame)
   local color_by = opts.color_by or "element"
+  if not COLOR_MODES[color_by] then
+    error("chem.scene: unknown color_by '" .. tostring(color_by) ..
+      "' (expected element, chain or residue)", 3)
+  end
   local selection = opts.selection or "all"
   local atoms_index, selected = selection_set(system, selection)
 

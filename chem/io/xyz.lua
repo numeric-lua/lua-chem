@@ -90,4 +90,37 @@ function XYZ.read(path, opts)
   return XYZ.parse(text, opts)
 end
 
+-- Write a System as XYZ: one "<count>\n<comment>" block per frame.  XYZ keeps
+-- no topology, so only the element symbol and the coordinates survive; pair
+-- the file with a topology when the reader needs more than geometry.
+function XYZ.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.xyz: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.xyz: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.xyz: system has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.xyz: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local title = opts.title or system.topology.title or ""
+  title = title:gsub("[\r\n]+", " "):sub(1, 200)
+  for frame_index = 1, system:n_frames() do
+    handle:write(string.format("%d\n%s\n", system:n_atoms(), title))
+    for index, atom in ipairs(system.topology.atoms) do
+      local x, y, z = system:position(frame_index, index)
+      handle:write(string.format("%-2s %14.6f %14.6f %14.6f\n",
+        atom.symbol or "X", x, y, z))
+    end
+  end
+  handle:close()
+  return path
+end
+
 return XYZ
