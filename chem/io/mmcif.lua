@@ -148,6 +148,10 @@ end
 
 function CIF.parse(text, opts)
   opts = opts or {}
+  local keep_altloc = opts.altloc or "A"
+  if type(keep_altloc) ~= "string" or #keep_altloc ~= 1 then
+    error("chem.io.mmcif: altloc must be a single character", 3)
+  end
   local items, loops = parse(text)
 
   local atom_loop = find_loop(loops, "_atom_site.")
@@ -187,7 +191,7 @@ function CIF.parse(text, opts)
     local first = model_order[1]
     for _, row in ipairs(models[first]) do
       local altloc = pick(row, columns, "label_alt_id")
-      if not altloc or altloc == "A" then
+      if not altloc or altloc == "" or altloc == keep_altloc then
         local name = pick(row, columns, "label_atom_id", "auth_atom_id")
         local resname = pick(row, columns, "label_comp_id", "auth_comp_id") or "UNK"
         local chain = pick(row, columns, "auth_asym_id", "label_asym_id")
@@ -201,6 +205,7 @@ function CIF.parse(text, opts)
           chain = chain,
           resseq = resseq,
           insertion = insertion,
+          altloc = (altloc ~= "" and altloc) or nil,
           occupancy = number(pick(row, columns, "occupancy")),
           bfactor = number(pick(row, columns, "B_iso_or_equiv")),
           hetero = (pick(row, columns, "group_PDB") or "ATOM") == "HETATM",
@@ -210,6 +215,9 @@ function CIF.parse(text, opts)
   end
 
   build_topology()
+  if topology.n_atoms == 0 then
+    error("chem.io.mmcif: no _atom_site records found for the selected altloc", 3)
+  end
 
   -- Covalent links (_struct_conn) become bonds when both partners resolve.
   local conn = find_loop(loops, "_struct_conn.")
@@ -243,7 +251,7 @@ function CIF.parse(text, opts)
     local frame = {}
     for _, row in ipairs(models[model]) do
       local altloc = pick(row, columns, "label_alt_id")
-      if not altloc or altloc == "A" then
+      if not altloc or altloc == "" or altloc == keep_altloc then
         local x = number(pick(row, columns, "Cartn_x"))
         local y = number(pick(row, columns, "Cartn_y"))
         local z = number(pick(row, columns, "Cartn_z"))

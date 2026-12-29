@@ -80,3 +80,37 @@ test("mmCIF writer rejects empty systems", function()
   empty:add_frame({})
   assert_error(function() chem.save(path, empty) end, "no atoms")
 end)
+
+test("mmCIF altloc option selects the kept conformer", function()
+  local custom = chem.system({
+    { name = "N", element = "N", residue_name = "ALA", chain = "A",
+      resseq = 1, altloc = "A" },
+    { name = "N", element = "N", residue_name = "ALA", chain = "A",
+      resseq = 1, altloc = "B" },
+  }, { { 0, 0, 0 }, { 5, 0, 0 } })
+  local path = os.tmpname() .. ".cif"
+  chem.save(path, custom)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+
+  local default = chem.load(path)
+  local second = chem.load(path, { altloc = "B" })
+  os.remove(path)
+  assert_equal(default:n_atoms(), 1)
+  assert_equal(default.topology:atom(1).altloc, "A")
+  assert_near(default:position(1, 1), 0, 1e-3)
+  assert_equal(second:n_atoms(), 1)
+  assert_equal(second.topology:atom(1).altloc, "B")
+  assert_near(second:position(1, 1), 5, 1e-3)
+
+  assert_error(function()
+    chem.parse(text, "mmcif", { altloc = "C" })
+  end, "no _atom_site records")
+  assert_error(function()
+    chem.parse(text, "mmcif", { altloc = "AB" })
+  end, "single character")
+  assert_error(function()
+    chem.parse(text, "mmcif", { altloc = 1 })
+  end, "single character")
+end)

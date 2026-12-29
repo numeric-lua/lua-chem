@@ -107,7 +107,11 @@ All notable changes to `lua-chem` are recorded here.
   eigenvalues, flat eigenvectors, frame projections and mean coordinates;
 - `chem.ff.energy_series(system, ff, opts)` and `chem.energy_series`:
   per-frame force-field energy tables with option forwarding, per-term
-  `means` and `n_frames` metadata, for both Amber and GROMACS parameters.
+  `means` and `n_frames` metadata, for both Amber and GROMACS parameters;
+- mmCIF reader `opts.altloc` (default `"A"`): keeps blank altlocs plus the
+  selected single-character conformer, stores the chosen altloc on atoms,
+  validates `chem.io.mmcif:` option errors and rejects files with no atoms
+  left after filtering.
 
 ### Fixed
 
