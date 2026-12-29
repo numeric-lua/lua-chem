@@ -205,6 +205,65 @@ test("Molecule bond lookup and subset errors", function()
   assert_equal(#empty.bonds, 0)
 end)
 
+test("from_system converts topology atoms, bonds and charges", function()
+  local source = chem.system({
+    { name = "C1", element = "C", charge = 1 },
+    { name = "C2", element = "C" },
+    { name = "O1", element = "O", charge = -1 },
+  }, { { 0, 0, 0 }, { 1.4, 0, 0 }, { 2.0, 0, 0 } })
+  source.topology.title = "bridge"
+  source.topology:add_bond(1, 2, 1)
+  source.topology:add_bond(2, 3, 2)
+
+  local mol = chem.from_system(source)
+  assert_equal(mol.n_atoms, 3)
+  assert_equal(#mol.bonds, 2)
+  assert_equal(mol.name, "bridge")
+  assert_equal(mol:atom(1).symbol, "C")
+  assert_equal(mol:atom(3).symbol, "O")
+  assert_near(mol:charge(), 0, 1e-9)
+  assert_near(mol:bond(2, 3).order, 2, 1e-9)
+  assert_equal(mol:formula(), "C2H4O")
+
+  local selected = chem.from_system(source, { selection = "index 2-3" })
+  assert_equal(selected.n_atoms, 2)
+  assert_equal(#selected.bonds, 1)
+  assert_near(selected:bond(1, 2).order, 2, 1e-9)
+  assert_near(selected:charge(), -1, 1e-9)
+end)
+
+test("from_system infers aromatic atoms and reads SDF systems", function()
+  local ring = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+  }, { { 0, 0, 0 }, { 1.4, 0, 0 }, { 0.7, 1.2, 0 } })
+  ring.topology:add_bond(1, 2, 1.5)
+  ring.topology:add_bond(2, 3, 1.5)
+  ring.topology:add_bond(3, 1, 1.5)
+  local aromatic = chem.from_system(ring)
+  assert_equal(aromatic:aromatic_atoms(), 3)
+  assert_true(aromatic:bond(1, 2).aromatic)
+
+  local sdf = chem.load(ROOT .. "/tests/fixtures/molecules.sdf")
+  local methanol = chem.from_system(sdf)
+  assert_equal(methanol.n_atoms, 6)
+  assert_equal(#methanol.bonds, 5)
+  assert_equal(methanol:formula(), "CH4O")
+  assert_near(methanol:charge(), -1, 1e-9)
+end)
+
+test("from_system validates input and selections", function()
+  assert_error(function() chem.from_system(nil) end, "needs a System")
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() chem.from_system(empty) end, "no atoms")
+  local source = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  assert_error(function()
+    chem.from_system(source, { selection = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("fingerprints are reflexive and discriminate", function()
   local fingerprint = chem.fingerprint
   local benzene = fingerprint.from_smiles("c1ccccc1")

@@ -51,7 +51,10 @@ All notable changes to `lua-chem` are recorded here.
 - GRO triclinic box support: the reader converts nine-value GROMACS box
   vectors into `{a, b, c, alpha, beta, gamma}` (rectangular three-value boxes
   also carry 90-degree angles), and the writer emits nine vectors for
-  triclinic cells and three lengths for rectangular cells.
+  triclinic cells and three lengths for rectangular cells;
+- `chem.from_system(system [, opts])` and `Molecule.from_system`: build a
+  `Molecule` from a `System` topology with optional selection, preserving
+  charges and bond orders and inferring aromatic atoms from order-1.5 bonds.
 
 ### Fixed
 

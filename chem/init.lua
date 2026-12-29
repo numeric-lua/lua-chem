@@ -71,6 +71,10 @@ function chem.from_smiles(text)
   return SMILES.parse(text)
 end
 
+function chem.from_system(system, opts)
+  return Molecule.from_system(system, opts)
+end
+
 -- Substructure test with an SMARTS pattern.
 function chem.match(molecule, pattern)
   return Substructure.contains(molecule, pattern)
