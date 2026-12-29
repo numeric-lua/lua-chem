@@ -58,7 +58,11 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:fragments()` and `Molecule:merge(other)`: split connected
   components into independent Molecules and concatenate molecular graphs with
   reindexed bonds, preserving charges, isotopes, aromaticity and explicit
-  hydrogens.
+  hydrogens;
+- `chem.analysis.rmsd_series(system, opts)` and
+  `chem.analysis.radius_of_gyration(system, opts)`: per-frame RMSD against a
+  chosen reference frame (aligned or raw) and per-frame mass-weighted or unit
+  radius of gyration, both with selections, means and explicit validation.
 
 ### Fixed
 

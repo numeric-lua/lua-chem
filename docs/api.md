@@ -502,6 +502,15 @@ chem.analysis.contact_pairs(system, 4.0, {
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
 chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
+chem.analysis.rmsd_series(system, {
+  reference = 1,             -- frame the series is measured against
+  selection = "name CA",     -- atoms used for fit and RMSD
+  align = true,              -- false for raw coordinate RMSD
+})
+chem.analysis.radius_of_gyration(system, {
+  selection = "protein",     -- atoms included
+  mass_weighted = true,      -- false uses unit masses
+})
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
   align = true,              -- superpose each pair before RMSD
@@ -519,6 +528,14 @@ unordered pair.
 with `reported` and `align` fields; with `align = false` it uses raw
 coordinate RMSD instead of pairwise Horn superposition.  Alignment needs at
 least three selected atoms when there is more than one frame.
+
+`rmsd_series` returns one RMSD value per frame relative to `opts.reference`
+(default frame 1, where the value is 0), with `mean`, `reference`, `reported`
+and `align` fields.  `radius_of_gyration` returns one radius of gyration per
+frame in Angstrom, with `mean`, `reported` and `mass_weighted` fields; masses
+come from the topology unless `mass_weighted = false` (unit masses).  Both
+functions validate frame count, selection and reference range with
+`chem.analysis:` errors.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition
 unless `align = false`) and merges frames with average-linkage (UPGMA)

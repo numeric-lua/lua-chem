@@ -197,3 +197,79 @@ test("rmsd_matrix errors are explicit", function()
   local raw = analysis.rmsd_matrix(pair, { align = false })
   assert_near(raw[1][2], math.sqrt(0.01 / 2), 1e-9)
 end)
+
+test("rmsd_series measures each frame against the reference", function()
+  local series = analysis.rmsd_series(trajectory)
+  assert_equal(#series, 2)
+  assert_near(series[1], 0, 1e-12)
+  assert_near(series[2], 0, 1e-7)
+  assert_near(series.mean, 0, 1e-7)
+  assert_equal(series.reference, 1)
+  assert_equal(series.align, true)
+  assert_equal(#series.reported, 15)
+
+  local raw = analysis.rmsd_series(trajectory, { align = false })
+  assert_near(raw[1], 0, 1e-12)
+  assert_near(raw[2], 1, 1e-9)
+  assert_near(raw.mean, 0.5, 1e-9)
+  local from_two = analysis.rmsd_series(trajectory,
+    { align = false, reference = 2 })
+  assert_near(from_two[1], 1, 1e-9)
+  assert_near(from_two[2], 0, 1e-12)
+
+  local selected = analysis.rmsd_series(trajectory,
+    { selection = "name CA", align = false })
+  assert_equal(#selected.reported, 3)
+  assert_near(selected[2], 1, 1e-9)
+
+  local single = analysis.rmsd_series(structure)
+  assert_equal(#single, 1)
+  assert_near(single[1], 0, 1e-12)
+end)
+
+test("radius_of_gyration returns per-frame values and weights", function()
+  local values = analysis.radius_of_gyration(trajectory)
+  assert_equal(#values, 2)
+  assert_near(values[1], trajectory:radius_of_gyration(1), 1e-9)
+  assert_near(values[2], trajectory:radius_of_gyration(2), 1e-9)
+  assert_near(values[1], values[2], 1e-9)
+  assert_near(values.mean, values[1], 1e-9)
+  assert_equal(#values.reported, 15)
+  assert_equal(values.mass_weighted, true)
+
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "O1", element = "O" } },
+    { { 0, 0, 0 }, { 2, 0, 0 } })
+  local weighted = analysis.radius_of_gyration(pair)
+  assert_near(weighted[1], pair:radius_of_gyration(1), 1e-9)
+  local unweighted = analysis.radius_of_gyration(pair,
+    { mass_weighted = false })
+  assert_near(unweighted[1], 1, 1e-9)
+  assert_equal(unweighted.mass_weighted, false)
+  local only_oxygen = analysis.radius_of_gyration(pair,
+    { selection = "name O1" })
+  assert_equal(#only_oxygen.reported, 1)
+  assert_near(only_oxygen[1], 0, 1e-12)
+end)
+
+test("rmsd_series and radius_of_gyration errors are explicit", function()
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.rmsd_series(empty) end,
+    "at least one frame")
+  assert_error(function()
+    analysis.rmsd_series(trajectory, { selection = "name ZZ" })
+  end, "selection is empty")
+  assert_error(function()
+    analysis.rmsd_series(trajectory, { reference = 3 })
+  end, "out of range")
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 1.4, 0, 0 } })
+  pair:add_frame({ { 0, 0, 0 }, { 1.5, 0, 0 } })
+  assert_error(function() analysis.rmsd_series(pair) end, "at least three")
+  assert_error(function() analysis.radius_of_gyration(empty) end,
+    "at least one frame")
+  assert_error(function()
+    analysis.radius_of_gyration(trajectory, { selection = "name ZZ" })
+  end, "selection is empty")
+end)

@@ -211,6 +211,97 @@ function A.rmsd_matrix(system, opts)
   return matrix
 end
 
+-- Per-frame RMSD against a reference frame.
+--
+--   opts.reference  reference frame (default 1)
+--   opts.selection  atoms used for fit and RMSD (default all)
+--   opts.align      superpose each frame onto the reference (default true);
+--                   alignment needs at least three selected atoms when there
+--                   is more than one frame
+--
+-- Returns an array of RMSD values (reference frame is 0) with `mean`,
+-- `reference`, `reported` and `align` fields.
+function A.rmsd_series(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: rmsd_series needs at least one frame", 3)
+  end
+  local reference_index = opts.reference or 1
+  if type(reference_index) ~= "number" or
+     reference_index ~= math.floor(reference_index) or
+     reference_index < 1 or reference_index > n_frames then
+    error(string.format(
+      "chem.analysis: rmsd_series reference frame %s is out of range",
+      tostring(reference_index)), 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: rmsd_series selection is empty", 3)
+  end
+  local align = opts.align ~= false
+  if align and n_frames > 1 and #reported < 3 then
+    error("chem.analysis: rmsd_series alignment needs at least three selected atoms", 3)
+  end
+  local reference = system:frame(reference_index)
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local value
+    if frame_index == reference_index then
+      value = 0
+    elseif align then
+      value = Measure.superpose(system:frame(frame_index), reference, reported).rmsd
+    else
+      value = Measure.rmsd(system:frame(frame_index), reference, reported)
+    end
+    values[frame_index] = value
+    total = total + value
+  end
+  values.mean = total / n_frames
+  values.reference = reference_index
+  values.reported = reported
+  values.align = align
+  return values
+end
+
+-- Per-frame radius of gyration for a selection.
+--
+--   opts.selection      atoms included (default all)
+--   opts.mass_weighted  use topology atom masses (default true); false uses
+--                       unit masses
+--
+-- Returns an array of Rg values in Angstrom with `mean`, `reported` and
+-- `mass_weighted` fields.
+function A.radius_of_gyration(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: radius_of_gyration needs at least one frame", 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: radius_of_gyration selection is empty", 3)
+  end
+  local mass_weighted = opts.mass_weighted ~= false
+  local masses = {}
+  for index, atom in ipairs(system.topology.atoms) do
+    masses[index] = mass_weighted and (atom.mass or 1) or 1
+  end
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local value = Measure.radius_of_gyration(system:frame(frame_index),
+      masses, reported)
+    values[frame_index] = value
+    total = total + value
+  end
+  values.mean = total / n_frames
+  values.reported = reported
+  values.mass_weighted = mass_weighted
+  return values
+end
+
 -- Pairwise frame RMSD and average-linkage (UPGMA) clustering.
 --
 --   cutoff            merge clusters while their mean pairwise RMSD <= cutoff
