@@ -87,7 +87,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 219 dependency-free tests
+./scripts/test.sh            # 226 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
@@ -126,6 +126,7 @@ local dihedral = chem.analysis.dihedral_series(system, 1, 2, 3, 4)
 local rmsd = chem.analysis.rmsd_matrix(system, { selection = "name CA" })
 local series = chem.analysis.rmsd_series(system, { selection = "name CA" })
 local rg = chem.analysis.radius_of_gyration(system, { selection = "protein" })
+local pca = chem.analysis.pca(system, { selection = "name CA" })
 local clusters = chem.analysis.cluster(system, 2.0, { selection = "name CA" })
 local sasa = chem.analysis.sasa(system)             -- A^2 per atom + .total
 ```

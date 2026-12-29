@@ -115,7 +115,10 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:remove_hydrogens()`: returns a copy without explicit H atoms and
   their bonds, restoring parent explicit/implicit hydrogen counts so formula,
   molecular weight, charges and isotopes match the input and reversing
-  `add_hydrogens` while preserving SMILES for normal molecules.
+  `add_hydrogens` while preserving SMILES for normal molecules;
+- `System:transformed(fit)`: returns a new System with cloned topology and a
+  superposition fit applied to every frame, preserving times/boxes and
+  validating the 3x3 rotation and 3-value translation.
 
 ### Fixed
 

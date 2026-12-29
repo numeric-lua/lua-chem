@@ -76,3 +76,40 @@ test("System:superpose_to validates the atom count", function()
     { { 0, 0, 0 }, { 1, 0, 0 } })
   assert_error(function() one:superpose_to(two) end, "same atom count")
 end)
+
+test("System:transformed applies a fit without mutating the source", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 } })
+  source:add_frame({ { 2, 0, 0 }, { 3, 0, 0 } })
+  source.times[1] = 2.5
+  source.boxes[1] = { a = 20, b = 20, c = 20 }
+  local fit = {
+    rotation = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    translation = { 1, 2, 3 },
+  }
+  local moved = source:transformed(fit)
+  assert_true(moved.topology ~= source.topology)
+  assert_near(moved:position(1, 1), 1, 1e-9)
+  assert_near(moved:position(2, 1), 3, 1e-9)
+  assert_near(moved:position(1, 2), 2, 1e-9)
+  assert_near(moved.times[1], 2.5, 1e-9)
+  assert_near(moved.boxes[1].a, 20, 1e-9)
+  assert_near(source:position(1, 1), 0, 1e-9)
+
+  local trajectory = chem.load(ROOT .. "/tests/fixtures/alanine_traj.pdb")
+  local align = measure.superpose(trajectory:frame(2), trajectory:frame(1))
+  local aligned = trajectory:transformed(align)
+  assert_near(measure.rmsd(aligned:frame(2), trajectory:frame(1)), 0, 1e-7)
+  assert_near(trajectory:rmsd(trajectory, 2, 1), 1, 1e-9)
+
+  assert_error(function() source:transformed(nil) end, "fit")
+  assert_error(function()
+    source:transformed({ rotation = {}, translation = {} })
+  end, "fit")
+  assert_error(function()
+    source:transformed({ rotation = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, "x" } },
+      translation = { 0, 0, 0 } })
+  end, "fit")
+end)

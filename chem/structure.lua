@@ -5,6 +5,7 @@
 -- Coordinates are plain {x, y, z} tables in Angstrom.
 
 local Element = require("chem.element")
+local Measure = require("chem.measure")
 
 local Topology = {}
 Topology.__index = Topology
@@ -373,6 +374,42 @@ function System:subset(indices)
       frame[new] = self.frames[f][old]
     end
     system:add_frame(frame, { time = self.times[f], box = self.boxes[f] })
+  end
+  return system
+end
+
+local function validate_fit(fit)
+  local message = "chem: transformed needs a fit with a 3x3 rotation and 3-value translation"
+  if type(fit) ~= "table" or type(fit.rotation) ~= "table" or
+     type(fit.translation) ~= "table" or #fit.rotation ~= 3 or
+     #fit.translation ~= 3 then
+    error(message, 3)
+  end
+  for row = 1, 3 do
+    if type(fit.rotation[row]) ~= "table" or #fit.rotation[row] ~= 3 then
+      error(message, 3)
+    end
+    for column = 1, 3 do
+      if type(fit.rotation[row][column]) ~= "number" then
+        error(message, 3)
+      end
+    end
+  end
+  for axis = 1, 3 do
+    if type(fit.translation[axis]) ~= "number" then error(message, 3) end
+  end
+end
+
+-- New System with a cloned topology and every frame transformed by a fit
+-- returned from Measure.superpose/System:superpose_to; times and boxes stay
+-- attached to their frames.  The original System is not modified.
+function System:transformed(fit)
+  validate_fit(fit)
+  local system = System.new(self.topology:clone())
+  for frame_index = 1, #self.frames do
+    local moved = Measure.transform(self.frames[frame_index], fit)
+    system:add_frame(moved, { time = self.times[frame_index],
+      box = self.boxes[frame_index] })
   end
   return system
 end

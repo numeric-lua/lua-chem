@@ -112,13 +112,18 @@ system:xyz(i)                  -- flat {x1, y1, z1, x2, ...}
 system:position(frame, atom)   -- x, y, z
 system:add_frame(coordinates [, { time = t, box = cell }])
 system:subset(indices)         -- new System, frames included
+system:transformed(fit)        -- new System with fit applied to all frames
 system:summary()               -- "N atoms, R residues, ..."
 system:mass(), system:charge()
 ```
 
 `add_frame` accepts either an array of `{x, y, z}` points or a flat
 `{x1, y1, z1, ...}` table, and records the optional time and box alongside
-the frame in `system.times` and `system.boxes`.
+the frame in `system.times` and `system.boxes`.  `transformed(fit)` validates
+a 3x3 numeric rotation and 3-value translation from `Measure.superpose`,
+clones the topology, transforms every frame with `Measure.transform`, keeps
+times and boxes attached to their frames and leaves the source System
+unchanged.
 
 ### Selections
 
