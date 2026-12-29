@@ -5,8 +5,8 @@
 -- whitespace splitting as a fallback for files that lost their padding.
 --
 -- Multi-model files become a System with one frame per model.  Alternative
--- locations are kept only for blank or "A" conformers, which matches what
--- most analysis tools do by default.
+-- locations are kept for blank conformers and the conformer named by
+-- opts.altloc (default "A"), matching what most analysis tools do by default.
 
 local Structure = require("chem.structure")
 local Element = require("chem.element")
@@ -44,6 +44,10 @@ end
 
 function PDB.parse(text, opts)
   opts = opts or {}
+  local keep_altloc = opts.altloc or "A"
+  if type(keep_altloc) ~= "string" or #keep_altloc ~= 1 then
+    error("chem.io.pdb: altloc must be a single character", 3)
+  end
   local topology = Structure.Topology.new({ format = "pdb", source = opts.source })
   local frames = {}
   local serial_to_index = {}
@@ -69,9 +73,9 @@ function PDB.parse(text, opts)
     elseif record == "ENDMDL" then
       current = nil
     elseif record == "ATOM" or record == "HETATM" then
-      local frame = ensure_frame()
       local altloc = line:sub(17, 17)
-      if altloc == " " or altloc == "" or altloc == "A" then
+      if altloc == " " or altloc == "" or altloc == keep_altloc then
+        local frame = ensure_frame()
         local name = line:sub(13, 16):gsub("^%s+", ""):gsub("%s+$", "")
         local resname = line:sub(18, 20):gsub("%s+$", "")
         if name == "" or resname == "" then

@@ -32,7 +32,9 @@ local system = chem.system(atoms, coordinates)
 `chem.load` reads `pdb`/`ent`, `xyz`, `cif`/`mmcif`, `mol2`, `mol`/`sdf`,
 `gro`, `dcd`, `inpcrd` (with a topology), `nc`/`ncdf`/`netcdf`, `xtc` and
 `trr`.  Unknown extensions raise `chem.load: no reader for ...` and list the
-supported names.  `opts.format` overrides the extension.
+supported names.  `opts.format` overrides the extension.  PDB readers keep
+blank-altloc atoms and the conformer named by `opts.altloc` (default `"A"`;
+one character, validated with `chem.io.pdb:` errors).
 
 Topology-only formats go through `chem.load_topology`: `prmtop`/`parm7`,
 `psf` and `top`/`itp`.  `chem.parse(text, format)` covers the text formats

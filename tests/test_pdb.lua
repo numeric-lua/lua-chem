@@ -124,6 +124,38 @@ test("PDB writer rejects empty systems", function()
   assert_error(function() chem.save(path, empty) end, "no atoms")
 end)
 
+test("PDB altloc option selects the kept conformer", function()
+  local custom = chem.system({
+    { name = "N", element = "N", residue_name = "ALA", chain = "A",
+      resseq = 1, altloc = "A" },
+    { name = "N", element = "N", residue_name = "ALA", chain = "A",
+      resseq = 1, altloc = "B" },
+  }, { { 0, 0, 0 }, { 5, 0, 0 } })
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, custom)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+
+  local default = chem.parse(text, "pdb")
+  assert_equal(default:n_atoms(), 1)
+  assert_equal(default.topology:atom(1).altloc, "A")
+  assert_near(default:position(1, 1), 0, 1e-9)
+
+  local second = chem.load(path, { altloc = "B" })
+  os.remove(path)
+  assert_equal(second:n_atoms(), 1)
+  assert_equal(second.topology:atom(1).altloc, "B")
+  assert_near(second:position(1, 1), 5, 1e-9)
+
+  assert_error(function() chem.parse(text, "pdb", { altloc = "C" }) end,
+    "no ATOM")
+  assert_error(function() chem.parse(text, "pdb", { altloc = "AB" }) end,
+    "single character")
+  assert_error(function() chem.parse(text, "pdb", { altloc = 1 }) end,
+    "single character")
+end)
+
 test("Topology bond adjacency helpers", function()
   local topology = chem.Topology.new()
   for index = 1, 4 do

@@ -94,7 +94,11 @@ All notable changes to `lua-chem` are recorded here.
   cutoff, D-H...A minimum angle, covalent-pair exclusion and metadata;
 - `Molecule:ring_sizes()`, `Molecule:ring_atoms()` and
   `Molecule:atom_rings(atom)`: ring-size reports, sorted unique ring atom
-  indices and per-atom ring membership with 1-based validation.
+  indices and per-atom ring membership with 1-based validation;
+- PDB reader `opts.altloc` (default `"A"`): selects which single-character
+  conformer is kept alongside blank altlocs, validates the option with
+  `chem.io.pdb:` errors, and avoids creating empty frames when all atoms are
+  filtered out.
 
 ### Fixed
 
