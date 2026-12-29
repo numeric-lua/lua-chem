@@ -88,7 +88,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.psf.write` and `chem.save("out.psf", system)`: CHARMM/X-PLOR PSF
   topology output with title, atom charge/mass/segid/residue columns and bond
   pairs, accepting a `Topology` or `System`, rejecting empty topologies and
-  round-tripping through the PSF reader.
+  round-tripping through the PSF reader;
+- `chem.analysis.hbond_pairs(system, opts)`: explicit-hydrogen hydrogen-bond
+  geometry for one frame with donor/acceptor element rules, H...acceptor
+  cutoff, D-H...A minimum angle, covalent-pair exclusion and metadata.
 
 ### Fixed
 

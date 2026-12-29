@@ -217,6 +217,90 @@ function A.contact_pairs(system, cutoff, opts)
   return order
 end
 
+-- Explicit-hydrogen hydrogen-bond geometry in one frame.
+--
+--   opts.frame              frame used (default 1)
+--   opts.cutoff             H...acceptor distance cutoff in Angstrom (default 2.5)
+--   opts.min_angle_degrees  minimum D-H...A angle in degrees (default 120)
+--
+-- Donors are N/O/S atoms with an explicit H atom bonded in the topology;
+-- acceptors are N/O/F/S atoms.  Covalently bonded donor/acceptor and
+-- hydrogen/acceptor pairs are excluded.  Returns entries {donor, hydrogen,
+-- acceptor, distance, angle} with angle in radians, plus `frame`, `cutoff`
+-- and `min_angle_degrees` metadata.
+function A.hbond_pairs(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: hbond_pairs needs at least one frame", 3)
+  end
+  local frame_index = opts.frame or 1
+  if type(frame_index) ~= "number" or
+     frame_index ~= math.floor(frame_index) or
+     frame_index < 1 or frame_index > n_frames then
+    error(string.format("chem.analysis: hbond_pairs frame %s is out of range",
+      tostring(frame_index)), 3)
+  end
+  local cutoff = opts.cutoff or 2.5
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff <= 0 then
+    error("chem.analysis: hbond_pairs cutoff must be positive", 3)
+  end
+  local min_angle_degrees = opts.min_angle_degrees or 120
+  if type(min_angle_degrees) ~= "number" or
+     min_angle_degrees ~= min_angle_degrees or
+     min_angle_degrees < 0 or min_angle_degrees > 180 then
+    error("chem.analysis: hbond_pairs min_angle_degrees must be between 0 and 180", 3)
+  end
+  local min_angle = min_angle_degrees * math.pi / 180
+  local atoms = system.topology.atoms
+  local donor_elements = { N = true, O = true, S = true }
+  local acceptor_elements = { N = true, O = true, F = true, S = true }
+  local donors, acceptors = {}, {}
+  for index, atom in ipairs(atoms) do
+    if atom.symbol == "H" then
+      for _, bond in ipairs(system.topology:bonds_of(index)) do
+        local other = bond.i == index and bond.j or bond.i
+        local parent = atoms[other]
+        if parent and donor_elements[parent.symbol] then
+          donors[#donors + 1] = { donor = other, hydrogen = index }
+        end
+      end
+    elseif acceptor_elements[atom.symbol] then
+      acceptors[#acceptors + 1] = index
+    end
+  end
+
+  local coords = system:frame(frame_index)
+  local pairs_found = {}
+  for _, donor in ipairs(donors) do
+    for _, acceptor in ipairs(acceptors) do
+      if acceptor ~= donor.donor and acceptor ~= donor.hydrogen and
+         not system.topology:is_bonded(donor.donor, acceptor) and
+         not system.topology:is_bonded(donor.hydrogen, acceptor) then
+        local distance = Measure.distance(coords[donor.hydrogen],
+          coords[acceptor])
+        if distance <= cutoff then
+          local angle = Measure.angle(coords[donor.donor],
+            coords[donor.hydrogen], coords[acceptor])
+          if angle >= min_angle then
+            pairs_found[#pairs_found + 1] = {
+              donor = donor.donor,
+              hydrogen = donor.hydrogen,
+              acceptor = acceptor,
+              distance = distance,
+              angle = angle,
+            }
+          end
+        end
+      end
+    end
+  end
+  pairs_found.frame = frame_index
+  pairs_found.cutoff = cutoff
+  pairs_found.min_angle_degrees = min_angle_degrees
+  return pairs_found
+end
+
 -- Minimum image distance inside an orthorhombic box.
 function A.minimum_image_distance(a, b, box)
   if not box or not box.a then

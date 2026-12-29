@@ -330,3 +330,63 @@ test("dihedral series follows each frame and matches Measure", function()
     analysis.dihedral_series(geometry, 1, 2, 3, nil)
   end, "out of range")
 end)
+
+test("hbond_pairs finds explicit-hydrogen hydrogen bonds", function()
+  local linear = chem.system({
+    { name = "N1", element = "N" },
+    { name = "H1", element = "H" },
+    { name = "O1", element = "O" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 2.5, 0, 0 } })
+  linear.topology:add_bond(1, 2)
+  linear:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 20, 0, 0 } })
+
+  local found = analysis.hbond_pairs(linear)
+  assert_equal(#found, 1)
+  assert_equal(found[1].donor, 1)
+  assert_equal(found[1].hydrogen, 2)
+  assert_equal(found[1].acceptor, 3)
+  assert_near(found[1].distance, 1.5, 1e-9)
+  assert_near(found[1].angle, math.pi, 1e-9)
+  assert_equal(found.frame, 1)
+  assert_near(found.cutoff, 2.5, 1e-9)
+  assert_near(found.min_angle_degrees, 120, 1e-9)
+
+  assert_equal(#analysis.hbond_pairs(linear, { cutoff = 1.0 }), 0)
+  assert_equal(#analysis.hbond_pairs(linear, { frame = 2 }), 0)
+
+  local bent = chem.system({
+    { name = "N1", element = "N" },
+    { name = "H1", element = "H" },
+    { name = "O1", element = "O" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 1.5, 1.5, 0 } })
+  bent.topology:add_bond(1, 2)
+  assert_equal(#analysis.hbond_pairs(bent), 0)
+  local loose = analysis.hbond_pairs(bent, { min_angle_degrees = 100 })
+  assert_equal(#loose, 1)
+  assert_near(loose[1].angle, chem.measure.angle({ 0, 0, 0 }, { 1, 0, 0 },
+    { 1.5, 1.5, 0 }), 1e-9)
+
+  local covalent = chem.system({
+    { name = "N1", element = "N" },
+    { name = "H1", element = "H" },
+    { name = "O1", element = "O" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 2.5, 0, 0 } })
+  covalent.topology:add_bond(1, 2)
+  covalent.topology:add_bond(1, 3)
+  assert_equal(#analysis.hbond_pairs(covalent), 0)
+end)
+
+test("hbond_pairs errors are explicit", function()
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.hbond_pairs(empty) end,
+    "at least one frame")
+  local atom = chem.system(
+    { { name = "N1", element = "N" } }, { { 0, 0, 0 } })
+  assert_error(function() analysis.hbond_pairs(atom, { frame = 2 }) end,
+    "out of range")
+  assert_error(function() analysis.hbond_pairs(atom, { cutoff = 0 }) end,
+    "cutoff")
+  assert_error(function()
+    analysis.hbond_pairs(atom, { min_angle_degrees = 200 })
+  end, "min_angle")
+end)

@@ -542,6 +542,9 @@ chem.analysis.contact_pairs(system, 4.0, {
   selection2 = "resname LIG",
   exclude_self = true,
 })
+chem.analysis.hbond_pairs(system, {
+  frame = 1, cutoff = 2.5, min_angle_degrees = 120,
+})
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
 chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
@@ -565,7 +568,14 @@ the reported indices, and every atom occludes even when it is not reported.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
-unordered pair.  `distance_series`, `angle_series` and `dihedral_series`
+unordered pair.  `hbond_pairs` detects explicit-hydrogen hydrogen bonds in
+one frame from topology bonds: donors are N/O/S bonded to H, acceptors are
+N/O/F/S, the H...acceptor distance must be at most `cutoff` (default 2.5 A),
+the D-H...A angle at least `min_angle_degrees` (default 120), and covalent
+donor/acceptor or hydrogen/acceptor pairs are excluded; it returns
+`{donor, hydrogen, acceptor, distance, angle}` entries (angle radians) with
+`frame`, `cutoff` and `min_angle_degrees` metadata.
+`distance_series`, `angle_series` and `dihedral_series`
 return one value per frame with `mean` and the participating `atoms` indices;
 angles and dihedrals use radians and the IUPAC dihedral convention, and atom
 indices are validated against the topology (1-based, integer, in range).
