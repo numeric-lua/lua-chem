@@ -567,6 +567,12 @@ chem.analysis.radius_of_gyration(system, {
   selection = "protein",     -- atoms included
   mass_weighted = true,      -- false uses unit masses
 })
+chem.analysis.pca(system, {
+  selection = "name CA",
+  reference = 1,             -- reference frame for alignment
+  align = true,              -- false uses raw coordinates
+  components = 3,            -- capped to F-1 and 3*N
+})
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
   align = true,              -- superpose each pair before RMSD
@@ -602,6 +608,16 @@ frame in Angstrom, with `mean`, `reported` and `mass_weighted` fields; masses
 come from the topology unless `mass_weighted = false` (unit masses).  Both
 functions validate frame count, selection and reference range with
 `chem.analysis:` errors.
+
+`pca` aligns selected frames to `opts.reference` (unless `align = false`),
+builds the frame Gram matrix `D D^T/(F-1)` instead of the 3N x 3N covariance,
+and eigensolves it with Jacobi; it needs at least two frames and, when
+aligning, at least three selected atoms.  It returns descending `eigenvalues`
+(variance in A^2), `eigenvectors` as flat 3*N displacement arrays,
+`projections[frame][component]` scores, flat `mean` coordinates,
+`n_components`, `reported`, `align` and `reference`; `opts.components`
+(default 3) is capped to `F-1` and `3*N`.  This Gram formulation is intended
+for modest frame counts.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition
 unless `align = false`) and merges frames with average-linkage (UPGMA)

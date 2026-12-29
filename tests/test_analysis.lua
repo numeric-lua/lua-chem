@@ -390,3 +390,77 @@ test("hbond_pairs errors are explicit", function()
     analysis.hbond_pairs(atom, { min_angle_degrees = 200 })
   end, "min_angle")
 end)
+
+test("pca finds the dominant mode and preserves metadata", function()
+  local motion = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+  }, { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } })
+  motion:add_frame({ { 1, 0, 0 }, { 1, 1, 0 }, { 1, 0, 1 } })
+  motion:add_frame({ { 2, 0, 0 }, { 2, 1, 0 }, { 2, 0, 1 } })
+  local result = analysis.pca(motion, { align = false })
+  assert_equal(result.n_components, 2)
+  assert_equal(#result.eigenvalues, 2)
+  assert_near(result.eigenvalues[1], 3, 1e-7)
+  assert_near(result.eigenvalues[2], 0, 1e-7)
+  assert_equal(#result.eigenvectors[1], 9)
+  local norm = 0
+  for _, value in ipairs(result.eigenvectors[1]) do
+    norm = norm + value * value
+  end
+  assert_near(norm, 1, 1e-7)
+  assert_equal(#result.projections, 3)
+  assert_near(math.abs(result.projections[1][1]), math.sqrt(3), 1e-7)
+  assert_near(result.projections[2][1], 0, 1e-7)
+  assert_near(math.abs(result.projections[3][1]), math.sqrt(3), 1e-7)
+  assert_equal(result.reported[1], 1)
+  assert_equal(result.align, false)
+  assert_equal(result.reference, 1)
+  assert_equal(#result.mean, 9)
+end)
+
+test("pca alignment removes rigid translation and handles zero variance", function()
+  local aligned = analysis.pca(trajectory)
+  assert_equal(aligned.n_components, 1)
+  assert_near(aligned.eigenvalues[1], 0, 1e-7)
+  assert_near(aligned.projections[1][1], 0, 1e-7)
+
+  local raw = analysis.pca(trajectory, { align = false })
+  assert_near(raw.eigenvalues[1], 7.5, 1e-7)
+  assert_near(math.abs(raw.projections[1][1]), math.sqrt(15) / 2, 1e-7)
+  assert_near(math.abs(raw.projections[2][1]), math.sqrt(15) / 2, 1e-7)
+
+  local static = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } })
+  static:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } })
+  static:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } })
+  local zero = analysis.pca(static)
+  assert_near(zero.eigenvalues[1], 0, 1e-9)
+  assert_near(zero.projections[1][1], 0, 1e-9)
+end)
+
+test("pca errors are explicit", function()
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.pca(empty) end, "at least two frames")
+  local one = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  assert_error(function() analysis.pca(one) end, "at least two frames")
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 1, 0, 0 } })
+  pair:add_frame({ { 0, 0, 0 }, { 1.1, 0, 0 } })
+  assert_error(function() analysis.pca(pair) end, "at least three")
+  assert_error(function()
+    analysis.pca(pair, { align = false, selection = "name ZZ" })
+  end, "selection is empty")
+  assert_error(function()
+    analysis.pca(pair, { align = false, reference = 3 })
+  end, "out of range")
+  assert_error(function()
+    analysis.pca(pair, { align = false, components = 0 })
+  end, "positive integer")
+end)

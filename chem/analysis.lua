@@ -460,6 +460,155 @@ function A.radius_of_gyration(system, opts)
   return values
 end
 
+-- Principal component analysis of selected atoms over frames.
+--
+-- The covariance is diagonalised through the frame Gram matrix
+-- D D^T/(F-1) (F <= 3*N normally), which keeps the eigensolve at F x F
+-- instead of 3N x 3N.  opts.selection, opts.reference (default 1),
+-- opts.align (default true, Horn superposition onto the reference) and
+-- opts.components (default 3) control the analysis.
+--
+-- Returns eigenvalues (variance in A^2, descending), flat 3*N eigenvectors,
+-- projections[frame][component], flat mean coordinates, n_components,
+-- reported, align and reference.
+function A.pca(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames < 2 then
+    error("chem.analysis: pca needs at least two frames", 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: pca selection is empty", 3)
+  end
+  local align = opts.align ~= false
+  if align and #reported < 3 then
+    error("chem.analysis: pca alignment needs at least three selected atoms", 3)
+  end
+  local reference_index = opts.reference or 1
+  if type(reference_index) ~= "number" or
+     reference_index ~= math.floor(reference_index) or
+     reference_index < 1 or reference_index > n_frames then
+    error(string.format("chem.analysis: pca reference frame %s is out of range",
+      tostring(reference_index)), 3)
+  end
+  local requested = opts.components or 3
+  if type(requested) ~= "number" or requested ~= math.floor(requested) or
+     requested < 1 then
+    error("chem.analysis: pca components must be a positive integer", 3)
+  end
+  local dim = #reported * 3
+  local count = math.min(requested, n_frames - 1, dim)
+
+  local reference_frame = system:frame(reference_index)
+  local reference_points = {}
+  for position, atom_index in ipairs(reported) do
+    local point = reference_frame[atom_index]
+    reference_points[position] = { point[1], point[2], point[3] }
+  end
+  local data = {}
+  for frame_index = 1, n_frames do
+    local frame = system:frame(frame_index)
+    local points = {}
+    for position, atom_index in ipairs(reported) do
+      local point = frame[atom_index]
+      points[position] = { point[1], point[2], point[3] }
+    end
+    if align and frame_index ~= reference_index then
+      local fit = Measure.superpose(points, reference_points)
+      points = Measure.transform(points, fit)
+    end
+    local flat = {}
+    for position = 1, #points do
+      local point = points[position]
+      flat[3 * position - 2] = point[1]
+      flat[3 * position - 1] = point[2]
+      flat[3 * position] = point[3]
+    end
+    data[frame_index] = flat
+  end
+
+  local mean = {}
+  for coordinate = 1, dim do
+    local sum = 0
+    for frame_index = 1, n_frames do
+      sum = sum + data[frame_index][coordinate]
+    end
+    mean[coordinate] = sum / n_frames
+  end
+  local displacement = {}
+  for frame_index = 1, n_frames do
+    local row = {}
+    for coordinate = 1, dim do
+      row[coordinate] = data[frame_index][coordinate] - mean[coordinate]
+    end
+    displacement[frame_index] = row
+  end
+  local gram = {}
+  for i = 1, n_frames do gram[i] = {} end
+  for i = 1, n_frames do
+    for j = i, n_frames do
+      local sum = 0
+      for coordinate = 1, dim do
+        sum = sum + displacement[i][coordinate] * displacement[j][coordinate]
+      end
+      local value = sum / (n_frames - 1)
+      gram[i][j], gram[j][i] = value, value
+    end
+  end
+  local values, vectors = Measure._jacobi(gram, 100)
+  local order = {}
+  for index = 1, n_frames do order[index] = index end
+  table.sort(order, function(a, b)
+    if values[a] ~= values[b] then return values[a] > values[b] end
+    return a < b
+  end)
+
+  local eigenvalues, eigenvectors = {}, {}
+  local projections = {}
+  for frame_index = 1, n_frames do projections[frame_index] = {} end
+  for component = 1, count do
+    local column = order[component]
+    local lambda = values[column]
+    if lambda < 0 then lambda = 0 end
+    eigenvalues[component] = lambda
+    local eigenvector = {}
+    if lambda > 1e-12 then
+      local denominator = math.sqrt((n_frames - 1) * lambda)
+      for coordinate = 1, dim do
+        local sum = 0
+        for frame_index = 1, n_frames do
+          sum = sum + displacement[frame_index][coordinate] *
+            vectors[frame_index][column]
+        end
+        eigenvector[coordinate] = sum / denominator
+      end
+    else
+      for coordinate = 1, dim do eigenvector[coordinate] = 0 end
+    end
+    eigenvectors[component] = eigenvector
+    for frame_index = 1, n_frames do
+      local score = 0
+      for coordinate = 1, dim do
+        score = score + displacement[frame_index][coordinate] *
+          eigenvector[coordinate]
+      end
+      projections[frame_index][component] = score
+    end
+  end
+
+  return {
+    eigenvalues = eigenvalues,
+    eigenvectors = eigenvectors,
+    projections = projections,
+    mean = mean,
+    n_components = count,
+    reported = reported,
+    align = align,
+    reference = reference_index,
+  }
+end
+
 -- Pairwise frame RMSD and average-linkage (UPGMA) clustering.
 --
 --   cutoff            merge clusters while their mean pairwise RMSD <= cutoff

@@ -101,7 +101,10 @@ All notable changes to `lua-chem` are recorded here.
   filtered out;
 - `chem.depict.svg` options `show_carbons` and `show_hydrogens`: label
   neutral carbons, or hide explicit H atoms and their bonds and bounding-box
-  contribution, while keeping default depiction unchanged.
+  contribution, while keeping default depiction unchanged;
+- `chem.analysis.pca(system, opts)`: essential-dynamics PCA using the frame
+  Gram matrix, with selection/reference/alignment/component options,
+  eigenvalues, flat eigenvectors, frame projections and mean coordinates.
 
 ### Fixed
 
