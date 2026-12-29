@@ -11,7 +11,11 @@ All notable changes to `lua-chem` are recorded here.
   title sanitisation, per-frame box lines (falling back to the topology unit
   cell) and validation errors for empty systems; the GRO reader now parses
   box lines into `system.boxes` and exposes the first box as
-  `topology.unit_cell`.
+  `topology.unit_cell`;
+- `chem.io.mmcif.write` and `chem.save("out.cif", system)`: mmCIF output
+  with `_struct.title`, `_cell`, an `_atom_site` loop carrying author and
+  label identifiers per model, and `_struct_conn` covalent links; the mmCIF
+  reader now also reads `_struct.title`.
 
 ## [1.0.0] — 2026-12-05
 

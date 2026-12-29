@@ -1,13 +1,15 @@
--- mmCIF / PDBx reader.
+-- mmCIF / PDBx reader and writer.
 --
 -- Parses the `_atom_site` loop (the PDBx atom table), optional `_struct_conn`
--- covalent links, and the `_cell` unit-cell items.  Models are grouped by
--- `pdbx_PDB_model_num` and become frames; the topology comes from the first
--- model.  Values may be quoted with ' or " or written as ; ... ; text blocks
--- (the text blocks are skipped here, atom_site never uses them).
+-- covalent links, the `_cell` unit-cell items and `_struct.title`.  Models
+-- are grouped by `pdbx_PDB_model_num` and become frames; the topology comes
+-- from the first model.  Values may be quoted with ' or " or written as
+-- ; ... ; text blocks (the text blocks are skipped here, atom_site never uses
+-- them).
 --
 -- Both author and label identifiers are accepted, preferring the author
--- columns when present because they match PDB chain names.
+-- columns when present because they match PDB chain names.  The writer emits
+-- matching author and label identifiers so bonds resolve on re-read.
 
 local Structure = require("chem.structure")
 local Element = require("chem.element")
@@ -155,6 +157,8 @@ function CIF.parse(text, opts)
   local columns = column_map(atom_loop, "_atom_site.")
 
   local topology = Structure.Topology.new({ format = "mmcif", source = opts.source })
+  local title = items["_struct.title"]
+  if not is_null(title) then topology.title = title end
   local a = tonumber(items["_cell.length_a"])
   local b = tonumber(items["_cell.length_b"])
   local c = tonumber(items["_cell.length_c"])
@@ -269,6 +273,153 @@ function CIF.read(path, opts)
   opts = opts or {}
   opts.source = opts.source or path
   return CIF.parse(text, opts)
+end
+
+local function quote(value)
+  if value == nil then return "." end
+  value = tostring(value)
+  if value == "" then return "''" end
+  if value:find("%s") or value:match("^[_#%$%[%]'\";]") then
+    local has_single = value:find("'", 1, true)
+    local has_double = value:find('"', 1, true)
+    if not has_single then return "'" .. value .. "'" end
+    if not has_double then return '"' .. value .. '"' end
+    error("chem.io.mmcif: cannot quote value '" .. value .. "'", 3)
+  end
+  return value
+end
+
+local function format_number(value, pattern)
+  if value == nil then return "." end
+  return string.format(pattern, value)
+end
+
+local ATOM_TAGS = {
+  "_atom_site.group_PDB",
+  "_atom_site.id",
+  "_atom_site.type_symbol",
+  "_atom_site.label_atom_id",
+  "_atom_site.label_alt_id",
+  "_atom_site.label_comp_id",
+  "_atom_site.label_asym_id",
+  "_atom_site.label_entity_id",
+  "_atom_site.label_seq_id",
+  "_atom_site.pdbx_PDB_ins_code",
+  "_atom_site.Cartn_x",
+  "_atom_site.Cartn_y",
+  "_atom_site.Cartn_z",
+  "_atom_site.occupancy",
+  "_atom_site.B_iso_or_equiv",
+  "_atom_site.auth_seq_id",
+  "_atom_site.auth_comp_id",
+  "_atom_site.auth_asym_id",
+  "_atom_site.auth_atom_id",
+  "_atom_site.pdbx_PDB_model_num",
+}
+
+-- Write a System as mmCIF: one `_atom_site` loop with one model per frame,
+-- plus `_cell`, `_struct.title` and `_struct_conn` covalent links when
+-- present.  Coordinates stay in Angstrom, matching the reader.
+function CIF.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.mmcif: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.mmcif: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.mmcif: system has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mmcif: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+
+  local topology = system.topology
+  handle:write("data_lua_chem\n#\n")
+  local title = opts.title or topology.title
+  if title and title ~= "" then
+    title = tostring(title):gsub("[\r\n]+", " ")
+    handle:write("_struct.title ", quote(title), "\n")
+  end
+  local cell = topology.unit_cell
+  if cell and cell.a then
+    handle:write(string.format("_cell.length_a %.3f\n", cell.a))
+    handle:write(string.format("_cell.length_b %.3f\n", cell.b))
+    handle:write(string.format("_cell.length_c %.3f\n", cell.c))
+    handle:write(string.format("_cell.angle_alpha %.2f\n", cell.alpha or 90))
+    handle:write(string.format("_cell.angle_beta %.2f\n", cell.beta or 90))
+    handle:write(string.format("_cell.angle_gamma %.2f\n", cell.gamma or 90))
+  end
+
+  handle:write("loop_\n")
+  for _, tag in ipairs(ATOM_TAGS) do handle:write(tag, "\n") end
+  local serial = 0
+  for frame_index = 1, system:n_frames() do
+    for index, atom in ipairs(topology.atoms) do
+      serial = serial + 1
+      local x, y, z = system:position(frame_index, index)
+      local chain = atom.chain or ""
+      local resseq = atom.resseq or atom.residue_index or 1
+      local name = atom.name or atom.symbol or "X"
+      local resname = atom.residue_name or "UNK"
+      local row = {
+        atom.hetero and "HETATM" or "ATOM",
+        tostring(serial),
+        quote(atom.symbol or "X"),
+        quote(name),
+        quote(atom.altloc or "."),
+        quote(resname),
+        quote(chain),
+        "1",
+        tostring(resseq),
+        quote(atom.insertion or "."),
+        string.format("%.3f", x),
+        string.format("%.3f", y),
+        string.format("%.3f", z),
+        format_number(atom.occupancy, "%.2f"),
+        format_number(atom.bfactor, "%.2f"),
+        tostring(resseq),
+        quote(resname),
+        quote(chain),
+        quote(name),
+        tostring(frame_index),
+      }
+      handle:write(table.concat(row, " "), "\n")
+    end
+  end
+
+  if #topology.bonds > 0 then
+    handle:write("loop_\n")
+    handle:write("_struct_conn.conn_type_id\n")
+    handle:write("_struct_conn.ptnr1_label_asym_id\n")
+    handle:write("_struct_conn.ptnr1_label_seq_id\n")
+    handle:write("_struct_conn.ptnr1_label_atom_id\n")
+    handle:write("_struct_conn.ptnr2_label_asym_id\n")
+    handle:write("_struct_conn.ptnr2_label_seq_id\n")
+    handle:write("_struct_conn.ptnr2_label_atom_id\n")
+    for _, bond in ipairs(topology.bonds) do
+      local first = topology.atoms[bond.i]
+      local second = topology.atoms[bond.j]
+      if first and second then
+        local row = {
+          "covale",
+          quote(first.chain or ""),
+          tostring(first.resseq or first.residue_index or 1),
+          quote(first.name or first.symbol or "X"),
+          quote(second.chain or ""),
+          tostring(second.resseq or second.residue_index or 1),
+          quote(second.name or second.symbol or "X"),
+        }
+        handle:write(table.concat(row, " "), "\n")
+      end
+    end
+  end
+  handle:write("#\n")
+  handle:close()
+  return path
 end
 
 return CIF

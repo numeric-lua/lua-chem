@@ -48,12 +48,13 @@ readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)
 returns every record of an SDF file as a list of Systems; `chem.load` on an
 SDF returns the first record.
 
-Writing is available for PDB/ENT, XYZ and GRO:
+Writing is available for PDB/ENT, XYZ, GRO and mmCIF:
 
 ```lua
 chem.save("out.pdb", system)          -- one MODEL per frame
 chem.save("out.xyz", system, { title = "trajectory" })
 chem.save("out.gro", system)          -- one GRO frame block per frame
+chem.save("out.cif", system)          -- one atom_site model per frame
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
@@ -64,8 +65,10 @@ instead of writing a file the reader cannot load.  The GRO writer emits
 title, count, fixed-width atom and box lines per frame, converts Angstrom to
 nm, and uses each frame's box or the topology unit cell; the reader exposes
 the first box as `topology.unit_cell` and every box in `system.boxes`.
-Unknown writer formats raise `chem.save: no writer for ...` with the
-supported list.
+The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
+author and label identifiers and `_struct_conn` covalent links, so models,
+unit cell, title and bonds round-trip through the reader.  Unknown writer
+formats raise `chem.save: no writer for ...` with the supported list.
 
 ## System
 
