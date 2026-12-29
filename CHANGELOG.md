@@ -104,7 +104,10 @@ All notable changes to `lua-chem` are recorded here.
   contribution, while keeping default depiction unchanged;
 - `chem.analysis.pca(system, opts)`: essential-dynamics PCA using the frame
   Gram matrix, with selection/reference/alignment/component options,
-  eigenvalues, flat eigenvectors, frame projections and mean coordinates.
+  eigenvalues, flat eigenvectors, frame projections and mean coordinates;
+- `chem.ff.energy_series(system, ff, opts)` and `chem.energy_series`:
+  per-frame force-field energy tables with option forwarding, per-term
+  `means` and `n_frames` metadata, for both Amber and GROMACS parameters.
 
 ### Fixed
 

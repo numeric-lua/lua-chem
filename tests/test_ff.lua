@@ -140,3 +140,33 @@ MOL 1
   assert_equal(energy.unsupported, 1)
   os.remove(path)
 end)
+
+test("energy_series evaluates each frame and averages terms", function()
+  local trajectory = chem.System.new(bonded.topology)
+  trajectory:add_frame(bonded_coordinates)
+  local moved = {
+    { 0, 0, 0 }, { 1.6, 0, 0 }, { 0.8, 1.299, 0 }, { 0.8, 1.299, 1.5 },
+  }
+  trajectory:add_frame(moved)
+  local first = FF.energy(trajectory, bonded, { frame = 1 })
+  local second = FF.energy(trajectory, bonded, { frame = 2 })
+  local series = FF.energy_series(trajectory, bonded)
+  assert_equal(#series, 2)
+  assert_equal(series.n_frames, 2)
+  assert_near(series[1].total, first.total, 1e-9)
+  assert_near(series[2].total, second.total, 1e-9)
+  assert_near(series.means.total, (first.total + second.total) / 2, 1e-9)
+  assert_near(series.means.bonds, (first.bonds + second.bonds) / 2, 1e-9)
+  assert_near(series.means.angles, (first.angles + second.angles) / 2, 1e-9)
+  assert_near(chem.energy_series(trajectory, bonded, { cutoff = 1e6 })[2].total,
+    second.total, 1e-6)
+
+  local gromacs_series = FF.energy_series(gromacs_system, gromacs)
+  assert_equal(#gromacs_series, 1)
+  assert_near(gromacs_series.means.total,
+    FF.energy(gromacs_system, gromacs).total, 1e-9)
+
+  local empty = chem.System.new(bonded.topology)
+  assert_error(function() FF.energy_series(empty, bonded) end,
+    "at least one frame")
+end)

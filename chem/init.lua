@@ -66,6 +66,9 @@ chem.surface = Surface
 chem.energy = function(system, parameters, opts)
   return FF.energy(system, parameters, opts)
 end
+chem.energy_series = function(system, parameters, opts)
+  return FF.energy_series(system, parameters, opts)
+end
 
 function chem.from_smiles(text)
   return SMILES.parse(text)

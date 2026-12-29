@@ -410,4 +410,34 @@ function FF.energy(system, ff, opts)
   return amber_energy(system, ff, opts)
 end
 
+-- Per-frame energy series for a trajectory.  Non-frame options (such as
+-- cutoff) are forwarded to FF.energy for every frame.  Returns an array of
+-- energy tables with `means` (per numeric term) and `n_frames` metadata.
+function FF.energy_series(system, ff, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.ff: energy_series needs at least one frame", 3)
+  end
+  local series = {}
+  local sums = {}
+  for frame_index = 1, n_frames do
+    local frame_opts = {}
+    for key, value in pairs(opts) do frame_opts[key] = value end
+    frame_opts.frame = frame_index
+    local energy = FF.energy(system, ff, frame_opts)
+    series[frame_index] = energy
+    for key, value in pairs(energy) do
+      if type(value) == "number" then
+        sums[key] = (sums[key] or 0) + value
+      end
+    end
+  end
+  local means = {}
+  for key, sum in pairs(sums) do means[key] = sum / n_frames end
+  series.means = means
+  series.n_frames = n_frames
+  return series
+end
+
 return FF

@@ -355,6 +355,7 @@ benzene against benzene yields 12 matches.
 local ff = chem.ff.load("system.prmtop")      -- topology + all sections
 local energy = chem.ff.energy(system, ff)    -- kcal/mol, frame 1 by default
 local same = chem.energy(system, ff)         -- shorthand for chem.ff.energy
+local series = chem.ff.energy_series(system, ff) -- one energy table per frame
 energy.bonds, energy.angles, energy.dihedrals, energy.vdw,
 energy.electrostatic, energy.total
 ```
@@ -365,6 +366,10 @@ Bonds use `k (r-r0)^2`, angles `k (theta-theta0)^2`, dihedrals
 pairs come from the dihedrals and are divided by `SCEE_SCALE_FACTOR` and
 `SCNB_SCALE_FACTOR` (or use the `LENNARD_JONES_14_*` coefficients when
 present).  `opts.cutoff` skips non-bonded pairs beyond a distance.
+`chem.ff.energy_series` (also `chem.energy_series`) evaluates every frame,
+forwarding non-frame options such as `cutoff`, and returns an array of energy
+tables plus `means` (per numeric term) and `n_frames` metadata; it raises
+`chem.ff:` errors for systems without frames.
 
 GROMACS topologies use the same interface:
 
