@@ -84,7 +84,11 @@ All notable changes to `lua-chem` are recorded here.
 - `Topology:bond(i, j)`, `Topology:is_bonded(i, j)`, `Topology:bonds_of(atom)`
   and `Topology:neighbors(atom)`: topology bond adjacency helpers with
   orientation-insensitive lookup, sorted unique neighbor indices and
-  `chem.topology:` out-of-range validation.
+  `chem.topology:` out-of-range validation;
+- `chem.io.psf.write` and `chem.save("out.psf", system)`: CHARMM/X-PLOR PSF
+  topology output with title, atom charge/mass/segid/residue columns and bond
+  pairs, accepting a `Topology` or `System`, rejecting empty topologies and
+  round-tripping through the PSF reader.
 
 ### Fixed
 

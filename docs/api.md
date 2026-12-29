@@ -49,7 +49,7 @@ readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)
 returns every record of an SDF file as a list of Systems; `chem.load` on an
 SDF returns the first record.
 
-Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2, SDF and inpcrd:
+Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2, SDF, inpcrd and PSF:
 
 ```lua
 chem.save("out.pdb", system)          -- one MODEL per frame
@@ -59,6 +59,7 @@ chem.save("out.cif", system)          -- one atom_site model per frame
 chem.save("out.mol2", system)         -- one MOLECULE block per frame
 chem.save("out.sdf", system)          -- one V2000 record per frame
 chem.save("coords.inpcrd", system)    -- one Amber coordinate frame
+chem.save("out.psf", system)          -- topology only
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
@@ -87,8 +88,12 @@ existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
 inpcrd writer emits a title, NATOM (plus optional time from
 `system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
 6-value box; it stores a single frame and requires `opts.frame` when the
-system has more than one frame.  Unknown writer formats raise
-`chem.save: no writer for ...` with the supported list.
+system has more than one frame.  The PSF writer (`chem.io.psf.write`, also
+via `chem.save`) accepts a `Topology` or a `System` and writes `!NTITLE`,
+`!NATOM` and `!NBOND` sections with 4-character segid/residue/name/type
+fields, charge/mass columns and empty angle/dihedral sections; coordinates are
+not stored.  Unknown writer formats raise `chem.save: no writer for ...` with
+the supported list.
 
 ## System
 

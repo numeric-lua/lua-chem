@@ -1,9 +1,11 @@
--- CHARMM/X-PLOR PSF topology reader.
+-- CHARMM/X-PLOR PSF topology reader and writer.
 --
 -- PSF is a text file of `!SECTION` headers with a count.  This reader decodes
 -- !NATOM (segid, resid, resname, atom name, atom type, charge, mass) and
 -- !NBOND (1-based bonded pairs).  Coordinates come from a separate DCD or
 -- PDB file; pair them with `chem.load("run.dcd", { topology = "system.psf" })`.
+-- The writer serializes a Topology (or a System's topology); coordinates and
+-- force-field sections other than bonds are not stored by this implementation.
 
 local Structure = require("chem.structure")
 local Element = require("chem.element")
@@ -109,6 +111,73 @@ function PSF.read(path, opts)
   opts = opts or {}
   opts.source = opts.source or path
   return PSF.parse(text, opts)
+end
+
+local function field(value, fallback, width)
+  local text = tostring(value or fallback or "")
+  text = text:gsub("%s+", "_")
+  if text == "" then text = fallback or "" end
+  return text:sub(1, width)
+end
+
+-- Write a Topology or a System's topology as CHARMM/X-PLOR PSF text.
+-- Atom lines use !NATOM columns (segid, resid, resname, name, type, charge,
+-- mass, unused), bonds use !NBOND pairs with four pairs per line, and the
+-- remaining sections are emitted empty because Topology stores only bonds.
+function PSF.write(path, target, opts)
+  opts = opts or {}
+  local topology = target
+  if topology and topology.topology then topology = topology.topology end
+  if not topology or not topology.atoms then
+    error("chem.io.psf: write needs a Topology or System", 3)
+  end
+  if #topology.atoms == 0 then
+    error("chem.io.psf: topology has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.psf: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  handle:write("PSF EXT\n\n")
+
+  local titles = {}
+  local title = opts.title or topology.title
+  if title and title ~= "" then
+    titles[1] = tostring(title):gsub("[\r\n]+", " "):sub(1, 200)
+  end
+  handle:write(string.format("%8d !NTITLE\n", #titles))
+  for _, line in ipairs(titles) do handle:write(" " .. line .. "\n") end
+
+  handle:write(string.format("%8d !NATOM\n", #topology.atoms))
+  for index, atom in ipairs(topology.atoms) do
+    local segid = field(atom.segid and atom.segid ~= "" and atom.segid or
+      atom.chain, "SYS", 4)
+    local resid = atom.resseq or atom.residue_index or 1
+    local resname = field(atom.residue_name, "UNK", 4)
+    local name = field(atom.name, atom.symbol or "X", 4)
+    local atom_type = field(atom.type or atom.symbol, atom.symbol or "X", 4)
+    handle:write(string.format(
+      "%8d %-4s %4d %-4s %-4s %-4s %10.6f %10.4f %8d\n",
+      index, segid, resid, resname, name, atom_type,
+      atom.charge or 0, atom.mass or 0, 0))
+  end
+
+  handle:write(string.format("%8d !NBOND: bonds\n", #topology.bonds))
+  local pairs_on_line, parts = 0, {}
+  for _, bond in ipairs(topology.bonds) do
+    parts[#parts + 1] = string.format("%8d%8d", bond.i, bond.j)
+    pairs_on_line = pairs_on_line + 1
+    if pairs_on_line == 4 then
+      handle:write(table.concat(parts), "\n")
+      parts, pairs_on_line = {}, 0
+    end
+  end
+  if #parts > 0 then handle:write(table.concat(parts), "\n") end
+  handle:write("       0 !NTHETA: angles\n")
+  handle:write("       0 !NPHI: dihedrals\n")
+  handle:close()
+  return path
 end
 
 return PSF
