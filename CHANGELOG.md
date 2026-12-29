@@ -80,7 +80,11 @@ All notable changes to `lua-chem` are recorded here.
   IUPAC dihedral radians, and 1-based atom-index validation;
 - `Molecule:add_hydrogens()`: returns an independent copy with implicit and
   bracket hydrogens materialised as explicit single-bonded H atoms, preserving
-  formula, molecular weight, charges, isotopes and being idempotent.
+  formula, molecular weight, charges, isotopes and being idempotent;
+- `Topology:bond(i, j)`, `Topology:is_bonded(i, j)`, `Topology:bonds_of(atom)`
+  and `Topology:neighbors(atom)`: topology bond adjacency helpers with
+  orientation-insensitive lookup, sorted unique neighbor indices and
+  `chem.topology:` out-of-range validation.
 
 ### Fixed
 

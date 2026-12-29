@@ -104,6 +104,62 @@ function Topology:add_bond(i, j, order)
   return self.bonds[#self.bonds]
 end
 
+local function check_atom(topology, index)
+  if not topology.atoms[index] then
+    error(string.format("chem.topology: atom %s is out of range",
+      tostring(index)), 3)
+  end
+end
+
+-- First bond between i and j (either orientation), or nil when disconnected.
+function Topology:bond(i, j)
+  check_atom(self, i)
+  check_atom(self, j)
+  if i == j then return nil end
+  for _, bond in ipairs(self.bonds) do
+    if (bond.i == i and bond.j == j) or (bond.i == j and bond.j == i) then
+      return bond
+    end
+  end
+  return nil
+end
+
+function Topology:is_bonded(i, j)
+  return self:bond(i, j) ~= nil
+end
+
+-- Bond records incident to an atom, in topology.bonds order.
+function Topology:bonds_of(atom_index)
+  check_atom(self, atom_index)
+  local result = {}
+  for _, bond in ipairs(self.bonds) do
+    if bond.i == atom_index or bond.j == atom_index then
+      result[#result + 1] = bond
+    end
+  end
+  return result
+end
+
+-- Unique bonded atom indices for an atom, sorted ascending.
+function Topology:neighbors(atom_index)
+  check_atom(self, atom_index)
+  local seen, result = {}, {}
+  for _, bond in ipairs(self.bonds) do
+    local other
+    if bond.i == atom_index then
+      other = bond.j
+    elseif bond.j == atom_index then
+      other = bond.i
+    end
+    if other and not seen[other] then
+      seen[other] = true
+      result[#result + 1] = other
+    end
+  end
+  table.sort(result)
+  return result
+end
+
 function Topology:atom(index)
   return self.atoms[index]
 end

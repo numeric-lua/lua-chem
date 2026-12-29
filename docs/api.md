@@ -181,6 +181,10 @@ system.topology:chain_ids()          -- ordered chain identifiers
 system.topology:chains()             -- {id, residues, n_atoms}
 system.topology:add_atom{...}
 system.topology:add_bond(i, j [, order])
+system.topology:bond(i, j)           -- bond entry or nil
+system.topology:is_bonded(i, j)      -- boolean
+system.topology:bonds_of(atom)       -- incident bond entries
+system.topology:neighbors(atom)      -- sorted unique bonded atom indices
 system.topology:subset(indices)
 system.topology:clone()
 system.topology:summary()
@@ -188,6 +192,11 @@ system.topology.n_atoms
 system.topology.unit_cell             -- {a, b, c, alpha, beta, gamma}
 system.topology.title
 ```
+
+The bond helpers validate atom indices with `chem.topology:` errors.  `bond`
+is orientation-insensitive, `is_bonded` returns a boolean (false for an atom
+paired with itself), `bonds_of` preserves `topology.bonds` order and
+`neighbors` deduplicates and sorts bonded atom indices ascending.
 
 ## Elements
 
