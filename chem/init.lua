@@ -236,7 +236,8 @@ end
 -- Write a System to disk: PDB/ENT keep the topology, XYZ keeps coordinates.
 function chem.save(path, system, opts)
   opts = opts or {}
-  local writers = { pdb = PDB.write, ent = PDB.write, xyz = XYZ.write }
+  local writers = { pdb = PDB.write, ent = PDB.write, xyz = XYZ.write,
+    gro = GRO.write }
   local format = (opts.format or format_of(path) or "pdb"):lower()
   local writer = writers[format]
   if not writer then

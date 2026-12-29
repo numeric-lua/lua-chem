@@ -4,6 +4,15 @@ All notable changes to `lua-chem` are recorded here.
 
 ## Unreleased
 
+### Added
+
+- `chem.io.gro.write` and `chem.save("out.gro", system)`: multi-frame GRO
+  output with GROMACS fixed-width atom columns, Angstrom-to-nm conversion,
+  title sanitisation, per-frame box lines (falling back to the topology unit
+  cell) and validation errors for empty systems; the GRO reader now parses
+  box lines into `system.boxes` and exposes the first box as
+  `topology.unit_cell`.
+
 ## [1.0.0] — 2026-12-05
 
 First stable release.  The API documented in `docs/api.md` is frozen for the
