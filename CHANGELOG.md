@@ -47,7 +47,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.rmsd_matrix(system, opts)`: symmetric frame-by-frame RMSD
   matrix with `selection` and `align` options, `reported`/`align` metadata,
   explicit empty-selection and frame-count errors, and shared implementation
-  with `chem.analysis.cluster`.
+  with `chem.analysis.cluster`;
+- GRO triclinic box support: the reader converts nine-value GROMACS box
+  vectors into `{a, b, c, alpha, beta, gamma}` (rectangular three-value boxes
+  also carry 90-degree angles), and the writer emits nine vectors for
+  triclinic cells and three lengths for rectangular cells.
 
 ### Fixed
 

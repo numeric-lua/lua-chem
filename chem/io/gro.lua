@@ -11,6 +11,25 @@ local Element = require("chem.element")
 
 local GRO = {}
 
+local DEG = 180 / math.pi
+local RAD = math.pi / 180
+
+local function vnorm(v)
+  return math.sqrt(v[1] * v[1] + v[2] * v[2] + v[3] * v[3])
+end
+
+local function vdot(a, b)
+  return a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+end
+
+local function angle_degrees(a, b)
+  local denominator = vnorm(a) * vnorm(b)
+  if denominator == 0 then return 90 end
+  local cosine = vdot(a, b) / denominator
+  if cosine > 1 then cosine = 1 elseif cosine < -1 then cosine = -1 end
+  return math.acos(cosine) * DEG
+end
+
 local function parse_box(line)
   local values = {}
   for token in line:gmatch("%S+") do
@@ -19,11 +38,55 @@ local function parse_box(line)
     values[#values + 1] = value
   end
   if #values < 3 then return nil end
-  -- Three values are the orthorhombic lengths; nine values are the full
-  -- triclinic box, whose first three are the diagonal lengths.
+  if #values >= 9 then
+    -- GROMACS stores the box vectors in this order:
+    -- v1x v2y v3z v1y v1z v2x v2z v3x v3y (nm).
+    local b = values
+    local v1 = { b[1], b[4], b[5] }
+    local v2 = { b[6], b[2], b[7] }
+    local v3 = { b[8], b[9], b[3] }
+    local a, length_b, length_c = vnorm(v1), vnorm(v2), vnorm(v3)
+    if a <= 0 or length_b <= 0 or length_c <= 0 then return nil end
+    return {
+      a = a * 10, b = length_b * 10, c = length_c * 10,
+      alpha = angle_degrees(v2, v3),
+      beta = angle_degrees(v1, v3),
+      gamma = angle_degrees(v1, v2),
+    }
+  end
+  -- Three values are the orthorhombic lengths.
   local a, b, c = values[1] * 10, values[2] * 10, values[3] * 10
   if a <= 0 or b <= 0 or c <= 0 then return nil end
-  return { a = a, b = b, c = c }
+  return { a = a, b = b, c = c, alpha = 90, beta = 90, gamma = 90 }
+end
+
+local function box_fields(box)
+  local a, b, c = (box and box.a or 0) / 10, (box and box.b or 0) / 10,
+    (box and box.c or 0) / 10
+  local alpha = box and box.alpha or 90
+  local beta = box and box.beta or 90
+  local gamma = box and box.gamma or 90
+  local function square(value)
+    return math.abs((value or 90) - 90) < 1e-6
+  end
+  if square(alpha) and square(beta) and square(gamma) then
+    return { a, b, c }
+  end
+  local ar, br, gr = alpha * RAD, beta * RAD, gamma * RAD
+  local sin_gamma, cos_gamma = math.sin(gr), math.cos(gr)
+  if math.abs(sin_gamma) < 1e-9 then
+    error("chem.io.gro: invalid triclinic box gamma angle", 3)
+  end
+  local cx = c * math.cos(br)
+  local cy = c * (math.cos(ar) - math.cos(br) * cos_gamma) / sin_gamma
+  local cz_squared = c * c - cx * cx - cy * cy
+  local cz = cz_squared > 0 and math.sqrt(cz_squared) or 0
+  -- v1 is along x and v2 lies in the xy plane, matching GROMACS order.
+  return {
+    a, b * sin_gamma, cz,
+    0, 0, b * cos_gamma,
+    0, cx, cy,
+  }
 end
 
 function GRO.parse(text, opts)
@@ -128,7 +191,9 @@ end
 -- Write a System as GRO.  One title/count/atom/box block is emitted per
 -- frame; coordinates are converted from Angstrom to nm (GRO stores nm).
 -- Residue numbers and names are fixed-width columns, and the box line uses
--- the frame's own box, falling back to the topology unit cell.
+-- the frame's own box, falling back to the topology unit cell.  Orthorhombic
+-- cells use the three-value box line; triclinic cells use the nine-value
+-- GROMACS vector order.
 function GRO.write(path, system, opts)
   opts = opts or {}
   if not system or not system.topology then
@@ -161,11 +226,11 @@ function GRO.write(path, system, opts)
     end
     local box = system.boxes and system.boxes[frame_index] or
       system.topology.unit_cell
-    local a = box and box.a or 0
-    local b = box and box.b or 0
-    local c = box and box.c or 0
-    handle:write(string.format("%10.5f%10.5f%10.5f\n",
-      a / 10, b / 10, c / 10))
+    local fields = box_fields(box)
+    for _, value in ipairs(fields) do
+      handle:write(string.format("%10.5f", value))
+    end
+    handle:write("\n")
   end
   handle:close()
   return path

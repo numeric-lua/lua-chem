@@ -60,3 +60,37 @@ test("GRO writer rejects empty systems and supports explicit format", function()
   os.remove(path)
   assert_equal(copy:n_frames(), 2)
 end)
+
+test("GRO parses nine-value triclinic boxes into cell angles", function()
+  local text = "triclinic\n    1\n" ..
+    "    1WAT  OW       1   0.000   0.000   0.000\n" ..
+    string.format("%10.5f%10.5f%10.5f%10.5f%10.5f%10.5f%10.5f%10.5f%10.5f\n",
+      2.0, 2.59808, 4.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0)
+  local parsed = chem.parse(text, "gro")
+  local cell = parsed.topology.unit_cell
+  assert_near(cell.a, 20, 1e-4)
+  assert_near(cell.b, 30, 1e-4)
+  assert_near(cell.c, 40, 1e-4)
+  assert_near(cell.alpha, 90, 1e-3)
+  assert_near(cell.beta, 90, 1e-3)
+  assert_near(cell.gamma, 60, 1e-2)
+end)
+
+test("GRO writer round-trips a triclinic unit cell", function()
+  local source = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  source.topology.unit_cell = {
+    a = 20, b = 22, c = 24, alpha = 80, beta = 75, gamma = 70,
+  }
+  local path = os.tmpname() .. ".gro"
+  chem.save(path, source)
+  local copy = chem.load(path)
+  os.remove(path)
+  local cell = copy.topology.unit_cell
+  assert_near(cell.a, 20, 1e-3)
+  assert_near(cell.b, 22, 1e-3)
+  assert_near(cell.c, 24, 1e-3)
+  assert_near(cell.alpha, 80, 0.01)
+  assert_near(cell.beta, 75, 0.01)
+  assert_near(cell.gamma, 70, 0.01)
+end)
