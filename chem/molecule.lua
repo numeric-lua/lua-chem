@@ -108,6 +108,10 @@ function Molecule:subset(indices)
       hydrogens = atom.explicit_hydrogens,
       chirality = atom.chirality,
     })
+    if atom._explicit_hydrogens_source ~= nil then
+      copy.atoms[added]._explicit_hydrogens_source =
+        atom._explicit_hydrogens_source
+    end
     map[old] = added
   end
   for _, bond in ipairs(self.bonds) do
@@ -508,10 +512,55 @@ function Molecule:add_hydrogens()
     end
   end
   for index = 1, self.n_atoms do
+    if result.atoms[index]._explicit_hydrogens_source == nil then
+      result.atoms[index]._explicit_hydrogens_source =
+        self.atoms[index].explicit_hydrogens or false
+    end
     result.atoms[index].explicit_hydrogens = 0
     for _ = 1, counts[index] do
       local hydrogen = result:add_atom({ symbol = "H", hydrogens = 0 })
       result:add_bond(index, hydrogen, 1)
+    end
+  end
+  return result
+end
+
+-- Return a copy without explicit H atoms (and their bonds).  Hydrogens that
+-- were removed from a parent with explicit_hydrogens set are added back to
+-- that count so formula/molecular_weight stay unchanged; parents with nil
+-- explicit_hydrogens recover them implicitly from the reduced bond valence.
+function Molecule:remove_hydrogens()
+  local keep, map, sources = {}, {}, {}
+  for index = 1, self.n_atoms do
+    if self.atoms[index].symbol ~= "H" then
+      keep[#keep + 1] = index
+      map[index] = #keep
+      if self.atoms[index]._explicit_hydrogens_source ~= nil then
+        sources[index] = self.atoms[index]._explicit_hydrogens_source
+      end
+    end
+  end
+  local result = self:subset(keep)
+  local removed = {}
+  for _, bond in ipairs(self.bonds) do
+    local i_hydrogen = self.atoms[bond.i].symbol == "H"
+    local j_hydrogen = self.atoms[bond.j].symbol == "H"
+    if i_hydrogen ~= j_hydrogen then
+      local parent = i_hydrogen and bond.j or bond.i
+      if map[parent] then
+        removed[parent] = (removed[parent] or 0) + 1
+      end
+    end
+  end
+  for old_parent, count in pairs(removed) do
+    local parent = result.atoms[map[old_parent]]
+    if parent then
+      local original = sources[old_parent]
+      if original ~= nil then
+        parent.explicit_hydrogens = original or nil
+      elseif parent.explicit_hydrogens ~= nil then
+        parent.explicit_hydrogens = parent.explicit_hydrogens + count
+      end
     end
   end
   return result

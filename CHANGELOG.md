@@ -111,7 +111,11 @@ All notable changes to `lua-chem` are recorded here.
 - mmCIF reader `opts.altloc` (default `"A"`): keeps blank altlocs plus the
   selected single-character conformer, stores the chosen altloc on atoms,
   validates `chem.io.mmcif:` option errors and rejects files with no atoms
-  left after filtering.
+  left after filtering;
+- `Molecule:remove_hydrogens()`: returns a copy without explicit H atoms and
+  their bonds, restoring parent explicit/implicit hydrogen counts so formula,
+  molecular weight, charges and isotopes match the input and reversing
+  `add_hydrogens` while preserving SMILES for normal molecules.
 
 ### Fixed
 
