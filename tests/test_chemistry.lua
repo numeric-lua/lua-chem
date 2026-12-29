@@ -307,6 +307,47 @@ test("from_system validates input and selections", function()
   end, "selection is empty")
 end)
 
+test("Molecule add_hydrogens materialises implicit hydrogens", function()
+  local ethanol = molecule("CCO")
+  local explicit = ethanol:add_hydrogens()
+  assert_equal(ethanol.n_atoms, 3)
+  assert_equal(explicit.n_atoms, 9)
+  assert_equal(#explicit.bonds, 8)
+  assert_equal(explicit:formula(), "C2H6O")
+  assert_near(explicit:molecular_weight(), ethanol:molecular_weight(), 1e-9)
+  assert_equal(explicit:heavy_atoms(), 3)
+  assert_equal(explicit:total_hydrogens(), 0)
+  assert_equal(explicit.atoms[1].explicit_hydrogens, 0)
+  local function hydrogen_neighbors(index)
+    local total = 0
+    for _, neighbor in ipairs(explicit:neighbors(index)) do
+      if explicit:atom(neighbor.index).symbol == "H" then total = total + 1 end
+    end
+    return total
+  end
+  assert_equal(hydrogen_neighbors(1), 3)
+  assert_equal(hydrogen_neighbors(2), 2)
+  assert_equal(hydrogen_neighbors(3), 1)
+  assert_equal(ethanol:atom(1).explicit_hydrogens, nil)
+
+  local ammonium = molecule("[NH4+]"):add_hydrogens()
+  assert_equal(ammonium.n_atoms, 5)
+  assert_equal(#ammonium.bonds, 4)
+  assert_equal(ammonium:formula(), "H4N")
+  assert_near(ammonium:charge(), 1, 1e-9)
+  local labelled = molecule("[13CH3-]"):add_hydrogens()
+  assert_equal(labelled.n_atoms, 4)
+  assert_equal(labelled:atom(1).isotope, 13)
+  assert_near(labelled:charge(), -1, 1e-9)
+  assert_equal(labelled:formula(), "CH3")
+
+  local pyrrole = molecule("c1cc[nH]c1"):add_hydrogens()
+  assert_equal(pyrrole:formula(), "C4H5N")
+  local again = explicit:add_hydrogens()
+  assert_equal(again.n_atoms, explicit.n_atoms)
+  assert_equal(again:formula(), explicit:formula())
+end)
+
 test("fingerprints are reflexive and discriminate", function()
   local fingerprint = chem.fingerprint
   local benzene = fingerprint.from_smiles("c1ccccc1")

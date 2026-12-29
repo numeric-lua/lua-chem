@@ -456,6 +456,30 @@ function Molecule:to_smiles()
   return require("chem.smiles").write(self)
 end
 
+-- Return a copy where every implicit or bracket-declared hydrogen is
+-- materialised as an explicit H atom (single bond to its parent atom).
+-- Original atoms are left unchanged; the copy marks parent atoms with
+-- explicit_hydrogens = 0 so formula/molecular_weight match the input.
+function Molecule:add_hydrogens()
+  local result = self:clone()
+  local counts = {}
+  for index = 1, self.n_atoms do
+    if self.atoms[index].symbol == "H" then
+      counts[index] = 0
+    else
+      counts[index] = self:hydrogen_count(index)
+    end
+  end
+  for index = 1, self.n_atoms do
+    result.atoms[index].explicit_hydrogens = 0
+    for _ = 1, counts[index] do
+      local hydrogen = result:add_atom({ symbol = "H", hydrogens = 0 })
+      result:add_bond(index, hydrogen, 1)
+    end
+  end
+  return result
+end
+
 -- Build a Molecule from a System's topology (and optional selection).  Bond
 -- order/aromaticity and formal charges are preserved; atoms incident to an
 -- aromatic/order-1.5 bond inherit the aromatic flag, because Topology atoms

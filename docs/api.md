@@ -253,6 +253,7 @@ mol:clone()                    -- independent copy
 mol:fragments()                -- connected components as Molecules
 mol:merge(other)               -- new Molecule: self followed by other
 mol:hydrogen_count(atom)
+mol:add_hydrogens()            -- copy with explicit H atoms
 mol:rotatable_bonds()
 mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
 mol:components(), mol:charge(), mol:heavy_atoms()
@@ -276,6 +277,11 @@ a `Molecule` from a `System` topology, optionally restricted by
 aromatic atoms from aromatic/order-1.5 bonds, uses `opts.name` or the
 topology title as the molecule name, and validates the system/selection with
 `chem.molecule:` errors.  Coordinates stay on the System.
+
+`add_hydrogens` returns a new molecule where every implicit or bracket
+hydrogen is materialised as an explicit H atom single-bonded to its parent;
+the parent atoms get `explicit_hydrogens = 0` so `formula` and
+`molecular_weight` match the input, and the operation is idempotent.
 
 Fingerprints and descriptors:
 

@@ -77,7 +77,10 @@ All notable changes to `lua-chem` are recorded here.
   `chem.selection:` errors when bond context is unavailable;
 - `chem.analysis.distance_series`, `angle_series` and `dihedral_series`:
   per-frame geometry series with `mean` and participating `atoms` metadata,
-  IUPAC dihedral radians, and 1-based atom-index validation.
+  IUPAC dihedral radians, and 1-based atom-index validation;
+- `Molecule:add_hydrogens()`: returns an independent copy with implicit and
+  bracket hydrogens materialised as explicit single-bonded H atoms, preserving
+  formula, molecular weight, charges, isotopes and being idempotent.
 
 ### Fixed
 
