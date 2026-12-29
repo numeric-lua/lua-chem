@@ -119,6 +119,7 @@ backbone | sidechain | hydrogen
 name <list> | resname <list> | resseq <ranges> | resindex <ranges>
 index <ranges> | chain <list> | element <list> | segid <list>
 within <distance> of (<selection>)
+byres (<selection>) | bychain (<selection>)
 <selection> and <selection> | <selection> or <selection> | not <selection>
 ( <selection> )
 ```
@@ -128,6 +129,10 @@ descending range is accepted and normalised. Keyword matching is
 case-insensitive; atom names are exact.
 
 `within` needs coordinates, so `system:select` uses the first frame.
+`byres <selection>` expands the matched atoms to every atom with the same
+`residue_index`; `bychain <selection>` expands to every atom of the matched
+chains.  Both accept any nested selection (parentheses are optional around a
+single term) and can be combined with boolean operators.
 
 ### Measurements
 

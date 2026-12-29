@@ -10,6 +10,8 @@
 --   element C,N,O         (symbols, case-insensitive)
 --   segid PROA
 --   within 5 of (protein)
+--   byres (<selection>)   all atoms of residues touched by <selection>
+--   bychain (<selection>) all atoms of chains touched by <selection>
 --   and / or / not, parentheses
 --
 -- Keywords are case-insensitive; residue and element values are folded to
@@ -59,7 +61,8 @@ local KEYWORDS = {
   sidechain = true, water = true, ion = true, hetero = true, polymer = true,
   hydrogen = true, name = true, resname = true, resseq = true, resid = true,
   resindex = true, index = true, chain = true, element = true, segid = true,
-  within = true, ["and"] = true, ["or"] = true, ["not"] = true,
+  within = true, byres = true, bychain = true,
+  ["and"] = true, ["or"] = true, ["not"] = true,
 }
 
 local function tokenize(expr)
@@ -164,8 +167,9 @@ function Parser:parse_or()
     self:next()
     local right = self:parse_and()
     local previous = left
-    left = function(atom, index, coords)
-      return previous(atom, index, coords) or right(atom, index, coords)
+    left = function(atom, index, coords, atoms)
+      return previous(atom, index, coords, atoms) or
+        right(atom, index, coords, atoms)
     end
   end
   return left
@@ -177,19 +181,47 @@ function Parser:parse_and()
     self:next()
     local right = self:parse_unary()
     local previous = left
-    left = function(atom, index, coords)
-      return previous(atom, index, coords) and right(atom, index, coords)
+    left = function(atom, index, coords, atoms)
+      return previous(atom, index, coords, atoms) and
+        right(atom, index, coords, atoms)
     end
   end
   return left
 end
 
 function Parser:parse_unary()
-  if self:peek() == "not" then
+  local token = self:peek()
+  local lower = token and token:lower()
+  if lower == "not" then
     self:next()
     local inner = self:parse_unary()
-    return function(atom, index, coords)
-      return not inner(atom, index, coords)
+    return function(atom, index, coords, atoms)
+      return not inner(atom, index, coords, atoms)
+    end
+  end
+  if lower == "byres" or lower == "bychain" then
+    self:next()
+    local inner = self:parse_unary()
+    local mode = lower
+    return function(atom, index, coords, atoms)
+      if not atoms then
+        error("chem.selection: '" .. mode .. "' needs topology atoms", 3)
+      end
+      local residue_index = atom.residue_index
+      local chain = atom.chain or ""
+      for other = 1, #atoms do
+        local candidate = atoms[other]
+        local same
+        if mode == "byres" then
+          same = candidate.residue_index == residue_index
+        else
+          same = (candidate.chain or "") == chain
+        end
+        if same and inner(candidate, other, coords, atoms) then
+          return true
+        end
+      end
+      return false
     end
   end
   return self:parse_primary()
@@ -229,10 +261,11 @@ function Parser:parse_values()
 end
 
 function Parser:parse_term()
-  local word = upper(self:next())
-  if not word then
+  local token = self:next()
+  if not token then
     error("chem.selection: empty selection", 3)
   end
+  local word = upper(token)
 
   if word == "ALL" then
     return function() return true end

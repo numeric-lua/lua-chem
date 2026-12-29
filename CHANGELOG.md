@@ -35,7 +35,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.sdf.write` and `chem.save("out.sdf", system)`: one complete V2000
   record per frame with 3-D coordinates, aromatic bond order 4, formal
   charges and title, plus empty system validation; the SDF reader now maps
-  aromatic bond order 4 to `1.5`.
+  aromatic bond order 4 to `1.5`;
+- selection language `byres (<selection>)` and `bychain (<selection>)`:
+  expand matched atoms to their full residues or chains, work inside boolean
+  expressions and `within`, and raise `chem.selection:` errors when topology
+  context is unavailable or the inner selection is empty.
 
 ### Fixed
 
