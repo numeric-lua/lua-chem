@@ -65,7 +65,12 @@ All notable changes to `lua-chem` are recorded here.
   radius of gyration, both with selections, means and explicit validation;
 - `chem.fingerprint.path(mol, opts)` and `chem.fingerprint.dice(a, b)`:
   hashed atom/path fingerprints up to `max_length` bonds with reversal
-  canonicalisation, plus Dice similarity for any fingerprint sets.
+  canonicalisation, plus Dice similarity for any fingerprint sets;
+- `chem.io.inpcrd.write`, `chem.save("out.inpcrd", system)` and
+  `chem.parse(text, "inpcrd", { topology = ... })`: Amber coordinate output
+  with title, optional time, 6F12.7 coordinates, 3/6-value box and
+  `opts.frame` selection for single-frame output; the reader now keeps the
+  optional time and accepts topology-only file paths for `opts.topology`.
 
 ### Fixed
 

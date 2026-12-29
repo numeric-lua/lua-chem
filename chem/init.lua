@@ -242,7 +242,7 @@ function chem.save(path, system, opts)
   opts = opts or {}
   local writers = { pdb = PDB.write, ent = PDB.write, xyz = XYZ.write,
     gro = GRO.write, cif = CIF.write, mmcif = CIF.write, mol2 = MOL2.write,
-    sdf = SDF.write }
+    sdf = SDF.write, inpcrd = INPCRD.write }
   local format = (opts.format or format_of(path) or "pdb"):lower()
   local writer = writers[format]
   if not writer then
@@ -260,8 +260,8 @@ function chem.parse(text, format, opts)
   format = (format or "pdb"):lower()
   local parser = ({ pdb = PDB.parse, ent = PDB.parse, xyz = XYZ.parse,
     cif = CIF.parse, mmcif = CIF.parse, mol2 = MOL2.parse, mol = SDF.parse,
-    sdf = SDF.parse, gro = GRO.parse, prmtop = PRMTOP.parse,
-    psf = PSF.parse, top = TOP.parse })[format]
+    sdf = SDF.parse, gro = GRO.parse, inpcrd = INPCRD.parse,
+    prmtop = PRMTOP.parse, psf = PSF.parse, top = TOP.parse })[format]
   if not parser then
     error("chem.parse: unsupported format '" .. tostring(format) .. "'", 3)
   end

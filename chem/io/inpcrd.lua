@@ -1,11 +1,12 @@
--- Amber inpcrd coordinate reader.
+-- Amber inpcrd coordinate reader and writer.
 --
 -- Layout: a title line, a line with NATOM (optionally followed by time), then
 -- 3*NATOM floats (six per line) and an optional box: either three lengths or
 -- six values (a, b, c, alpha, beta, gamma).  Coordinates are Angstrom.
 --
 -- inpcrd has no atom names, so pass opts.topology (a System or a path) to
--- attach the coordinates to a real topology.
+-- attach the coordinates to a real topology.  The writer stores a single
+-- frame; use opts.frame to choose one from a trajectory.
 
 local Structure = require("chem.structure")
 
@@ -22,9 +23,14 @@ function INPCRD.parse(text, opts)
   end
 
   local title = lines[1]:gsub("%s+$", "")
-  local count = tonumber(lines[2]:match("^%s*(%d+)"))
+  local count_text, rest = lines[2]:match("^%s*(%d+)%s*(.*)$")
+  local count = tonumber(count_text)
   if not count then
     error("chem.io.inpcrd: second line has no atom count", 3)
+  end
+  local time
+  if rest and rest ~= "" then
+    time = tonumber(rest)
   end
 
   local numbers = {}
@@ -62,7 +68,7 @@ function INPCRD.parse(text, opts)
   local topology
   if opts.topology then
     if type(opts.topology) == "string" then
-      topology = require("chem").load(opts.topology).topology:clone()
+      topology = require("chem").load_topology(opts.topology):clone()
     elseif opts.topology.topology then
       topology = opts.topology.topology:clone()
     else
@@ -81,7 +87,7 @@ function INPCRD.parse(text, opts)
   if box then topology.unit_cell = box end
 
   local system = Structure.System.new(topology)
-  system:add_frame(frame, { box = box })
+  system:add_frame(frame, { box = box, time = time })
   return system
 end
 
@@ -95,6 +101,90 @@ function INPCRD.read(path, opts)
   opts = opts or {}
   opts.source = opts.source or path
   return INPCRD.parse(text, opts)
+end
+
+local function write_numbers(handle, values)
+  for start = 1, #values, 6 do
+    for index = start, math.min(start + 5, #values) do
+      handle:write(string.format("%12.7f", values[index]))
+    end
+    handle:write("\n")
+  end
+end
+
+local function all_right_angles(box)
+  local function right(angle)
+    return angle == nil or math.abs(angle - 90) < 1e-6
+  end
+  return right(box.alpha) and right(box.beta) and right(box.gamma)
+end
+
+-- Write one frame of a System as Amber inpcrd text (6F12.7 coordinates and
+-- optional box).  The topology is not embedded, so pair the file with a
+-- prmtop/PDB topology when reading.
+function INPCRD.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.inpcrd: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.inpcrd: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.inpcrd: system has no atoms", 3)
+  end
+  local frame_index = opts.frame
+  if frame_index == nil then
+    if system:n_frames() > 1 then
+      error("chem.io.inpcrd: write stores a single frame; pass opts.frame", 3)
+    end
+    frame_index = 1
+  elseif type(frame_index) ~= "number" or
+         frame_index ~= math.floor(frame_index) or
+         frame_index < 1 or frame_index > system:n_frames() then
+    error(string.format("chem.io.inpcrd: frame %s is out of range",
+      tostring(frame_index)), 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.inpcrd: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local topology = system.topology
+  local title = tostring(opts.title or topology.title or "lua-chem")
+  title = title:gsub("[\r\n]+", " "):sub(1, 80)
+  handle:write(title, "\n")
+  local time = opts.time
+  if time == nil and system.times then time = system.times[frame_index] end
+  if time ~= nil then
+    handle:write(string.format("%6d %12.7E\n", system:n_atoms(), time))
+  else
+    handle:write(string.format("%6d\n", system:n_atoms()))
+  end
+
+  local values = {}
+  for index = 1, system:n_atoms() do
+    local x, y, z = system:position(frame_index, index)
+    values[#values + 1] = x
+    values[#values + 1] = y
+    values[#values + 1] = z
+  end
+  write_numbers(handle, values)
+
+  local box = opts.box
+  if not box and system.boxes then box = system.boxes[frame_index] end
+  if not box then box = topology.unit_cell end
+  if box and box.a and box.b and box.c then
+    local box_values = { box.a, box.b, box.c }
+    if not all_right_angles(box) then
+      box_values[#box_values + 1] = box.alpha or 90
+      box_values[#box_values + 1] = box.beta or 90
+      box_values[#box_values + 1] = box.gamma or 90
+    end
+    write_numbers(handle, box_values)
+  end
+  handle:close()
+  return path
 end
 
 return INPCRD

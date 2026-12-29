@@ -36,8 +36,9 @@ supported names.  `opts.format` overrides the extension.
 
 Topology-only formats go through `chem.load_topology`: `prmtop`/`parm7`,
 `psf` and `top`/`itp`.  `chem.parse(text, format)` covers the text formats
-`pdb`/`ent`, `xyz`, `cif`/`mmcif`, `mol2`, `mol`/`sdf`, `gro`, `prmtop`,
-`psf` and `top`; binary trajectories have to be loaded from disk.
+`pdb`/`ent`, `xyz`, `cif`/`mmcif`, `mol2`, `mol`/`sdf`, `gro`, `inpcrd`
+(with `opts.topology`), `prmtop`, `psf` and `top`; binary trajectories have
+to be loaded from disk.
 
 `chem.system(atoms, coordinates)` builds a small System from `{name=...,
 element=...}` atom tables and a coordinate frame, mainly for tests and
@@ -48,7 +49,7 @@ readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)
 returns every record of an SDF file as a list of Systems; `chem.load` on an
 SDF returns the first record.
 
-Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2 and SDF:
+Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2, SDF and inpcrd:
 
 ```lua
 chem.save("out.pdb", system)          -- one MODEL per frame
@@ -57,6 +58,7 @@ chem.save("out.gro", system)          -- one GRO frame block per frame
 chem.save("out.cif", system)          -- one atom_site model per frame
 chem.save("out.mol2", system)         -- one MOLECULE block per frame
 chem.save("out.sdf", system)          -- one V2000 record per frame
+chem.save("coords.inpcrd", system)    -- one Amber coordinate frame
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
@@ -81,9 +83,12 @@ residue names; MOL2 has no chain or insertion column, so `residue_index` is
 written as `subst_id`.  The SDF System writer emits one V2000 record per
 frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
 `M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  The
-existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.
-Unknown writer formats raise `chem.save: no writer for ...` with the
-supported list.
+existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
+inpcrd writer emits a title, NATOM (plus optional time from
+`system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
+6-value box; it stores a single frame and requires `opts.frame` when the
+system has more than one frame.  Unknown writer formats raise
+`chem.save: no writer for ...` with the supported list.
 
 ## System
 
@@ -456,7 +461,10 @@ topologies share the `.top` reader.  For any other supported extension,
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores
-them in units of 18.2223 e and they are converted on read.
+them in units of 18.2223 e and they are converted on read.  The inpcrd
+writer keeps only coordinates/title/box (pass a topology to the reader), and
+inpcrd `opts.topology` paths accept topology-only formats such as prmtop as
+well as systems and structure files.
 
 ## Trajectories
 

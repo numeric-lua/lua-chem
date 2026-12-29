@@ -65,3 +65,65 @@ test("prmtop without POINTERS raises", function()
   assert_error(function() chem.parse("%FLAG TITLE\n", "prmtop") end,
     "missing POINTERS")
 end)
+
+test("inpcrd writer round-trips coordinates, box and title", function()
+  local path = os.tmpname() .. ".inpcrd"
+  local returned = chem.save(path, system)
+  local copy = chem.load(path,
+    { topology = ROOT .. "/tests/fixtures/complex.prmtop" })
+  os.remove(path)
+  assert_equal(returned, path)
+  assert_equal(copy:n_atoms(), 3)
+  assert_equal(copy.topology.title, system.topology.title)
+  assert_near(copy:distance(1, 2), system:distance(1, 2), 1e-6)
+  assert_near(copy:position(1, 1), -1.2, 1e-6)
+  assert_near(copy.boxes[1].a, 20, 1e-6)
+  assert_near(copy.boxes[1].alpha, 90, 1e-6)
+end)
+
+test("inpcrd writer handles triclinic boxes, time and frame selection", function()
+  local source = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 1.5, 0, 0 } })
+  source.topology.title = "triclinic"
+  source.topology.unit_cell = {
+    a = 20, b = 22, c = 24, alpha = 80, beta = 75, gamma = 70,
+  }
+  source.times[1] = 1.25
+  local path = os.tmpname() .. ".inpcrd"
+  chem.save(path, source)
+  local copy = chem.load(path, { topology = source.topology })
+  os.remove(path)
+  local cell = copy.topology.unit_cell
+  assert_near(copy.times[1], 1.25, 1e-6)
+  assert_near(cell.a, 20, 1e-6)
+  assert_near(cell.b, 22, 1e-6)
+  assert_near(cell.c, 24, 1e-6)
+  assert_near(cell.alpha, 80, 1e-6)
+  assert_near(cell.beta, 75, 1e-6)
+  assert_near(cell.gamma, 70, 1e-6)
+
+  source:add_frame({ { 2, 0, 0 }, { 3.5, 0, 0 } })
+  local second_path = os.tmpname() .. ".inpcrd"
+  assert_error(function() chem.save(second_path, source) end, "single frame")
+  chem.save(second_path, source, { frame = 2 })
+  local second = chem.load(second_path, { topology = source.topology })
+  os.remove(second_path)
+  assert_near(second:position(1, 1), 2, 1e-6)
+
+  local one = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  local parsed = chem.parse(
+    "title\n    1\n   1.0000000   2.0000000   3.0000000\n", "inpcrd",
+    { topology = one.topology })
+  assert_equal(parsed:n_atoms(), 1)
+  assert_near(parsed:position(1, 1), 1, 1e-7)
+end)
+
+test("inpcrd writer rejects empty systems", function()
+  local path = os.tmpname() .. ".inpcrd"
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() chem.save(path, empty) end, "no frames")
+  empty:add_frame({})
+  assert_error(function() chem.save(path, empty) end, "no atoms")
+end)
