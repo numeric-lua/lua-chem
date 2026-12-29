@@ -125,6 +125,59 @@ function Molecule:clone()
   return self:subset(indices)
 end
 
+-- Connected components as independent Molecules, ordered by their lowest
+-- atom index; each fragment preserves atom attributes and internal bonds.
+function Molecule:fragments()
+  local seen = {}
+  local result = {}
+  for start = 1, self.n_atoms do
+    if not seen[start] then
+      local indices, stack = {}, { start }
+      seen[start] = true
+      while #stack > 0 do
+        local index = table.remove(stack)
+        indices[#indices + 1] = index
+        for _, neighbor in ipairs(self:neighbors(index)) do
+          if not seen[neighbor.index] then
+            seen[neighbor.index] = true
+            stack[#stack + 1] = neighbor.index
+          end
+        end
+      end
+      table.sort(indices)
+      result[#result + 1] = self:subset(indices)
+    end
+  end
+  return result
+end
+
+-- New Molecule with self's atoms/bonds followed by other's, preserving all
+-- atom attributes and reindexing other's bonds after self.n_atoms.
+function Molecule:merge(other)
+  if type(other) ~= "table" or not other.atoms or not other.bonds then
+    error("chem.molecule: merge needs another Molecule", 3)
+  end
+  local merged = self:clone()
+  local offset = self.n_atoms
+  for index = 1, other.n_atoms do
+    local atom = other.atoms[index]
+    local wildcard = atom.wildcard or atom.symbol == "*"
+    merged:add_atom({
+      symbol = wildcard and nil or atom.symbol,
+      wildcard = wildcard,
+      aromatic = atom.aromatic,
+      charge = atom.charge,
+      isotope = atom.isotope,
+      hydrogens = atom.explicit_hydrogens,
+      chirality = atom.chirality,
+    })
+  end
+  for _, bond in ipairs(other.bonds) do
+    merged:add_bond(offset + bond.i, offset + bond.j, bond.order, bond.aromatic)
+  end
+  return merged
+end
+
 function Molecule:atom(index)
   return self.atoms[index]
 end

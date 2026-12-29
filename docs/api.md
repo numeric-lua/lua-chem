@@ -241,6 +241,8 @@ mol:neighbors(atom), mol:degree(atom)
 mol:bond(i, j)                 -- bond between i and j, or nil
 mol:subset(indices)            -- new Molecule, atoms reindexed 1..n
 mol:clone()                    -- independent copy
+mol:fragments()                -- connected components as Molecules
+mol:merge(other)               -- new Molecule: self followed by other
 mol:hydrogen_count(atom)
 mol:rotatable_bonds()
 mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
@@ -252,6 +254,12 @@ mol:to_smiles()
 1-based atom order, and preserves charge, isotope, explicit hydrogens,
 chirality and wildcard state; bonds survive only when both endpoints are
 kept.
+
+`fragments` returns one independent `Molecule` per connected component,
+ordered by the component's lowest atom index, preserving atom attributes and
+internal bonds.  `merge` returns a new molecule with both graphs concatenated
+(self first, then the other's atoms reindexed after `self.n_atoms`), leaving
+both inputs unchanged and preserving atom/bond attributes.
 
 `chem.from_system(system, [opts])` (also `chem.molecule.from_system`) builds
 a `Molecule` from a `System` topology, optionally restricted by

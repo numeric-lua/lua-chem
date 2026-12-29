@@ -54,7 +54,11 @@ All notable changes to `lua-chem` are recorded here.
   triclinic cells and three lengths for rectangular cells;
 - `chem.from_system(system [, opts])` and `Molecule.from_system`: build a
   `Molecule` from a `System` topology with optional selection, preserving
-  charges and bond orders and inferring aromatic atoms from order-1.5 bonds.
+  charges and bond orders and inferring aromatic atoms from order-1.5 bonds;
+- `Molecule:fragments()` and `Molecule:merge(other)`: split connected
+  components into independent Molecules and concatenate molecular graphs with
+  reindexed bonds, preserving charges, isotopes, aromaticity and explicit
+  hydrogens.
 
 ### Fixed
 
