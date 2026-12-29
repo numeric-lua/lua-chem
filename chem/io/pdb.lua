@@ -109,6 +109,7 @@ function PDB.parse(text, opts)
               chain = chain,
               resseq = resseq,
               insertion = insertion,
+              altloc = (altloc ~= " " and altloc ~= "") and altloc or nil,
               occupancy = number_or_nil(line:sub(55, 60)),
               bfactor = number_or_nil(line:sub(61, 66)),
               segid = line:sub(73, 76):gsub("%s+$", ""),
@@ -188,10 +189,29 @@ function PDB.read(path, opts)
 end
 
 
+local function charge_field(charge)
+  if not charge or charge == 0 then return "  " end
+  local magnitude = math.floor(math.abs(charge) + 0.5)
+  if magnitude < 1 or magnitude > 9 then return "  " end
+  return string.format("%1d%s", magnitude, charge > 0 and "+" or "-")
+end
+
 -- Write a System as PDB.  One MODEL per frame when there is more than one,
--- CONECT for each bond, CRYST1 when the topology carries a unit cell.
+-- CONECT for each bond, CRYST1 when the topology carries a unit cell.  Atom
+-- lines preserve insertion code, altloc, occupancy, B-factor, segid, element
+-- and formal charge columns; TER records separate chains.
 function PDB.write(path, system, opts)
   opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.pdb: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.pdb: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.pdb: system has no atoms", 3)
+  end
+
   local handle, open_error = io.open(path, "wb")
   if not handle then
     error("chem.io.pdb: cannot write " .. path .. ": " .. tostring(open_error), 3)
@@ -216,16 +236,23 @@ function PDB.write(path, system, opts)
     end
     for index, atom in ipairs(topology.atoms) do
       local x, y, z = system:position(frame_index, index)
-      local name = atom.name:sub(1, 4)
+      local name = tostring(atom.name or atom.symbol or "X"):sub(1, 4)
       local record = atom.hetero and "HETATM" or "ATOM  "
+      local resname = tostring(atom.residue_name or "UNK"):sub(1, 3)
+      local insertion = atom.insertion or " "
+      local altloc = atom.altloc or " "
+      local segid = tostring(atom.segid or ""):sub(1, 4)
       handle:write(string.format(
-        "%s%5d %-4s %3s %1s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f          %2s  \n",
-        record, index, name, atom.residue_name:sub(1, 3),
-        atom.chain or " ", atom.resseq,
+        "%s%5d %-4s%1s%3s %1s%4d%1s   %8.3f%8.3f%8.3f%6.2f%6.2f      %-4s%2s%2s\n",
+        record, index, name, altloc, resname,
+        atom.chain or " ", atom.resseq or 0, insertion,
         x, y, z, atom.occupancy or 1.00, atom.bfactor or 0.00,
-        atom.symbol))
+        segid, atom.symbol or "X", charge_field(atom.charge)))
+      local next_atom = topology.atoms[index + 1]
+      if not next_atom or (next_atom.chain or "") ~= (atom.chain or "") then
+        handle:write("TER\n")
+      end
     end
-    handle:write("TER\n")
     if multiple then
       handle:write("ENDMDL\n")
     end

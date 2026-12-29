@@ -27,7 +27,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.smiles.write(mol)` and `Molecule:to_smiles()`: deterministic,
   non-canonical SMILES serialization covering branches, aromatic and
   disconnected atoms, ring closures (including `%nn`), isotopes, charges,
-  explicit hydrogens and chirality.
+  explicit hydrogens and chirality;
+- PDB writer fidelity: atom lines now round-trip insertion code, altloc,
+  occupancy, B-factor, segid, element and formal charge columns, `TER`
+  records separate chains, the reader keeps the selected altloc, and empty
+  systems are rejected with `chem.io.pdb:` errors.
 
 ### Fixed
 

@@ -59,10 +59,12 @@ chem.save("out.mol2", system)         -- one MOLECULE block per frame
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
-The PDB writer keeps atoms, bonds, the unit cell and the title.  The XYZ
-writer keeps only element symbols and coordinates, one count/comment block
-per frame; it raises `chem.io.xyz: system has no frames` or `... no atoms`
-instead of writing a file the reader cannot load.  The GRO writer emits
+The PDB writer keeps atoms, bonds, the unit cell and the title, preserves
+insertion code, altloc, occupancy, B-factor, segid, element and formal charge
+columns, emits `TER` records between chains and rejects systems without atoms
+or frames.  The XYZ writer keeps only element symbols and coordinates, one
+count/comment block per frame; it raises `chem.io.xyz: system has no frames`
+or `... no atoms` instead of writing a file the reader cannot load.  The GRO writer emits
 title, count, fixed-width atom and box lines per frame, converts Angstrom to
 nm, and uses each frame's box or the topology unit cell; the reader exposes
 the first box as `topology.unit_cell` and every box in `system.boxes`.

@@ -68,3 +68,58 @@ test("PDB write and read round-trip", function()
   assert_near(copy:distance(2, 7), source:distance(2, 7), 1e-3)
   assert_equal(copy.topology:atom(2).symbol, "C")
 end)
+
+test("PDB writer preserves atom columns and separates chains with TER", function()
+  local custom = chem.system({
+    { name = "CA", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 10, insertion = "A", altloc = "A", occupancy = 0.50,
+      bfactor = 12.34, segid = "PROA", hetero = false, charge = 1 },
+    { name = "O", element = "O", residue_name = "HOH", chain = "W",
+      resseq = 1, occupancy = 1.00, bfactor = 20.00, segid = "SOLV",
+      hetero = true, charge = -1 },
+  }, { { 1, 2, 3 }, { 4, 5, 6 } })
+  custom:add_frame({ { 1.5, 2.5, 3.5 }, { 4.5, 5.5, 6.5 } })
+  custom.topology:add_bond(1, 2)
+
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, custom)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+  local copy = chem.load(path)
+  os.remove(path)
+
+  local ters = 0
+  for line in text:gmatch("[^\n]+") do
+    if line:match("^TER") then ters = ters + 1 end
+  end
+  assert_equal(ters, 4)
+  assert_equal(copy:n_frames(), 2)
+  assert_equal(#copy.topology.bonds, 1)
+  local first = copy.topology:atom(1)
+  assert_equal(first.name, "CA")
+  assert_equal(first.residue_name, "ALA")
+  assert_equal(first.chain, "A")
+  assert_equal(first.resseq, 10)
+  assert_equal(first.insertion, "A")
+  assert_equal(first.altloc, "A")
+  assert_near(first.occupancy, 0.50, 1e-9)
+  assert_near(first.bfactor, 12.34, 1e-9)
+  assert_equal(first.segid, "PROA")
+  assert_equal(first.hetero, false)
+  assert_near(first.charge, 1, 1e-9)
+  local second = copy.topology:atom(2)
+  assert_equal(second.hetero, true)
+  assert_equal(second.chain, "W")
+  assert_equal(second.segid, "SOLV")
+  assert_near(second.charge, -1, 1e-9)
+  assert_near(copy:position(2, 1), 1.5, 1e-3)
+end)
+
+test("PDB writer rejects empty systems", function()
+  local path = os.tmpname() .. ".pdb"
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() chem.save(path, empty) end, "no frames")
+  empty:add_frame({})
+  assert_error(function() chem.save(path, empty) end, "no atoms")
+end)
