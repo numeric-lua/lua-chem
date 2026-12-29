@@ -258,6 +258,9 @@ mol:formula()                  -- Hill order, hydrogens included
 mol:molecular_weight()
 mol:rings()                    -- smallest set of rings, each a list of atoms
 mol:ring_count()
+mol:ring_sizes()               -- sorted ring sizes
+mol:ring_atoms()               -- sorted unique atoms belonging to rings
+mol:atom_rings(atom)           -- rings containing atom
 mol:aromatic_rings(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
 mol:neighbors(atom), mol:degree(atom)
@@ -283,7 +286,10 @@ kept.
 ordered by the component's lowest atom index, preserving atom attributes and
 internal bonds.  `merge` returns a new molecule with both graphs concatenated
 (self first, then the other's atoms reindexed after `self.n_atoms`), leaving
-both inputs unchanged and preserving atom/bond attributes.
+both inputs unchanged and preserving atom/bond attributes.  `ring_sizes`
+returns ascending ring sizes, `ring_atoms` sorted unique ring-membership atom
+indices, and `atom_rings(atom)` the ring lists containing a validated 1-based
+atom (raising `chem.molecule:` errors for out-of-range atoms).
 
 `chem.from_system(system, [opts])` (also `chem.molecule.from_system`) builds
 a `Molecule` from a `System` topology, optionally restricted by

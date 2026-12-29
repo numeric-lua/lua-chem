@@ -91,7 +91,10 @@ All notable changes to `lua-chem` are recorded here.
   round-tripping through the PSF reader;
 - `chem.analysis.hbond_pairs(system, opts)`: explicit-hydrogen hydrogen-bond
   geometry for one frame with donor/acceptor element rules, H...acceptor
-  cutoff, D-H...A minimum angle, covalent-pair exclusion and metadata.
+  cutoff, D-H...A minimum angle, covalent-pair exclusion and metadata;
+- `Molecule:ring_sizes()`, `Molecule:ring_atoms()` and
+  `Molecule:atom_rings(atom)`: ring-size reports, sorted unique ring atom
+  indices and per-atom ring membership with 1-based validation.
 
 ### Fixed
 

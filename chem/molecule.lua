@@ -365,6 +365,43 @@ function Molecule:is_in_ring(atom_index)
   return false
 end
 
+-- Ring sizes in ascending order (one entry per smallest-set ring).
+function Molecule:ring_sizes()
+  local sizes = {}
+  for _, ring in ipairs(self:rings()) do sizes[#sizes + 1] = #ring end
+  table.sort(sizes)
+  return sizes
+end
+
+-- Sorted unique atom indices that belong to at least one ring.
+function Molecule:ring_atoms()
+  local seen, result = {}, {}
+  for _, ring in ipairs(self:rings()) do
+    for _, index in ipairs(ring) do seen[index] = true end
+  end
+  for index in pairs(seen) do result[#result + 1] = index end
+  table.sort(result)
+  return result
+end
+
+-- Ring atom-index lists containing the given atom (1-based).
+function Molecule:atom_rings(atom_index)
+  if not self.atoms[atom_index] then
+    error(string.format("chem.molecule: atom %s is out of range",
+      tostring(atom_index)), 3)
+  end
+  local result = {}
+  for _, ring in ipairs(self:rings()) do
+    for _, index in ipairs(ring) do
+      if index == atom_index then
+        result[#result + 1] = ring
+        break
+      end
+    end
+  end
+  return result
+end
+
 function Molecule:aromatic_atoms()
   local count = 0
   for i = 1, self.n_atoms do
