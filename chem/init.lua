@@ -237,7 +237,7 @@ end
 function chem.save(path, system, opts)
   opts = opts or {}
   local writers = { pdb = PDB.write, ent = PDB.write, xyz = XYZ.write,
-    gro = GRO.write, cif = CIF.write, mmcif = CIF.write }
+    gro = GRO.write, cif = CIF.write, mmcif = CIF.write, mol2 = MOL2.write }
   local format = (opts.format or format_of(path) or "pdb"):lower()
   local writer = writers[format]
   if not writer then

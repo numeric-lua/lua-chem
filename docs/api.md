@@ -48,13 +48,14 @@ readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)
 returns every record of an SDF file as a list of Systems; `chem.load` on an
 SDF returns the first record.
 
-Writing is available for PDB/ENT, XYZ, GRO and mmCIF:
+Writing is available for PDB/ENT, XYZ, GRO, mmCIF and MOL2:
 
 ```lua
 chem.save("out.pdb", system)          -- one MODEL per frame
 chem.save("out.xyz", system, { title = "trajectory" })
 chem.save("out.gro", system)          -- one GRO frame block per frame
 chem.save("out.cif", system)          -- one atom_site model per frame
+chem.save("out.mol2", system)         -- one MOLECULE block per frame
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
@@ -67,8 +68,12 @@ nm, and uses each frame's box or the topology unit cell; the reader exposes
 the first box as `topology.unit_cell` and every box in `system.boxes`.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
 author and label identifiers and `_struct_conn` covalent links, so models,
-unit cell, title and bonds round-trip through the reader.  Unknown writer
-formats raise `chem.save: no writer for ...` with the supported list.
+unit cell, title and bonds round-trip through the reader.  The MOL2 writer
+emits one complete `MOLECULE`/`ATOM`/`BOND` block per frame with SYBYL atom
+and bond types (including `.ar`/`ar` for aromatic bonds), charges and
+residue names; MOL2 has no chain or insertion column, so `residue_index` is
+written as `subst_id`.  Unknown writer formats raise
+`chem.save: no writer for ...` with the supported list.
 
 ## System
 

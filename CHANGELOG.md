@@ -15,7 +15,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.mmcif.write` and `chem.save("out.cif", system)`: mmCIF output
   with `_struct.title`, `_cell`, an `_atom_site` loop carrying author and
   label identifiers per model, and `_struct_conn` covalent links; the mmCIF
-  reader now also reads `_struct.title`.
+  reader now also reads `_struct.title`;
+- `chem.io.mol2.write` and `chem.save("out.mol2", system)`: one complete
+  Tripos MOLECULE/ATOM/BOND block per frame with SYBYL element types,
+  aromatic `ar` bonds, partial charges, residue ids and names, plus empty
+  system validation.
 
 ## [1.0.0] — 2026-12-05
 

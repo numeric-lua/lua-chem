@@ -1,10 +1,11 @@
--- Tripos MOL2 reader.
+-- Tripos MOL2 reader and writer.
 --
 -- Reads the first MOLECULE block: the ATOM section (id, name, x, y, z, type,
 -- subst_id, subst_name, charge) and the BOND section (id, a1, a2, type).
 -- The SYBYL atom type before the first dot gives the element ("C.ar" is
 -- carbon, "Cl" is chlorine).  Extra MOLECULE blocks with the same atom count
--- become frames; blocks with a different atom count are ignored.
+-- become frames; blocks with a different atom count are ignored.  The writer
+-- emits one complete MOLECULE/ATOM/BOND block per frame.
 
 local Structure = require("chem.structure")
 local Element = require("chem.element")
@@ -130,6 +131,96 @@ function MOL2.read(path, opts)
   opts = opts or {}
   opts.source = opts.source or path
   return MOL2.parse(text, opts)
+end
+
+local function clean(text, fallback)
+  local value = tostring(text or fallback or "")
+  value = value:gsub("%s+", "_")
+  if value == "" then value = fallback or "" end
+  return value
+end
+
+local function sybil_type(system, index, atom)
+  local symbol = atom.symbol or "X"
+  local aromatic = false
+  for _, bond in ipairs(system.topology.bonds) do
+    if (bond.i == index or bond.j == index) then
+      if bond.aromatic or bond.order == 1.5 then
+        aromatic = true
+        break
+      end
+    end
+  end
+  if aromatic and (symbol == "C" or symbol == "N" or symbol == "O" or
+      symbol == "S" or symbol == "P") then
+    return symbol .. ".ar"
+  end
+  if symbol == "C" or symbol == "N" or symbol == "O" or symbol == "S" or
+      symbol == "P" then
+    return symbol .. ".3"
+  end
+  return symbol
+end
+
+local function bond_type(bond)
+  if bond.aromatic or bond.order == 1.5 then return "ar" end
+  local order = math.floor((bond.order or 1) + 0.5)
+  if order == 2 then return "2" end
+  if order == 3 then return "3" end
+  return "1"
+end
+
+-- Write a System as MOL2.  Every frame becomes a MOLECULE block with the
+-- same atom/bond topology; coordinates stay in Angstrom.  MOL2 has no chain
+-- or insertion column, so the writer uses residue_index as subst_id.
+function MOL2.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.mol2: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.mol2: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.mol2: system has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mol2: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+
+  local topology = system.topology
+  local title = opts.title or topology.title or "molecule"
+  title = title:gsub("[\r\n]+", " ")
+
+  for frame_index = 1, system:n_frames() do
+    handle:write("@<TRIPOS>MOLECULE\n")
+    handle:write(title, "\n")
+    handle:write(string.format("%d %d 1 0 0\n", topology.n_atoms,
+      #topology.bonds))
+    handle:write("SMALL\nUSER_CHARGES\n\n")
+    handle:write("@<TRIPOS>ATOM\n")
+    for index, atom in ipairs(topology.atoms) do
+      local x, y, z = system:position(frame_index, index)
+      local name = clean(atom.name, atom.symbol or ("A" .. index))
+      local subst_id = atom.residue_index or 1
+      local subst_name = clean(atom.residue_name, "MOL")
+      handle:write(string.format(
+        "%7d %-8s %10.4f %10.4f %10.4f %-8s %5d %-8s %10.6f\n",
+        index, name, x, y, z, sybil_type(system, index, atom),
+        subst_id, subst_name, atom.charge or 0))
+    end
+    if #topology.bonds > 0 then
+      handle:write("@<TRIPOS>BOND\n")
+      for bond_index, bond in ipairs(topology.bonds) do
+        handle:write(string.format("%6d %4d %4d %s\n",
+          bond_index, bond.i, bond.j, bond_type(bond)))
+      end
+    end
+  end
+  handle:close()
+  return path
 end
 
 return MOL2
