@@ -41,3 +41,23 @@ test("depict.write creates the file", function()
   os.remove(path)
   assert_true(text:find("<svg", 1, true) == 1)
 end)
+
+test("depiction can hide hydrogens and label carbons", function()
+  local molecule = chem.from_smiles("CCO"):add_hydrogens()
+  local coords = chem.layout.compute(molecule)
+  local full = chem.depict.svg(molecule, coords)
+  assert_true(full:find(">H</text>", 1, true) ~= nil)
+  assert_true(full:find(">C</text>", 1, true) == nil)
+  local hidden = chem.depict.svg(molecule, coords,
+    { show_hydrogens = false })
+  assert_true(hidden:find(">H</text>", 1, true) == nil)
+  assert_equal(select(2, hidden:gsub("<line", "")), 2)
+
+  local labelled = svg("CCO", { show_carbons = true })
+  assert_equal(select(2, labelled:gsub(">C</text>", "")), 2)
+  assert_true(labelled:find(">O</text>", 1, true) ~= nil)
+  local both = chem.depict.svg(molecule, coords,
+    { show_hydrogens = false, show_carbons = true })
+  assert_equal(select(2, both:gsub(">C</text>", "")), 2)
+  assert_true(both:find(">H</text>", 1, true) == nil)
+end)

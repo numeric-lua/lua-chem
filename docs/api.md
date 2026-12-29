@@ -472,7 +472,9 @@ chem.io.sdf.write_molecule("aspirin.sdf", mol, coords)
 neighbours, relaxes with Fruchterman-Reingold and normalises the mean bond
 length to 1.  It is deterministic.  `depict.svg` draws labelled heteroatoms,
 double bonds as parallel lines, aromatic bonds with an inner dashed line, and
-escapes the title; it needs no external assets.
+escapes the title; it needs no external assets.  `opts.show_carbons = true`
+also labels neutral carbon atoms, and `opts.show_hydrogens = false` omits H
+atoms and all bonds incident to them (including from the bounding box).
 
 ## Topologies
 

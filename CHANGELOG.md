@@ -98,7 +98,10 @@ All notable changes to `lua-chem` are recorded here.
 - PDB reader `opts.altloc` (default `"A"`): selects which single-character
   conformer is kept alongside blank altlocs, validates the option with
   `chem.io.pdb:` errors, and avoids creating empty frames when all atoms are
-  filtered out.
+  filtered out;
+- `chem.depict.svg` options `show_carbons` and `show_hydrogens`: label
+  neutral carbons, or hide explicit H atoms and their bonds and bounding-box
+  contribution, while keeping default depiction unchanged.
 
 ### Fixed
 

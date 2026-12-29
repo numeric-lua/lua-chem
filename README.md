@@ -24,11 +24,13 @@ print(string.format("RMSD %.3f A", fit.rmsd))
 ```
 
 Structures round-trip through PDB, XYZ, GRO, mmCIF, MOL2, SDF and Amber
-inpcrd (`chem.save("out.pdb", system)`, `chem.save("out.gro", system)`,
-`chem.save("out.cif", system)`, `chem.save("out.mol2", system)`,
-`chem.save("out.sdf", system)`, `chem.save("out.inpcrd", system)`,
+inpcrd, with topology-only PSF output (`chem.save("out.pdb", system)`,
+`chem.save("out.gro", system)`, `chem.save("out.cif", system)`,
+`chem.save("out.mol2", system)`, `chem.save("out.sdf", system)`,
+`chem.save("out.inpcrd", system)`, `chem.save("out.psf", system)`,
 `chem.save("out.xyz", system, { title = "trajectory" })`); the writers emit
-one frame block per frame (inpcrd stores one selected frame).
+one frame block per frame (inpcrd stores one selected frame, PSF stores no
+coordinates).
 
 ## Status
 
@@ -85,7 +87,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 212 dependency-free tests
+./scripts/test.sh            # 219 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
@@ -116,6 +118,7 @@ representation atom lists, a camera centre/radius and the frame's unit cell.
 local rmsf = chem.analysis.rmsf(system)              -- aligned per-atom RMSF
 local pairs = chem.analysis.contact_pairs(system, 4.0,
   { selection1 = "protein", selection2 = "resname LIG" })
+local hbonds = chem.analysis.hbond_pairs(system, { cutoff = 2.5 })
 local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
 local distance = chem.analysis.distance_series(system, 1, 2)
 local angle = chem.analysis.angle_series(system, 1, 2, 3)

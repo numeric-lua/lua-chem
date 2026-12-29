@@ -2,8 +2,9 @@
 --
 -- Bonds are lines (double bonds get a parallel offset line, aromatic bonds a
 -- dashed inner line), heteroatoms are labelled with their element colour and
--- charge, and carbon vertices stay unlabelled.  The SVG is self-contained:
--- no scripts, no external references.
+-- charge, and carbon vertices stay unlabelled unless opts.show_carbons is
+-- true.  opts.show_hydrogens = false omits H atoms and their bonds.  The SVG
+-- is self-contained: no scripts, no external references.
 
 local Depict = {}
 
@@ -34,15 +35,23 @@ function Depict.svg(molecule, coords, opts)
   local scale = opts.scale or 40
   local margin = opts.margin or 40
   local title = opts.title
+  local show_hydrogens = opts.show_hydrogens ~= false
+  local show_carbons = opts.show_carbons == true
+  local function visible(index)
+    if show_hydrogens then return true end
+    return molecule:atom(index).symbol ~= "H"
+  end
 
   local minx, miny = math.huge, math.huge
   local maxx, maxy = -math.huge, -math.huge
   for index = 1, molecule.n_atoms do
-    local point = coords[index]
-    minx = math.min(minx, point[1]); maxx = math.max(maxx, point[1])
-    miny = math.min(miny, point[2]); maxy = math.max(maxy, point[2])
+    if visible(index) then
+      local point = coords[index]
+      minx = math.min(minx, point[1]); maxx = math.max(maxx, point[1])
+      miny = math.min(miny, point[2]); maxy = math.max(maxy, point[2])
+    end
   end
-  if molecule.n_atoms == 0 then
+  if minx == math.huge then
     minx, miny, maxx, maxy = 0, 0, 0, 0
   end
 
@@ -69,40 +78,44 @@ function Depict.svg(molecule, coords, opts)
 
   -- Bonds first so atom labels sit on top.
   for _, bond in ipairs(molecule.bonds) do
-    local x1, y1 = project(coords[bond.i])
-    local x2, y2 = project(coords[bond.j])
-    local dx, dy = x2 - x1, y2 - y1
-    local length = math.sqrt(dx * dx + dy * dy)
-    if length > 0 then
-      local nx, ny = -dy / length, dx / length
-      add(string.format(
-        '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#222" stroke-width="2" stroke-linecap="round"/>',
-        x1, y1, x2, y2))
-      local offset = 3.2
-      if bond.aromatic then
-        add(string.format(
-          '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#222" stroke-width="1.4" stroke-dasharray="4 4"/>',
-          x1 + nx * offset, y1 + ny * offset, x2 + nx * offset, y2 + ny * offset))
-      elseif bond.order and bond.order >= 2 then
+    if visible(bond.i) and visible(bond.j) then
+      local x1, y1 = project(coords[bond.i])
+      local x2, y2 = project(coords[bond.j])
+      local dx, dy = x2 - x1, y2 - y1
+      local length = math.sqrt(dx * dx + dy * dy)
+      if length > 0 then
+        local nx, ny = -dy / length, dx / length
         add(string.format(
           '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#222" stroke-width="2" stroke-linecap="round"/>',
-          x1 + nx * offset, y1 + ny * offset, x2 + nx * offset, y2 + ny * offset))
+          x1, y1, x2, y2))
+        local offset = 3.2
+        if bond.aromatic then
+          add(string.format(
+            '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#222" stroke-width="1.4" stroke-dasharray="4 4"/>',
+            x1 + nx * offset, y1 + ny * offset, x2 + nx * offset, y2 + ny * offset))
+        elseif bond.order and bond.order >= 2 then
+          add(string.format(
+            '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#222" stroke-width="2" stroke-linecap="round"/>',
+            x1 + nx * offset, y1 + ny * offset, x2 + nx * offset, y2 + ny * offset))
+        end
       end
     end
   end
 
   for index = 1, molecule.n_atoms do
-    local atom = molecule:atom(index)
-    local charge = atom.charge or 0
-    if atom.symbol ~= "C" or charge ~= 0 then
-      local x, y = project(coords[index])
-      local color = atom.element and atom.element.color or { 0.2, 0.2, 0.2 }
-      add(string.format(
-        '<circle cx="%.2f" cy="%.2f" r="%.2f" fill="#ffffff" fill-opacity="0.9"/>',
-        x, y, scale * 0.34))
-      add(string.format(
-        '<text x="%.2f" y="%.2f" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="%.1f" fill="%s">%s%s</text>',
-        x, y, scale * 0.46, hex(color), atom.symbol, charge_label(charge)))
+    if visible(index) then
+      local atom = molecule:atom(index)
+      local charge = atom.charge or 0
+      if atom.symbol ~= "C" or charge ~= 0 or show_carbons then
+        local x, y = project(coords[index])
+        local color = atom.element and atom.element.color or { 0.2, 0.2, 0.2 }
+        add(string.format(
+          '<circle cx="%.2f" cy="%.2f" r="%.2f" fill="#ffffff" fill-opacity="0.9"/>',
+          x, y, scale * 0.34))
+        add(string.format(
+          '<text x="%.2f" y="%.2f" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="%.1f" fill="%s">%s%s</text>',
+          x, y, scale * 0.46, hex(color), atom.symbol, charge_label(charge)))
+      end
     end
   end
 
