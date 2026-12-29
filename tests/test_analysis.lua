@@ -154,3 +154,46 @@ test("cluster errors are explicit", function()
   pair:add_frame({ { 0, 0, 0 }, { 1.5, 0, 0 } })
   assert_error(function() analysis.cluster(pair, 1) end, "at least three")
 end)
+
+test("rmsd_matrix computes symmetric aligned and raw frame RMSD", function()
+  local aligned = analysis.rmsd_matrix(trajectory)
+  assert_equal(#aligned, 2)
+  assert_near(aligned[1][1], 0, 1e-12)
+  assert_near(aligned[1][2], 0, 1e-7)
+  assert_near(aligned[2][1], 0, 1e-7)
+  assert_equal(#aligned.reported, 15)
+  assert_equal(aligned.align, true)
+
+  local raw = analysis.rmsd_matrix(trajectory, { align = false })
+  assert_near(raw[1][2], 1.0, 1e-9)
+  assert_near(raw[2][1], 1.0, 1e-9)
+  assert_equal(raw.align, false)
+
+  local selected = analysis.rmsd_matrix(trajectory,
+    { selection = "name CA", align = false })
+  assert_equal(#selected.reported, 3)
+  assert_near(selected[1][2], 1.0, 1e-9)
+
+  local single = analysis.rmsd_matrix(structure)
+  assert_equal(#single, 1)
+  assert_near(single[1][1], 0, 1e-12)
+  local one_atom = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  assert_equal(#analysis.rmsd_matrix(one_atom), 1)
+end)
+
+test("rmsd_matrix errors are explicit", function()
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.rmsd_matrix(empty) end,
+    "at least one frame")
+  assert_error(function()
+    analysis.rmsd_matrix(trajectory, { selection = "name ZZ" })
+  end, "selection is empty")
+  local pair = chem.system(
+    { { name = "C1", element = "C" }, { name = "C2", element = "C" } },
+    { { 0, 0, 0 }, { 1.4, 0, 0 } })
+  pair:add_frame({ { 0, 0, 0 }, { 1.5, 0, 0 } })
+  assert_error(function() analysis.rmsd_matrix(pair) end, "at least three")
+  local raw = analysis.rmsd_matrix(pair, { align = false })
+  assert_near(raw[1][2], math.sqrt(0.01 / 2), 1e-9)
+end)

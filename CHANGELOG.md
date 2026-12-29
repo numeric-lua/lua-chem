@@ -43,7 +43,11 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:subset(indices)`, `Molecule:clone()` and `Molecule:bond(i, j)`:
   subgraph extraction with reindexed bonds and preserved atom attributes,
   independent copies, orientation-insensitive bond lookup, and explicit
-  validation for bad index lists, out-of-range or repeated atoms.
+  validation for bad index lists, out-of-range or repeated atoms;
+- `chem.analysis.rmsd_matrix(system, opts)`: symmetric frame-by-frame RMSD
+  matrix with `selection` and `align` options, `reported`/`align` metadata,
+  explicit empty-selection and frame-count errors, and shared implementation
+  with `chem.analysis.cluster`.
 
 ### Fixed
 

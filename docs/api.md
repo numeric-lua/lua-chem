@@ -481,6 +481,7 @@ chem.analysis.contact_pairs(system, 4.0, {
 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
+chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
   align = true,              -- superpose each pair before RMSD
@@ -494,7 +495,12 @@ the reported indices, and every atom occludes even when it is not reported.
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
 unordered pair.
 
-`cluster` builds the pairwise frame RMSD matrix (after Horn superposition
+`rmsd_matrix` returns the symmetric frame-by-frame RMSD matrix (diagonal 0)
+with `reported` and `align` fields; with `align = false` it uses raw
+coordinate RMSD instead of pairwise Horn superposition.  Alignment needs at
+least three selected atoms when there is more than one frame.
+
+`cluster` builds the same pairwise frame RMSD matrix (after Horn superposition
 unless `align = false`) and merges frames with average-linkage (UPGMA)
 hierarchical clustering while the mean inter-cluster distance is at most
 `cutoff` (in Angstrom).  It returns `clusters` (sorted lists of 1-based frame

@@ -23,9 +23,10 @@ local fit = system:superpose_to(chem.load("reference.pdb"))
 print(string.format("RMSD %.3f A", fit.rmsd))
 ```
 
-Structures round-trip through PDB, XYZ, GRO, mmCIF and MOL2
+Structures round-trip through PDB, XYZ, GRO, mmCIF, MOL2 and SDF
 (`chem.save("out.pdb", system)`, `chem.save("out.gro", system)`,
 `chem.save("out.cif", system)`, `chem.save("out.mol2", system)`,
+`chem.save("out.sdf", system)`,
 `chem.save("out.xyz", system, { title = "trajectory" })`); the writers emit
 one frame block per frame.
 
@@ -84,7 +85,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 182 dependency-free tests
+./scripts/test.sh            # 193 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
@@ -116,6 +117,8 @@ local rmsf = chem.analysis.rmsf(system)              -- aligned per-atom RMSF
 local pairs = chem.analysis.contact_pairs(system, 4.0,
   { selection1 = "protein", selection2 = "resname LIG" })
 local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
+local rmsd = chem.analysis.rmsd_matrix(system, { selection = "name CA" })
+local clusters = chem.analysis.cluster(system, 2.0, { selection = "name CA" })
 local sasa = chem.analysis.sasa(system)             -- A^2 per atom + .total
 ```
 
@@ -135,10 +138,12 @@ protein, nucleic, water, ion, hetero, polymer, backbone, sidechain
 name CA,CA2      resname ALA,GLY     resseq 1-10,15
 resindex 1-3     index 2,7           chain A,B
 element C,N,O    segid PROA          within 5 of (protein)
+byres (selection) bychain (selection)
 and / or / not / parentheses
 ```
 
-Indices are 1-based. `within` uses the first frame and needs coordinates.
+Indices are 1-based. `within` uses the first frame and needs coordinates;
+`byres` and `bychain` expand a match to whole residues or chains.
 
 ## Roadmap
 

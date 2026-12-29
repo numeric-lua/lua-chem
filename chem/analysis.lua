@@ -158,6 +158,59 @@ function A.minimum_image_distance(a, b, box)
   return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+local function pairwise_rmsd(system, reported, align)
+  local n_frames = system:n_frames()
+  local frames = {}
+  for index = 1, n_frames do frames[index] = system:frame(index) end
+  local matrix = {}
+  for i = 1, n_frames do
+    matrix[i] = {}
+    matrix[i][i] = 0
+  end
+  for i = 1, n_frames - 1 do
+    for j = i + 1, n_frames do
+      local distance
+      if align then
+        distance = Measure.superpose(frames[j], frames[i], reported).rmsd
+      else
+        distance = Measure.rmsd(frames[i], frames[j], reported)
+      end
+      matrix[i][j] = distance
+      matrix[j][i] = distance
+    end
+  end
+  return matrix
+end
+
+-- Pairwise frame RMSD matrix.
+--
+--   opts.selection  atoms used for the RMSD (default all)
+--   opts.align      superpose each pair before RMSD (default true);
+--                   alignment needs at least three selected atoms when there
+--                   is more than one frame
+--
+-- Returns an n_frames x n_frames symmetric matrix with `reported` and
+-- `align` fields; diagonal entries are 0.
+function A.rmsd_matrix(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: rmsd_matrix needs at least one frame", 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: rmsd_matrix selection is empty", 3)
+  end
+  local align = opts.align ~= false
+  if align and n_frames > 1 and #reported < 3 then
+    error("chem.analysis: rmsd_matrix alignment needs at least three selected atoms", 3)
+  end
+  local matrix = pairwise_rmsd(system, reported, align)
+  matrix.reported = reported
+  matrix.align = align
+  return matrix
+end
+
 -- Pairwise frame RMSD and average-linkage (UPGMA) clustering.
 --
 --   cutoff            merge clusters while their mean pairwise RMSD <= cutoff
@@ -187,25 +240,7 @@ function A.cluster(system, cutoff, opts)
     error("chem.analysis: cluster alignment needs at least three selected atoms", 3)
   end
 
-  local frames = {}
-  for index = 1, n_frames do frames[index] = system:frame(index) end
-  local matrix = {}
-  for i = 1, n_frames do
-    matrix[i] = {}
-    matrix[i][i] = 0
-  end
-  for i = 1, n_frames - 1 do
-    for j = i + 1, n_frames do
-      local distance
-      if align then
-        distance = Measure.superpose(frames[j], frames[i], reported).rmsd
-      else
-        distance = Measure.rmsd(frames[i], frames[j], reported)
-      end
-      matrix[i][j] = distance
-      matrix[j][i] = distance
-    end
-  end
+  local matrix = pairwise_rmsd(system, reported, align)
 
   local active = {}
   for frame_index = 1, n_frames do active[frame_index] = { frame_index } end
