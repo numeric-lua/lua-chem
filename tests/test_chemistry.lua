@@ -321,6 +321,37 @@ test("fingerprints are reflexive and discriminate", function()
     fingerprint.tanimoto(benzene, toluene), 1e-12)
 end)
 
+test("path fingerprints and Dice similarity", function()
+  local fingerprint = chem.fingerprint
+  local ethanol = chem.from_smiles("CCO")
+  local short = fingerprint.path(ethanol, { max_length = 1 })
+  local long = fingerprint.path(ethanol, { max_length = 4 })
+  assert_true(fingerprint.size(short) >= 3)
+  assert_true(fingerprint.size(long) > fingerprint.size(short))
+  assert_near(fingerprint.tanimoto(long, fingerprint.path(ethanol,
+    { max_length = 4 })), 1, 1e-9)
+
+  local benzene = fingerprint.path(chem.from_smiles("c1ccccc1"),
+    { max_length = 3 })
+  local methane = fingerprint.path(chem.from_smiles("C"), { max_length = 3 })
+  assert_true(fingerprint.tanimoto(benzene, methane) < 1)
+  assert_near(fingerprint.dice(benzene, benzene), 1, 1e-9)
+  assert_near(fingerprint.dice(benzene, methane),
+    fingerprint.dice(methane, benzene), 1e-12)
+  local first = { a = true, b = true }
+  local second = { b = true, c = true }
+  assert_near(fingerprint.dice(first, second), 0.5, 1e-9)
+  assert_near(fingerprint.dice({}, {}), 0, 1e-9)
+
+  assert_error(function() fingerprint.path(nil) end, "needs a Molecule")
+  assert_error(function() fingerprint.path(chem.molecule.new()) end,
+    "with atoms")
+  assert_error(function() fingerprint.path(ethanol, { max_length = 0 }) end,
+    "positive integer")
+  assert_error(function() fingerprint.dice(nil, short) end,
+    "two fingerprints")
+end)
+
 test("descriptors and Lipinski", function()
   local caffeine = chem.descriptors.calculate(
     chem.from_smiles("Cn1c(=O)c2c(ncn2C)n(C)c1=O"))

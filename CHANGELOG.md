@@ -62,7 +62,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.rmsd_series(system, opts)` and
   `chem.analysis.radius_of_gyration(system, opts)`: per-frame RMSD against a
   chosen reference frame (aligned or raw) and per-frame mass-weighted or unit
-  radius of gyration, both with selections, means and explicit validation.
+  radius of gyration, both with selections, means and explicit validation;
+- `chem.fingerprint.path(mol, opts)` and `chem.fingerprint.dice(a, b)`:
+  hashed atom/path fingerprints up to `max_length` bonds with reversal
+  canonicalisation, plus Dice similarity for any fingerprint sets.
 
 ### Fixed
 

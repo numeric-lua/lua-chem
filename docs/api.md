@@ -272,7 +272,9 @@ Fingerprints and descriptors:
 
 ```lua
 local fingerprint = chem.fingerprint.morgan(mol, { radius = 2 })
+local paths = chem.fingerprint.path(mol, { max_length = 5 })
 chem.fingerprint.tanimoto(a, b)
+chem.fingerprint.dice(a, b)
 chem.fingerprint.size(fingerprint)
 chem.fingerprint.from_smiles("CCO")
 
@@ -281,6 +283,12 @@ local d = chem.descriptors.calculate(mol)
 -- aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba, components
 chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass` and `descriptors`
 ```
+
+`path` returns a hashed set of atom invariants and simple bond paths up to
+`max_length` edges (default 5), canonicalised against reversal; it raises
+`chem.fingerprint:` errors for a non-molecule, an empty molecule or a
+non-positive-integer `max_length`.  `tanimoto` and `dice` accept any two
+fingerprint sets and return 0 for two empty sets.
 
 ## Substructure search
 

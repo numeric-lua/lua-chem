@@ -1,9 +1,11 @@
--- Circular (Morgan/ECFP-style) fingerprints and Tanimoto similarity.
+-- Circular (Morgan/ECFP-style) and topological path fingerprints with
+-- Tanimoto/Dice similarity.
 --
--- Each atom starts from an invariant hash and is re-hashed for `radius`
--- rounds with its neighbours' previous hashes and bond orders.  Every hash at
--- every round is collected, which is the ECFP construction.  Hashes are
--- 32-bit integers; Tanimoto compares the resulting sets.
+-- Morgan/ECFP: each atom starts from an invariant hash and is re-hashed for
+-- `radius` rounds with its neighbours' previous hashes and bond orders.
+-- Path: hashes atom invariants and simple bond paths up to `max_length` edges
+-- using a canonical forward/reverse atom-bond sequence.  Hashes are 32-bit
+-- integers; similarities compare the resulting sets.
 
 local bit = require("bit")
 
@@ -100,6 +102,85 @@ function Fingerprint.size(set)
   return count(set)
 end
 
+local function canonical_path(atoms_seq, bonds_seq)
+  local forward = {}
+  for index = 1, #atoms_seq do
+    forward[#forward + 1] = atoms_seq[index]
+    if bonds_seq[index] then forward[#forward + 1] = bonds_seq[index] end
+  end
+  local reverse = {}
+  for index = #atoms_seq, 1, -1 do
+    reverse[#reverse + 1] = atoms_seq[index]
+    if index > 1 then reverse[#reverse + 1] = bonds_seq[index - 1] end
+  end
+  local forward_text = table.concat(forward, "|")
+  local reverse_text = table.concat(reverse, "|")
+  return forward_text < reverse_text and forward_text or reverse_text
+end
+
+-- Hashed atom invariants and simple bond paths up to options.max_length
+-- edges (default 5).  Paths are canonicalised against reversal and have the
+-- atom/bond sequence hashed as a set entry.
+function Fingerprint.path(molecule, options)
+  options = options or {}
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.fingerprint: path needs a Molecule", 3)
+  end
+  local n_atoms = molecule.n_atoms or #molecule.atoms
+  if n_atoms == 0 then
+    error("chem.fingerprint: path needs a molecule with atoms", 3)
+  end
+  local max_length = options.max_length or 5
+  if type(max_length) ~= "number" or max_length < 1 or
+     max_length ~= math.floor(max_length) then
+    error("chem.fingerprint: path max_length must be a positive integer", 3)
+  end
+
+  local rings = ring_membership(molecule)
+  local tokens = {}
+  local hashes = {}
+  for index = 1, n_atoms do
+    tokens[index] = invariant(molecule:atom(index), molecule, index, rings)
+    hashes[hash_string("A|" .. tokens[index])] = true
+  end
+
+  local adjacency = {}
+  for index = 1, n_atoms do adjacency[index] = {} end
+  for _, bond in ipairs(molecule.bonds) do
+    adjacency[bond.i][#adjacency[bond.i] + 1] = { index = bond.j, bond = bond }
+    adjacency[bond.j][#adjacency[bond.j] + 1] = { index = bond.i, bond = bond }
+  end
+  for index = 1, n_atoms do
+    table.sort(adjacency[index], function(a, b) return a.index < b.index end)
+  end
+
+  local function walk(current, visited, atoms_seq, bonds_seq, depth)
+    for _, neighbor in ipairs(adjacency[current]) do
+      local next_index = neighbor.index
+      if not visited[next_index] then
+        visited[next_index] = true
+        atoms_seq[#atoms_seq + 1] = tokens[next_index]
+        bonds_seq[#bonds_seq + 1] = string.format("%.2f",
+          neighbor.bond.order or 1)
+        local key = "P|" .. canonical_path(atoms_seq, bonds_seq)
+        hashes[hash_string(key)] = true
+        if depth + 1 < max_length then
+          walk(next_index, visited, atoms_seq, bonds_seq, depth + 1)
+        end
+        atoms_seq[#atoms_seq] = nil
+        bonds_seq[#bonds_seq] = nil
+        visited[next_index] = nil
+      end
+    end
+  end
+
+  for start = 1, n_atoms do
+    local visited = { [start] = true }
+    walk(start, visited, { tokens[start] }, {}, 0)
+  end
+  return hashes
+end
+
 function Fingerprint.tanimoto(first, second)
   if type(first) ~= "table" or type(second) ~= "table" then
     error("chem.fingerprint: tanimoto needs two fingerprints", 3)
@@ -111,6 +192,19 @@ function Fingerprint.tanimoto(first, second)
   local union = count(first) + count(second) - intersection
   if union == 0 then return 0 end
   return intersection / union
+end
+
+function Fingerprint.dice(first, second)
+  if type(first) ~= "table" or type(second) ~= "table" then
+    error("chem.fingerprint: dice needs two fingerprints", 3)
+  end
+  local intersection = 0
+  for hash in pairs(first) do
+    if second[hash] then intersection = intersection + 1 end
+  end
+  local total = count(first) + count(second)
+  if total == 0 then return 0 end
+  return 2 * intersection / total
 end
 
 -- Convenience: fingerprint a SMILES string.
