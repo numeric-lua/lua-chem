@@ -233,12 +233,20 @@ mol:ring_count()
 mol:aromatic_rings(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
 mol:neighbors(atom), mol:degree(atom)
+mol:bond(i, j)                 -- bond between i and j, or nil
+mol:subset(indices)            -- new Molecule, atoms reindexed 1..n
+mol:clone()                    -- independent copy
 mol:hydrogen_count(atom)
 mol:rotatable_bonds()
 mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
 mol:components(), mol:charge(), mol:heavy_atoms()
 mol:to_smiles()
 ```
+
+`subset` keeps bond order and aromaticity, remaps kept bonds to the new
+1-based atom order, and preserves charge, isotope, explicit hydrogens,
+chirality and wildcard state; bonds survive only when both endpoints are
+kept.
 
 Fingerprints and descriptors:
 

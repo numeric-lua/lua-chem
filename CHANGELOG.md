@@ -39,7 +39,11 @@ All notable changes to `lua-chem` are recorded here.
 - selection language `byres (<selection>)` and `bychain (<selection>)`:
   expand matched atoms to their full residues or chains, work inside boolean
   expressions and `within`, and raise `chem.selection:` errors when topology
-  context is unavailable or the inner selection is empty.
+  context is unavailable or the inner selection is empty;
+- `Molecule:subset(indices)`, `Molecule:clone()` and `Molecule:bond(i, j)`:
+  subgraph extraction with reindexed bonds and preserved atom attributes,
+  independent copies, orientation-insensitive bond lookup, and explicit
+  validation for bad index lists, out-of-range or repeated atoms.
 
 ### Fixed
 

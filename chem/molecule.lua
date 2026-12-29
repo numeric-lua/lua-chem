@@ -65,6 +65,66 @@ function Molecule:add_bond(i, j, order, aromatic)
   return bond
 end
 
+-- First bond between i and j (either orientation), or nil when disconnected.
+function Molecule:bond(i, j)
+  if not self.atoms[i] or not self.atoms[j] then
+    error(string.format("chem.molecule: bond (%s, %s) refers to a missing atom",
+      tostring(i), tostring(j)), 3)
+  end
+  for _, bond in ipairs(self.bonds) do
+    if (bond.i == i and bond.j == j) or (bond.i == j and bond.j == i) then
+      return bond
+    end
+  end
+  return nil
+end
+
+-- Copy with only the given atoms (1-based), remapping bonds to the new order
+-- and preserving aromaticity, charge, isotope, explicit hydrogens, chirality
+-- and wildcard state.  Bonds survive only when both endpoints are kept.
+function Molecule:subset(indices)
+  if type(indices) ~= "table" then
+    error("chem.molecule: subset needs a list of atom indices", 3)
+  end
+  local copy = Molecule.new({ name = self.name })
+  local map = {}
+  for _, old in ipairs(indices) do
+    local atom = self.atoms[old]
+    if not atom then
+      error(string.format("chem.molecule: subset index %s is out of range",
+        tostring(old)), 3)
+    end
+    if map[old] then
+      error(string.format("chem.molecule: subset index %s is repeated",
+        tostring(old)), 3)
+    end
+    local wildcard = atom.wildcard or atom.symbol == "*"
+    local added = copy:add_atom({
+      symbol = wildcard and nil or atom.symbol,
+      wildcard = wildcard,
+      aromatic = atom.aromatic,
+      charge = atom.charge,
+      isotope = atom.isotope,
+      hydrogens = atom.explicit_hydrogens,
+      chirality = atom.chirality,
+    })
+    map[old] = added
+  end
+  for _, bond in ipairs(self.bonds) do
+    local i, j = map[bond.i], map[bond.j]
+    if i and j then
+      copy:add_bond(i, j, bond.order, bond.aromatic)
+    end
+  end
+  return copy
+end
+
+function Molecule:clone()
+  local indices = {}
+  for index = 1, self.n_atoms do indices[index] = index end
+  return self:subset(indices)
+end
+
 function Molecule:atom(index)
   return self.atoms[index]
 end
