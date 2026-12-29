@@ -12,6 +12,7 @@
 --   within 5 of (protein)
 --   byres (<selection>)   all atoms of residues touched by <selection>
 --   bychain (<selection>) all atoms of chains touched by <selection>
+--   bonded to (<selection>) atoms directly bonded to <selection>
 --   and / or / not, parentheses
 --
 -- Keywords are case-insensitive; residue and element values are folded to
@@ -61,7 +62,7 @@ local KEYWORDS = {
   sidechain = true, water = true, ion = true, hetero = true, polymer = true,
   hydrogen = true, name = true, resname = true, resseq = true, resid = true,
   resindex = true, index = true, chain = true, element = true, segid = true,
-  within = true, byres = true, bychain = true,
+  within = true, byres = true, bychain = true, bonded = true,
   ["and"] = true, ["or"] = true, ["not"] = true,
 }
 
@@ -167,9 +168,9 @@ function Parser:parse_or()
     self:next()
     local right = self:parse_and()
     local previous = left
-    left = function(atom, index, coords, atoms)
-      return previous(atom, index, coords, atoms) or
-        right(atom, index, coords, atoms)
+    left = function(atom, index, coords, atoms, topology)
+      return previous(atom, index, coords, atoms, topology) or
+        right(atom, index, coords, atoms, topology)
     end
   end
   return left
@@ -181,9 +182,9 @@ function Parser:parse_and()
     self:next()
     local right = self:parse_unary()
     local previous = left
-    left = function(atom, index, coords, atoms)
-      return previous(atom, index, coords, atoms) and
-        right(atom, index, coords, atoms)
+    left = function(atom, index, coords, atoms, topology)
+      return previous(atom, index, coords, atoms, topology) and
+        right(atom, index, coords, atoms, topology)
     end
   end
   return left
@@ -195,15 +196,15 @@ function Parser:parse_unary()
   if lower == "not" then
     self:next()
     local inner = self:parse_unary()
-    return function(atom, index, coords, atoms)
-      return not inner(atom, index, coords, atoms)
+    return function(atom, index, coords, atoms, topology)
+      return not inner(atom, index, coords, atoms, topology)
     end
   end
   if lower == "byres" or lower == "bychain" then
     self:next()
     local inner = self:parse_unary()
     local mode = lower
-    return function(atom, index, coords, atoms)
+    return function(atom, index, coords, atoms, topology)
       if not atoms then
         error("chem.selection: '" .. mode .. "' needs topology atoms", 3)
       end
@@ -217,7 +218,7 @@ function Parser:parse_unary()
         else
           same = (candidate.chain or "") == chain
         end
-        if same and inner(candidate, other, coords, atoms) then
+        if same and inner(candidate, other, coords, atoms, topology) then
           return true
         end
       end
@@ -314,14 +315,37 @@ function Parser:parse_term()
     end
     local inner = self:parse_primary()
     local cutoff = distance * distance
-    return function(atom, index, coords, atoms)
+    return function(atom, index, coords, atoms, topology)
       if not coords or not atoms then
         error("chem.selection: 'within' needs coordinates", 3)
       end
       local here = coords[index]
       for other = 1, #coords do
-        if inner(atoms[other], other, coords, atoms) and
+        if inner(atoms[other], other, coords, atoms, topology) and
            distance2(here, coords[other]) <= cutoff then
+          return true
+        end
+      end
+      return false
+    end
+  elseif word == "BONDED" then
+    local to = upper(self:next())
+    if to ~= "TO" then
+      error("chem.selection: 'bonded' needs 'to'", 3)
+    end
+    local inner = self:parse_primary()
+    return function(atom, index, coords, atoms, topology)
+      if not topology or not topology.bonds or not atoms then
+        error("chem.selection: 'bonded' needs topology bonds", 3)
+      end
+      for _, bond in ipairs(topology.bonds) do
+        local other
+        if bond.i == index then
+          other = bond.j
+        elseif bond.j == index then
+          other = bond.i
+        end
+        if other and inner(atoms[other], other, coords, atoms, topology) then
           return true
         end
       end
@@ -404,7 +428,7 @@ function Selection.select(topology, expr, coords)
   local predicate = Selection.compile(expr)
   local result = {}
   for index, atom in ipairs(topology.atoms) do
-    if predicate(atom, index, coords, topology.atoms) then
+    if predicate(atom, index, coords, topology.atoms, topology) then
       result[#result + 1] = index
     end
   end

@@ -128,6 +128,7 @@ name <list> | resname <list> | resseq <ranges> | resindex <ranges>
 index <ranges> | chain <list> | element <list> | segid <list>
 within <distance> of (<selection>)
 byres (<selection>) | bychain (<selection>)
+bonded to (<selection>)
 <selection> and <selection> | <selection> or <selection> | not <selection>
 ( <selection> )
 ```
@@ -139,8 +140,11 @@ case-insensitive; atom names are exact.
 `within` needs coordinates, so `system:select` uses the first frame.
 `byres <selection>` expands the matched atoms to every atom with the same
 `residue_index`; `bychain <selection>` expands to every atom of the matched
-chains.  Both accept any nested selection (parentheses are optional around a
-single term) and can be combined with boolean operators.
+chains.  `bonded to <selection>` selects atoms directly connected by a
+topology bond to any atom matching the inner selection.  All three accept
+any nested selection (parentheses are optional around a single term), can be
+combined with boolean operators, and `bonded` raises `chem.selection:` errors
+when no topology bonds are available.
 
 ### Measurements
 

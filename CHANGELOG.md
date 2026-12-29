@@ -70,7 +70,11 @@ All notable changes to `lua-chem` are recorded here.
   `chem.parse(text, "inpcrd", { topology = ... })`: Amber coordinate output
   with title, optional time, 6F12.7 coordinates, 3/6-value box and
   `opts.frame` selection for single-frame output; the reader now keeps the
-  optional time and accepts topology-only file paths for `opts.topology`.
+  optional time and accepts topology-only file paths for `opts.topology`;
+- selection language `bonded to (<selection>)`: selects atoms directly
+  connected by topology bonds to the inner selection, propagates topology
+  context through boolean/`byres`/`bychain`/`within` nesting, and raises
+  `chem.selection:` errors when bond context is unavailable.
 
 ### Fixed
 
