@@ -1,9 +1,11 @@
--- MDL SDF / molfile (V2000) reader.
+-- MDL SDF / molfile (V2000) reader and writers.
 --
 -- Each record is one molecule: the atom block has x/y/z and the element
--- symbol, the bond block has 1-based atom indices and bond orders, and
--- "M  CHG" lines carry formal charges.  `read` returns the first record;
--- `read_all` returns every record in an SDF file.
+-- symbol, the bond block has 1-based atom indices and bond orders (4 is
+-- aromatic and maps to order 1.5), and "M  CHG" lines carry formal charges.
+-- `read` returns the first record; `read_all` returns every record in an SDF
+-- file.  `write_molecule` serializes a 2-D Molecule, while `write` emits one
+-- complete record per frame of a System.
 
 local Structure = require("chem.structure")
 local Element = require("chem.element")
@@ -61,6 +63,7 @@ local function parse_record(lines, opts)
     local i = number_field(line, 1, 3)
     local j = number_field(line, 4, 6)
     local order = number_field(line, 7, 9)
+    if order == 4 then order = 1.5 end
     topology:add_bond(i, j, order)
   end
 
@@ -140,6 +143,25 @@ function SDF.read(path, opts)
   return SDF.read_all(path, opts)[1]
 end
 
+local function bond_order(bond)
+  if bond.aromatic or bond.order == 1.5 then return 4 end
+  return math.floor((bond.order or 1) + 0.5)
+end
+
+local function write_charges(handle, charged)
+  for start = 1, #charged, 8 do
+    local slice = {}
+    for position = start, math.min(start + 7, #charged) do
+      slice[#slice + 1] = charged[position]
+    end
+    handle:write(string.format("M  CHG%3d", #slice))
+    for _, pair in ipairs(slice) do
+      handle:write(string.format("%4d%4d", pair[1], pair[2]))
+    end
+    handle:write("\n")
+  end
+end
+
 -- Write a Molecule (not a System) with 2-D coordinates as one SDF record.
 -- `coords` defaults to chem.layout.compute(molecule).
 function SDF.write_molecule(path, molecule, coords, opts)
@@ -162,31 +184,65 @@ function SDF.write_molecule(path, molecule, coords, opts)
       coords[index][1], coords[index][2], 0, atom.symbol))
   end
   for _, bond in ipairs(molecule.bonds) do
-    local order
-    if bond.aromatic then
-      order = 4
-    else
-      order = math.floor(bond.order + 0.5)
-    end
-    handle:write(string.format("%3d%3d%3d  0  0  0  0\n", bond.i, bond.j, order))
+    handle:write(string.format("%3d%3d%3d  0  0  0  0\n", bond.i, bond.j,
+      bond_order(bond)))
   end
   local charged = {}
   for index = 1, molecule.n_atoms do
     local charge = molecule:atom(index).charge or 0
     if charge ~= 0 then charged[#charged + 1] = { index, charge } end
   end
-  for start = 1, #charged, 8 do
-    local slice = {}
-    for position = start, math.min(start + 7, #charged) do
-      slice[#slice + 1] = charged[position]
-    end
-    handle:write(string.format("M  CHG%3d", #slice))
-    for _, pair in ipairs(slice) do
-      handle:write(string.format("%4d%4d", pair[1], pair[2]))
-    end
-    handle:write("\n")
-  end
+  write_charges(handle, charged)
   handle:write("M  END\n$$$$\n")
+  handle:close()
+  return path
+end
+
+-- Write a System as SDF: one V2000 record per frame, coordinates in
+-- Angstrom, bond order 4 for aromatic/order-1.5 bonds, and M CHG lines.
+function SDF.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.sdf: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.sdf: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.sdf: system has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.sdf: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local topology = system.topology
+  local title = tostring(opts.title or topology.title or "molecule")
+  title = title:gsub("[\r\n]+", " ")
+  local charged = {}
+  for index = 1, topology.n_atoms do
+    local charge = topology.atoms[index].charge or 0
+    if charge ~= 0 then charged[#charged + 1] = { index, charge } end
+  end
+
+  for frame_index = 1, system:n_frames() do
+    handle:write(title, "\n")
+    handle:write("  lua-chem\n\n")
+    handle:write(string.format("%3d%3d  0  0  0  0  0  0  0  0999 V2000\n",
+      topology.n_atoms, #topology.bonds))
+    for index, atom in ipairs(topology.atoms) do
+      local x, y, z = system:position(frame_index, index)
+      handle:write(string.format(
+        "%10.4f%10.4f%10.4f %-3s 0  0  0  0  0  0  0  0  0  0  0  0\n",
+        x, y, z, atom.symbol or "X"))
+    end
+    for _, bond in ipairs(topology.bonds) do
+      handle:write(string.format("%3d%3d%3d  0  0  0  0\n",
+        bond.i, bond.j, bond_order(bond)))
+    end
+    write_charges(handle, charged)
+    handle:write("M  END\n$$$$\n")
+  end
   handle:close()
   return path
 end

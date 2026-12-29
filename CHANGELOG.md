@@ -31,7 +31,11 @@ All notable changes to `lua-chem` are recorded here.
 - PDB writer fidelity: atom lines now round-trip insertion code, altloc,
   occupancy, B-factor, segid, element and formal charge columns, `TER`
   records separate chains, the reader keeps the selected altloc, and empty
-  systems are rejected with `chem.io.pdb:` errors.
+  systems are rejected with `chem.io.pdb:` errors;
+- `chem.io.sdf.write` and `chem.save("out.sdf", system)`: one complete V2000
+  record per frame with 3-D coordinates, aromatic bond order 4, formal
+  charges and title, plus empty system validation; the SDF reader now maps
+  aromatic bond order 4 to `1.5`.
 
 ### Fixed
 

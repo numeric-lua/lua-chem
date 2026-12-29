@@ -60,3 +60,53 @@ test("SDF writer records formal charges", function()
   assert_equal(back.topology:atom(1).symbol, "Na")
   assert_near(back:charge(), 1, 1e-9)
 end)
+
+test("SDF System writer round-trips frames, bonds and charges", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "O1", element = "O" },
+  }, { { 0, 0, 0 }, { 1.4, 0, 0 }, { 2.0, 0, 0 } })
+  source.topology.title = "two frames"
+  source:add_frame({ { 1, 0, 0 }, { 2.4, 0, 0 }, { 3.0, 0, 0 } })
+  source.topology:add_bond(1, 2, 1)
+  source.topology:add_bond(2, 3, 1.5)
+  source.topology:atom(1).charge = 1
+  source.topology:atom(3).charge = -1
+
+  local path = os.tmpname() .. ".sdf"
+  local returned = chem.save(path, source)
+  local records = chem.io.sdf.read_all(path)
+  local first = chem.load(path)
+  os.remove(path)
+
+  assert_equal(returned, path)
+  assert_equal(#records, 2)
+  assert_equal(first.topology.title, "two frames")
+  assert_equal(first:n_atoms(), 3)
+  assert_equal(#first.topology.bonds, 2)
+  assert_near(first.topology.bonds[1].order, 1, 1e-9)
+  assert_near(first.topology.bonds[2].order, 1.5, 1e-9)
+  assert_near(first.topology:atom(1).charge, 1, 1e-9)
+  assert_near(first.topology:atom(3).charge, -1, 1e-9)
+  assert_near(first:charge(), 0, 1e-9)
+  assert_near(first:position(1, 1), 0, 1e-4)
+  assert_near(records[2]:position(1, 1), 1, 1e-4)
+  assert_near(records[2]:distance(1, 2), 1.4, 1e-4)
+end)
+
+test("SDF writer rejects empty systems and supports explicit format", function()
+  local path = os.tmpname()
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() chem.save(path, empty, { format = "sdf" }) end,
+    "no frames")
+  empty:add_frame({})
+  assert_error(function() chem.save(path, empty, { format = "sdf" }) end,
+    "no atoms")
+  local source = chem.load(ROOT .. "/tests/fixtures/molecules.sdf")
+  chem.save(path, source, { format = "sdf", title = "explicit" })
+  local copy = chem.load(path, { format = "sdf" })
+  os.remove(path)
+  assert_equal(copy.topology.title, "explicit")
+  assert_equal(copy:n_atoms(), source:n_atoms())
+end)
