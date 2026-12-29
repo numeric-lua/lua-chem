@@ -273,3 +273,60 @@ test("rmsd_series and radius_of_gyration errors are explicit", function()
     analysis.radius_of_gyration(trajectory, { selection = "name ZZ" })
   end, "selection is empty")
 end)
+
+test("distance and angle series follow each frame", function()
+  local geometry = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+    { name = "C4", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 1, 1, 1 } })
+  geometry:add_frame({ { 0, 0, 0 }, { 2, 0, 0 }, { 3, 1, 0 }, { 1, 1, -1 } })
+
+  local distances = analysis.distance_series(geometry, 1, 2)
+  assert_equal(#distances, 2)
+  assert_near(distances[1], 1, 1e-9)
+  assert_near(distances[2], 2, 1e-9)
+  assert_near(distances.mean, 1.5, 1e-9)
+  assert_equal(distances.atoms[1], 1)
+  assert_equal(distances.atoms[2], 2)
+
+  local angles = analysis.angle_series(geometry, 1, 2, 3)
+  assert_equal(#angles, 2)
+  assert_near(angles[1], math.pi / 2, 1e-9)
+  assert_near(angles[2], 3 * math.pi / 4, 1e-9)
+  assert_near(angles.mean, (math.pi / 2 + 3 * math.pi / 4) / 2, 1e-9)
+  assert_equal(angles.atoms[3], 3)
+end)
+
+test("dihedral series follows each frame and matches Measure", function()
+  local geometry = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+    { name = "C4", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 1, 1, 1 } })
+  geometry:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 1, 1, -1 } })
+  local values = analysis.dihedral_series(geometry, 1, 2, 3, 4)
+  assert_equal(#values, 2)
+  assert_near(values[1], chem.measure.dihedral({ 0, 0, 0 }, { 1, 0, 0 },
+    { 1, 1, 0 }, { 1, 1, 1 }), 1e-9)
+  assert_near(values[2], chem.measure.dihedral({ 0, 0, 0 }, { 1, 0, 0 },
+    { 1, 1, 0 }, { 1, 1, -1 }), 1e-9)
+  assert_near(values[1], -values[2], 1e-9)
+  assert_near(values.mean, 0, 1e-9)
+  assert_equal(#values.atoms, 4)
+
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.distance_series(empty, 1, 2) end,
+    "at least one frame")
+  assert_error(function()
+    analysis.distance_series(geometry, 1, 99)
+  end, "out of range")
+  assert_error(function()
+    analysis.angle_series(geometry, 1, 1.5, 3)
+  end, "out of range")
+  assert_error(function()
+    analysis.dihedral_series(geometry, 1, 2, 3, nil)
+  end, "out of range")
+end)

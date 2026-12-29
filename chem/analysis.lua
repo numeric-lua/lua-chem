@@ -78,6 +78,80 @@ function A.rmsf(system, opts)
   return result
 end
 
+local function series_index(system, name, index)
+  if type(index) ~= "number" or index ~= math.floor(index) or
+     index < 1 or index > system:n_atoms() then
+    error(string.format("chem.analysis: %s atom index %s is out of range",
+      name, tostring(index)), 3)
+  end
+end
+
+local function series_frames(system, name)
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: " .. name .. " needs at least one frame", 3)
+  end
+  return n_frames
+end
+
+-- Per-frame distance between atoms i and j (Angstrom), with `mean` and
+-- `atoms` fields.
+function A.distance_series(system, i, j)
+  local n_frames = series_frames(system, "distance_series")
+  series_index(system, "distance_series", i)
+  series_index(system, "distance_series", j)
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local value = Measure.distance(coords[i], coords[j])
+    values[frame_index] = value
+    total = total + value
+  end
+  values.mean = total / n_frames
+  values.atoms = { i, j }
+  return values
+end
+
+-- Per-frame angle i-j-k in radians, with `mean` and `atoms` fields.
+function A.angle_series(system, i, j, k)
+  local n_frames = series_frames(system, "angle_series")
+  series_index(system, "angle_series", i)
+  series_index(system, "angle_series", j)
+  series_index(system, "angle_series", k)
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local value = Measure.angle(coords[i], coords[j], coords[k])
+    values[frame_index] = value
+    total = total + value
+  end
+  values.mean = total / n_frames
+  values.atoms = { i, j, k }
+  return values
+end
+
+-- Per-frame IUPAC dihedral i-j-k-l in radians, with `mean` and `atoms`.
+function A.dihedral_series(system, i, j, k, l)
+  local n_frames = series_frames(system, "dihedral_series")
+  series_index(system, "dihedral_series", i)
+  series_index(system, "dihedral_series", j)
+  series_index(system, "dihedral_series", k)
+  series_index(system, "dihedral_series", l)
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local value = Measure.dihedral(coords[i], coords[j], coords[k], coords[l])
+    values[frame_index] = value
+    total = total + value
+  end
+  values.mean = total / n_frames
+  values.atoms = { i, j, k, l }
+  return values
+end
+
 -- Distance matrix between two selections in one frame.
 function A.distance_matrix(system, frame, selection1, selection2)
   local first = selection(system, selection1)

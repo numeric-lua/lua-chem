@@ -514,6 +514,9 @@ chem.analysis.rmsf(system, {
 })
 
 chem.analysis.distance_matrix(system, frame, "name CA", "name CA")
+chem.analysis.distance_series(system, 1, 2)      -- Angstrom per frame
+chem.analysis.angle_series(system, 1, 2, 3)      -- radians per frame
+chem.analysis.dihedral_series(system, 1, 2, 3, 4) -- radians per frame
 chem.analysis.contact_pairs(system, 4.0, {
   selection1 = "protein",
   selection2 = "resname LIG",
@@ -542,7 +545,10 @@ the reported indices, and every atom occludes even when it is not reported.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
-unordered pair.
+unordered pair.  `distance_series`, `angle_series` and `dihedral_series`
+return one value per frame with `mean` and the participating `atoms` indices;
+angles and dihedrals use radians and the IUPAC dihedral convention, and atom
+indices are validated against the topology (1-based, integer, in range).
 
 `rmsd_matrix` returns the symmetric frame-by-frame RMSD matrix (diagonal 0)
 with `reported` and `align` fields; with `align = false` it uses raw

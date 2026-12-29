@@ -74,7 +74,10 @@ All notable changes to `lua-chem` are recorded here.
 - selection language `bonded to (<selection>)`: selects atoms directly
   connected by topology bonds to the inner selection, propagates topology
   context through boolean/`byres`/`bychain`/`within` nesting, and raises
-  `chem.selection:` errors when bond context is unavailable.
+  `chem.selection:` errors when bond context is unavailable;
+- `chem.analysis.distance_series`, `angle_series` and `dihedral_series`:
+  per-frame geometry series with `mean` and participating `atoms` metadata,
+  IUPAC dihedral radians, and 1-based atom-index validation.
 
 ### Fixed
 
