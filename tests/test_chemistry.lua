@@ -75,11 +75,77 @@ test("rotatable bonds follow the acyclic rule", function()
   assert_equal(molecule("CC(=O)Oc1ccccc1C(=O)O"):rotatable_bonds(), 3)
 end)
 
+test("SMILES bracket charges accept repeated signs and magnitudes", function()
+  local iron = molecule("[Fe+2]")
+  assert_equal(iron:charge(), 2)
+  assert_equal(iron:atom(1).symbol, "Fe")
+  assert_equal(molecule("[O-2]"):charge(), -2)
+  assert_equal(molecule("[Fe++]"):charge(), 2)
+  assert_error(function() molecule("[Fe+-]") end, "charge signs")
+end)
+
 test("SMILES errors are explicit", function()
   assert_error(function() molecule("") end, "must be a non")
   assert_error(function() molecule("C1CC") end, "unclosed ring")
   assert_error(function() molecule("C(C") end, "unbalanced")
   assert_error(function() molecule("Q") end, "brackets")
+end)
+
+local function assert_smiles_roundtrip(text)
+  local original = molecule(text)
+  local serialized = chem.smiles.write(original)
+  assert_equal(original:to_smiles(), serialized)
+  local copy = molecule(serialized)
+  assert_equal(copy.n_atoms, original.n_atoms)
+  assert_equal(#copy.bonds, #original.bonds)
+  assert_equal(copy:formula(), original:formula())
+  assert_equal(copy:charge(), original:charge())
+  assert_equal(copy:ring_count(), original:ring_count())
+  assert_equal(copy:aromatic_atoms(), original:aromatic_atoms())
+  assert_equal(copy:components(), original:components())
+  assert_near(copy:molecular_weight(), original:molecular_weight(), 1e-9)
+  assert_equal(chem.fingerprint.size(chem.fingerprint.morgan(copy)),
+    chem.fingerprint.size(chem.fingerprint.morgan(original)))
+  assert_equal(chem.smiles.write(copy), serialized)
+  return serialized, original, copy
+end
+
+test("SMILES writer serializes organic molecules deterministically", function()
+  assert_equal(chem.smiles.write(molecule("CCO")), "CCO")
+  assert_equal(chem.smiles.write(molecule("c1ccccc1")), "c1ccccc1")
+  local aspirin = assert_smiles_roundtrip("CC(=O)Oc1ccccc1C(=O)O")
+  assert_true(aspirin:find("c1ccccc1", 1, true) ~= nil)
+  assert_smiles_roundtrip("Cn1c(=O)c2c(ncn2C)n(C)c1=O")
+  assert_smiles_roundtrip("C1CCCCC=1")
+end)
+
+test("SMILES writer keeps bracket atoms, components and chirality", function()
+  local labelled = assert_smiles_roundtrip("[13CH3-]")
+  assert_true(labelled:find("13", 1, true) ~= nil)
+  assert_smiles_roundtrip("[nH]")
+  assert_smiles_roundtrip("[NH4+]")
+  assert_smiles_roundtrip("[Fe+2]")
+  assert_smiles_roundtrip("[Na+].[Cl-]")
+  assert_smiles_roundtrip("*C")
+  assert_smiles_roundtrip("[C@@H](O)(N)S")
+end)
+
+test("SMILES writer uses percent ring digits after nine", function()
+  local graph = chem.molecule.new()
+  for _ = 1, 12 do graph:add_atom({ symbol = "C" }) end
+  for index = 1, 11 do graph:add_bond(index, index + 1) end
+  for index = 3, 12 do graph:add_bond(1, index) end
+  local text = chem.smiles.write(graph)
+  assert_true(text:find("%10", 1, true) ~= nil)
+  local copy = molecule(text)
+  assert_equal(copy.n_atoms, 12)
+  assert_equal(#copy.bonds, 21)
+end)
+
+test("SMILES writer validates its molecule", function()
+  assert_error(function() chem.smiles.write(nil) end, "needs a Molecule")
+  assert_error(function() chem.smiles.write(chem.molecule.new()) end,
+    "no atoms")
 end)
 
 test("fingerprints are reflexive and discriminate", function()

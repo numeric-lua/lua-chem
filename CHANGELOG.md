@@ -23,7 +23,17 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.cluster(system, cutoff, opts)`: pairwise frame RMSD matrix
   (optionally superposed with `align = true`, the default), average-linkage
   clustering with selection support, and `clusters`/`assignment`/
-  `n_clusters`/`cutoff`/`reported`/`rmsd` results.
+  `n_clusters`/`cutoff`/`reported`/`rmsd` results;
+- `chem.smiles.write(mol)` and `Molecule:to_smiles()`: deterministic,
+  non-canonical SMILES serialization covering branches, aromatic and
+  disconnected atoms, ring closures (including `%nn`), isotopes, charges,
+  explicit hydrogens and chirality.
+
+### Fixed
+
+- SMILES bracket atoms now parse charge magnitudes as documented (`[Fe+2]`,
+  `[O-2]`) in addition to repeated signs (`[Fe++]`), and reject mixed signs
+  such as `[Fe+-]` with a `chem.smiles:` error.
 
 ## [1.0.0] — 2026-12-05
 

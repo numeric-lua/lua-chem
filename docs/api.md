@@ -197,12 +197,19 @@ m.degrees(radians)
 ```lua
 local mol = chem.from_smiles("c1ccccc1")
 mol = chem.smiles.parse("CCO")
+local text = chem.smiles.write(mol)   -- deterministic, non-canonical SMILES
+local same = mol:to_smiles()          -- same serialization
 ```
 
 The parser understands the organic subset, aromatic lowercase atoms, branches,
 ring closures (`1`-`9`, `%nn`), `- = # : /`, `.` components, `*`, and bracket
 atoms with isotope, chirality, explicit hydrogens and charge (`[13CH3-]`,
-`[nH]`, `[NH4+]`).  Stereochemistry is stored on the atom but not interpreted.
+`[nH]`, `[NH4+]`, `[Fe+2]`; repeated signs such as `++` are also accepted).
+Stereochemistry is stored on the atom but not interpreted.  The writer walks
+the graph deterministically from the lowest unvisited atom, emits ring closures
+with `%nn` digits past nine, preserves isotopes, charges, explicit hydrogens,
+chirality and disconnected components, and raises `chem.smiles:` errors for an
+empty or non-molecule input.
 
 Molecule:
 
@@ -218,6 +225,7 @@ mol:hydrogen_count(atom)
 mol:rotatable_bonds()
 mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
 mol:components(), mol:charge(), mol:heavy_atoms()
+mol:to_smiles()
 ```
 
 Fingerprints and descriptors:

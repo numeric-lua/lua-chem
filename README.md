@@ -23,9 +23,11 @@ local fit = system:superpose_to(chem.load("reference.pdb"))
 print(string.format("RMSD %.3f A", fit.rmsd))
 ```
 
-Structures round-trip through PDB (`chem.save("out.pdb", system)`) and XYZ
-(`chem.save("out.xyz", system, { title = "trajectory" })`); the writers emit
-one MODEL or XYZ block per frame.
+Structures round-trip through PDB, XYZ, GRO, mmCIF and MOL2
+(`chem.save("out.pdb", system)`, `chem.save("out.gro", system)`,
+`chem.save("out.cif", system)`, `chem.save("out.mol2", system)`,
+`chem.save("out.xyz", system, { title = "trajectory" })`); the writers emit
+one frame block per frame.
 
 ## Status
 
@@ -44,7 +46,7 @@ one MODEL or XYZ block per frame.
 | superposition (Horn quaternion) and RMSD | done |
 | DCD, NetCDF, XTC and TRR trajectory readers (need a topology) | done |
 | Amber prmtop + inpcrd, CHARMM PSF, GROMACS .top/.itp | done |
-| SMILES parser and molecular graph | done |
+| SMILES parser/writer and molecular graph | done |
 | Morgan fingerprints + Tanimoto | done |
 | descriptors: formula, MW, HBD/HBA, rings, rotatable | done |
 | SMARTS parser and substructure search | done |
@@ -82,7 +84,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 163 dependency-free tests
+./scripts/test.sh            # 182 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.

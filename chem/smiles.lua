@@ -65,16 +65,21 @@ local function parse_bracket(content)
   end
 
   local charge = 0
-  local signs = content:match("^([%+%-]+)", position)
-  if signs then
-    local positive = signs:sub(1, 1) == "+"
-    charge = positive and #signs or -#signs
-    position = position + #signs
-  else
-    local sign, magnitude = content:match("^([%+%-])(%d+)", position)
-    if sign then
-      charge = (sign == "+" and 1 or -1) * tonumber(magnitude)
-      position = position + 1 + #magnitude
+  local sign = content:match("^([%+%-])", position)
+  if sign then
+    local magnitude_text = content:match("^(%d+)", position + 1)
+    if magnitude_text then
+      charge = (sign == "+" and 1 or -1) * tonumber(magnitude_text)
+      position = position + 1 + #magnitude_text
+    else
+      local signs = content:match("^([%+%-]+)", position)
+      for index = 1, #signs do
+        if signs:sub(index, index) ~= sign then
+          error("chem.smiles: mixed charge signs in '[" .. content .. "]'", 3)
+        end
+      end
+      charge = (sign == "+" and 1 or -1) * #signs
+      position = position + #signs
     end
   end
 
@@ -244,6 +249,171 @@ function SMILES.parse(text)
     error("chem.smiles: no atoms parsed", 3)
   end
   return molecule
+end
+
+local function atom_token(atom)
+  local symbol = atom.symbol or "*"
+  if atom.wildcard or symbol == "*" then return "*" end
+  local aromatic = atom.aromatic
+  local simple = (not aromatic and ORGANIC[symbol]) or
+    (aromatic and AROMATIC[symbol:lower()] ~= nil)
+  local charge = atom.charge or 0
+  local needs_bracket = atom.isotope ~= nil or charge ~= 0 or
+    atom.explicit_hydrogens ~= nil or atom.chirality ~= nil or not simple
+  if not needs_bracket then
+    return aromatic and symbol:lower() or symbol
+  end
+
+  local parts = {}
+  if atom.isotope then parts[#parts + 1] = tostring(atom.isotope) end
+  parts[#parts + 1] = aromatic and symbol:lower() or symbol
+  if atom.chirality and atom.chirality ~= "" then
+    parts[#parts + 1] = atom.chirality
+  end
+  if atom.explicit_hydrogens ~= nil then
+    if atom.explicit_hydrogens > 0 then
+      parts[#parts + 1] = "H" ..
+        (atom.explicit_hydrogens > 1 and tostring(atom.explicit_hydrogens) or "")
+    elseif atom.explicit_hydrogens == 0 then
+      parts[#parts + 1] = "H0"
+    end
+  end
+  if charge ~= 0 then
+    local sign = charge > 0 and "+" or "-"
+    local magnitude = math.abs(charge)
+    if magnitude == 1 then
+      parts[#parts + 1] = sign
+    else
+      parts[#parts + 1] = sign .. tostring(magnitude)
+    end
+  end
+  return "[" .. table.concat(parts) .. "]"
+end
+
+local function bond_symbol(bond, from_atom, to_atom)
+  local order = bond.order or 1
+  local both_aromatic = from_atom.aromatic and to_atom.aromatic
+  if bond.aromatic or order == 1.5 then
+    return both_aromatic and "" or ":"
+  end
+  if order == 2 then return "=" end
+  if order == 3 then return "#" end
+  if order == 1 then
+    return both_aromatic and "-" or ""
+  end
+  error("chem.smiles: cannot write bond order " .. tostring(order), 3)
+end
+
+local function write_component(molecule, root, visited)
+  local children = {}
+  local preorder = {}
+  local counter = 0
+  local ring_edges = {}
+  local ring_seen = {}
+  local parent_bond = {}
+
+  local function visit(atom)
+    visited[atom] = true
+    counter = counter + 1
+    preorder[atom] = counter
+    children[atom] = {}
+    local neighbors = molecule:neighbors(atom)
+    table.sort(neighbors, function(a, b) return a.index < b.index end)
+    for _, neighbor in ipairs(neighbors) do
+      local other = neighbor.index
+      local bond = neighbor.bond
+      if bond ~= parent_bond[atom] then
+        if not visited[other] then
+          parent_bond[other] = bond
+          children[atom][#children[atom] + 1] = { atom = other, bond = bond }
+          visit(other)
+        elseif not ring_seen[bond] and bond ~= parent_bond[other] then
+          ring_seen[bond] = true
+          ring_edges[#ring_edges + 1] = { a = atom, b = other, bond = bond }
+        end
+      end
+    end
+  end
+  visit(root)
+
+  table.sort(ring_edges, function(x, y)
+    local ax, ay = preorder[x.a], preorder[x.b]
+    if ax > ay then ax, ay = ay, ax end
+    local bx, by = preorder[y.a], preorder[y.b]
+    if bx > by then bx, by = by, bx end
+    if ax ~= bx then return ax < bx end
+    return ay < by
+  end)
+
+  local markers = {}
+  for number, edge in ipairs(ring_edges) do
+    if number > 99 then
+      error("chem.smiles: too many ring closures to serialize", 3)
+    end
+    local digit = number <= 9 and tostring(number) or
+      ("%" .. string.format("%02d", number))
+    local earlier, later = edge.a, edge.b
+    if preorder[earlier] > preorder[later] then
+      earlier, later = later, earlier
+    end
+    local symbol = bond_symbol(edge.bond, molecule.atoms[earlier],
+      molecule.atoms[later])
+    markers[earlier] = markers[earlier] or {}
+    markers[earlier][#markers[earlier] + 1] = { digit = digit, bond = symbol }
+    markers[later] = markers[later] or {}
+    markers[later][#markers[later] + 1] = { digit = digit, bond = "" }
+  end
+
+  local out = {}
+  local function emit(atom_index)
+    out[#out + 1] = atom_token(molecule.atoms[atom_index])
+    local atom_markers = markers[atom_index]
+    if atom_markers then
+      for _, marker in ipairs(atom_markers) do
+        out[#out + 1] = marker.bond
+        out[#out + 1] = marker.digit
+      end
+    end
+    local atom_children = children[atom_index]
+    local count = #atom_children
+    for index = 1, count - 1 do
+      local child = atom_children[index]
+      out[#out + 1] = "("
+      out[#out + 1] = bond_symbol(child.bond, molecule.atoms[atom_index],
+        molecule.atoms[child.atom])
+      emit(child.atom)
+      out[#out + 1] = ")"
+    end
+    if count > 0 then
+      local child = atom_children[count]
+      out[#out + 1] = bond_symbol(child.bond, molecule.atoms[atom_index],
+        molecule.atoms[child.atom])
+      emit(child.atom)
+    end
+  end
+  emit(root)
+  return table.concat(out)
+end
+
+-- Deterministic (non-canonical) SMILES serialization of a Molecule.  Atom
+-- order follows the input graph starting at the lowest unvisited atom, and
+-- ring-closure digits follow the spanning-tree traversal.
+function SMILES.write(molecule)
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.smiles: write needs a Molecule", 3)
+  end
+  local n_atoms = molecule.n_atoms or #molecule.atoms
+  if n_atoms == 0 then
+    error("chem.smiles: molecule has no atoms", 3)
+  end
+  local visited = {}
+  local parts = {}
+  for index = 1, n_atoms do
+    if not visited[index] then
+      parts[#parts + 1] = write_component(molecule, index, visited)
+    end
+  end
+  return table.concat(parts, ".")
 end
 
 return SMILES

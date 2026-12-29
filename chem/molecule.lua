@@ -339,4 +339,8 @@ function Molecule:heavy_atoms()
   return count
 end
 
+function Molecule:to_smiles()
+  return require("chem.smiles").write(self)
+end
+
 return Molecule
