@@ -453,6 +453,10 @@ chem.analysis.contact_pairs(system, 4.0, {
 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
+chem.analysis.cluster(system, 2.0, {
+  selection = "name CA",
+  align = true,              -- superpose each pair before RMSD
+})
 ```
 
 `sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total` and
@@ -461,6 +465,15 @@ the reported indices, and every atom occludes even when it is not reported.
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
 unordered pair.
+
+`cluster` builds the pairwise frame RMSD matrix (after Horn superposition
+unless `align = false`) and merges frames with average-linkage (UPGMA)
+hierarchical clustering while the mean inter-cluster distance is at most
+`cutoff` (in Angstrom).  It returns `clusters` (sorted lists of 1-based frame
+indices ordered by first frame), `assignment` (frame -> 1-based cluster
+index), `n_clusters`, `cutoff`, `reported` (selected atom indices) and
+`rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least three
+selected atoms when there is more than one frame.
 
 ## Errors
 

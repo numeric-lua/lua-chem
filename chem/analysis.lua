@@ -158,6 +158,99 @@ function A.minimum_image_distance(a, b, box)
   return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+-- Pairwise frame RMSD and average-linkage (UPGMA) clustering.
+--
+--   cutoff            merge clusters while their mean pairwise RMSD <= cutoff
+--   opts.selection    atoms used for the RMSD (default all)
+--   opts.align        superpose each pair before RMSD (default true);
+--                     alignment needs at least three selected atoms when
+--                     there is more than one frame
+--
+-- Returns { clusters, assignment, n_clusters, cutoff, reported, rmsd }.
+-- Clusters are sorted lists of 1-based frame indices ordered by their first
+-- frame; `assignment[frame]` is the 1-based cluster index.
+function A.cluster(system, cutoff, opts)
+  opts = opts or {}
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.analysis: cluster cutoff must be a non-negative number", 3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: cluster needs at least one frame", 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: cluster selection is empty", 3)
+  end
+  local align = opts.align ~= false
+  if align and n_frames > 1 and #reported < 3 then
+    error("chem.analysis: cluster alignment needs at least three selected atoms", 3)
+  end
+
+  local frames = {}
+  for index = 1, n_frames do frames[index] = system:frame(index) end
+  local matrix = {}
+  for i = 1, n_frames do
+    matrix[i] = {}
+    matrix[i][i] = 0
+  end
+  for i = 1, n_frames - 1 do
+    for j = i + 1, n_frames do
+      local distance
+      if align then
+        distance = Measure.superpose(frames[j], frames[i], reported).rmsd
+      else
+        distance = Measure.rmsd(frames[i], frames[j], reported)
+      end
+      matrix[i][j] = distance
+      matrix[j][i] = distance
+    end
+  end
+
+  local active = {}
+  for frame_index = 1, n_frames do active[frame_index] = { frame_index } end
+
+  while #active > 1 do
+    local best_i, best_j, best_distance
+    for i = 1, #active - 1 do
+      for j = i + 1, #active do
+        local total, count = 0, 0
+        for _, a in ipairs(active[i]) do
+          for _, b in ipairs(active[j]) do
+            total = total + matrix[a][b]
+            count = count + 1
+          end
+        end
+        local distance = total / count
+        if not best_distance or distance < best_distance then
+          best_i, best_j, best_distance = i, j, distance
+        end
+      end
+    end
+    if not best_distance or best_distance > cutoff then break end
+    local target, source = active[best_i], active[best_j]
+    for _, member in ipairs(source) do target[#target + 1] = member end
+    table.sort(target)
+    table.remove(active, best_j)
+  end
+
+  table.sort(active, function(a, b) return a[1] < b[1] end)
+  local assignment = {}
+  for cluster_index, members in ipairs(active) do
+    for _, frame_index in ipairs(members) do
+      assignment[frame_index] = cluster_index
+    end
+  end
+  return {
+    clusters = active,
+    assignment = assignment,
+    n_clusters = #active,
+    cutoff = cutoff,
+    reported = reported,
+    rmsd = matrix,
+  }
+end
+
 
 -- Deterministic Fibonacci sphere points, used by the SASA calculation.
 local function sphere_points(count)

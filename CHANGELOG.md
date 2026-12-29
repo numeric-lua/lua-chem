@@ -19,7 +19,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.mol2.write` and `chem.save("out.mol2", system)`: one complete
   Tripos MOLECULE/ATOM/BOND block per frame with SYBYL element types,
   aromatic `ar` bonds, partial charges, residue ids and names, plus empty
-  system validation.
+  system validation;
+- `chem.analysis.cluster(system, cutoff, opts)`: pairwise frame RMSD matrix
+  (optionally superposed with `align = true`, the default), average-linkage
+  clustering with selection support, and `clusters`/`assignment`/
+  `n_clusters`/`cutoff`/`reported`/`rmsd` results.
 
 ## [1.0.0] — 2026-12-05
 
