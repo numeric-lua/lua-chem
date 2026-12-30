@@ -37,6 +37,19 @@ function Depict.svg(molecule, coords, opts)
   local title = opts.title
   local show_hydrogens = opts.show_hydrogens ~= false
   local show_carbons = opts.show_carbons == true
+  local labels = opts.labels
+  if labels ~= nil then
+    if type(labels) ~= "table" then
+      error("chem.depict: labels must be a table", 3)
+    end
+    for index in pairs(labels) do
+      if type(index) ~= "number" or index ~= math.floor(index) or
+         index < 1 or index > molecule.n_atoms then
+        error(string.format("chem.depict: label index %s is out of range",
+          tostring(index)), 3)
+      end
+    end
+  end
   local function visible(index)
     if show_hydrogens then return true end
     return molecule:atom(index).symbol ~= "H"
@@ -106,15 +119,22 @@ function Depict.svg(molecule, coords, opts)
     if visible(index) then
       local atom = molecule:atom(index)
       local charge = atom.charge or 0
-      if atom.symbol ~= "C" or charge ~= 0 or show_carbons then
+      local custom = labels and labels[index]
+      if custom ~= nil or atom.symbol ~= "C" or charge ~= 0 or show_carbons then
         local x, y = project(coords[index])
         local color = atom.element and atom.element.color or { 0.2, 0.2, 0.2 }
         add(string.format(
           '<circle cx="%.2f" cy="%.2f" r="%.2f" fill="#ffffff" fill-opacity="0.9"/>',
           x, y, scale * 0.34))
+        local text
+        if custom ~= nil then
+          text = escape(custom)
+        else
+          text = atom.symbol .. charge_label(charge)
+        end
         add(string.format(
-          '<text x="%.2f" y="%.2f" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="%.1f" fill="%s">%s%s</text>',
-          x, y, scale * 0.46, hex(color), atom.symbol, charge_label(charge)))
+          '<text x="%.2f" y="%.2f" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="%.1f" fill="%s">%s</text>',
+          x, y, scale * 0.46, hex(color), text))
       end
     end
   end

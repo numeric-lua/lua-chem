@@ -190,7 +190,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.fingerprint.tversky(a, b [, alpha, beta])`: asymmetric Tversky
   fingerprint similarity with non-negative weight validation;
 - `chem.analysis.cluster` result `representatives`: medoid frame per cluster
-  (lowest mean intra-cluster RMSD, ties by lowest frame index).
+  (lowest mean intra-cluster RMSD, ties by lowest frame index);
+- `chem.depict.svg` `opts.labels`: custom escaped atom labels by 1-based atom
+  index, with table/index validation.
 
 ### Fixed
 

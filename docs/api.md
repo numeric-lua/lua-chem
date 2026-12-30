@@ -544,6 +544,9 @@ double bonds as parallel lines, aromatic bonds with an inner dashed line, and
 escapes the title; it needs no external assets.  `opts.show_carbons = true`
 also labels neutral carbon atoms, and `opts.show_hydrogens = false` omits H
 atoms and all bonds incident to them (including from the bounding box).
+`opts.labels` maps 1-based atom indices to custom label text (escaped and
+drawn even for carbon), validating the table and index range with
+`chem.depict:` errors.
 
 ## Topologies
 
