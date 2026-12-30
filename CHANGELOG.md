@@ -147,7 +147,10 @@ All notable changes to `lua-chem` are recorded here.
 - SDF property blocks: readers store `> <NAME>` blocks in
   `topology.properties` (including multiline values), `Topology:subset`/`clone`
   copy them, and System/Molecule writers emit `topology.properties` or
-  `opts.properties` sorted by key.
+  `opts.properties` sorted by key;
+- SMILES atom map classes: bracket `:n` classes parse into `atom.map`, survive
+  `Molecule:subset`/`clone`/`merge`, and the SMILES writer emits them back in
+  brackets.
 
 ### Fixed
 

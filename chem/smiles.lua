@@ -83,8 +83,10 @@ local function parse_bracket(content)
     end
   end
 
+  local map
   local atom_class = content:match("^:(%d+)", position)
   if atom_class then
+    map = tonumber(atom_class)
     position = position + 1 + #atom_class
   end
 
@@ -100,6 +102,7 @@ local function parse_bracket(content)
     hydrogens = hydrogens,
     charge = charge,
     chirality = chirality,
+    map = map,
   }
 end
 
@@ -259,7 +262,8 @@ local function atom_token(atom)
     (aromatic and AROMATIC[symbol:lower()] ~= nil)
   local charge = atom.charge or 0
   local needs_bracket = atom.isotope ~= nil or charge ~= 0 or
-    atom.explicit_hydrogens ~= nil or atom.chirality ~= nil or not simple
+    atom.explicit_hydrogens ~= nil or atom.chirality ~= nil or
+    atom.map ~= nil or not simple
   if not needs_bracket then
     return aromatic and symbol:lower() or symbol
   end
@@ -286,6 +290,9 @@ local function atom_token(atom)
     else
       parts[#parts + 1] = sign .. tostring(magnitude)
     end
+  end
+  if atom.map ~= nil then
+    parts[#parts + 1] = ":" .. tostring(atom.map)
   end
   return "[" .. table.concat(parts) .. "]"
 end

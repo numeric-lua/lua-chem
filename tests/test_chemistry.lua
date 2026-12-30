@@ -84,6 +84,43 @@ test("SMILES bracket charges accept repeated signs and magnitudes", function()
   assert_error(function() molecule("[Fe+-]") end, "charge signs")
 end)
 
+test("SMILES atom map classes round-trip and survive graph edits", function()
+  local mapped = molecule("[CH3:1][OH:2]")
+  assert_equal(mapped:atom(1).map, 1)
+  assert_equal(mapped:atom(2).map, 2)
+  local text = chem.smiles.write(mapped)
+  assert_true(text:find(":1", 1, true) ~= nil)
+  assert_true(text:find(":2", 1, true) ~= nil)
+  local copy = molecule(text)
+  assert_equal(copy:atom(1).map, 1)
+  assert_equal(copy:atom(2).map, 2)
+  assert_equal(copy:formula(), mapped:formula())
+  assert_equal(copy:charge(), mapped:charge())
+
+  local subset = mapped:subset({ 2 })
+  assert_equal(subset:atom(1).map, 2)
+  local merged = mapped:merge(molecule("[13CH3:3]"))
+  assert_equal(merged:atom(1).map, 1)
+  assert_equal(merged:atom(2).map, 2)
+  assert_equal(merged:atom(3).map, 3)
+
+  local aromatic = molecule("c1ccc([CH3:7])cc1")
+  local aromatic_text = chem.smiles.write(aromatic)
+  assert_true(aromatic_text:find(":7", 1, true) ~= nil)
+  local reparsed = molecule(aromatic_text)
+  local found_map
+  for index = 1, reparsed.n_atoms do
+    if reparsed:atom(index).map == 7 then found_map = 7 end
+  end
+  assert_equal(found_map, 7)
+
+  local simple = molecule("CCO")
+  simple.atoms[1].map = 5
+  local simple_text = chem.smiles.write(simple)
+  assert_true(simple_text:find(":5", 1, true) ~= nil)
+  assert_equal(molecule(simple_text):atom(1).map, 5)
+end)
+
 test("SMILES errors are explicit", function()
   assert_error(function() molecule("") end, "must be a non")
   assert_error(function() molecule("C1CC") end, "unclosed ring")

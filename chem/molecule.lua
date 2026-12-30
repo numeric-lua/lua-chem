@@ -25,7 +25,7 @@ function Molecule.new(opts)
   }, Molecule)
 end
 
--- spec: symbol, aromatic, charge, isotope, hydrogens (explicit), wildcard
+-- spec: symbol, aromatic, charge, isotope, hydrogens (explicit), wildcard, map
 function Molecule:add_atom(spec)
   local element = spec.element
   if not element and spec.symbol and spec.symbol ~= "*" then
@@ -44,6 +44,7 @@ function Molecule:add_atom(spec)
     isotope = spec.isotope,
     explicit_hydrogens = spec.hydrogens,
     chirality = spec.chirality,
+    map = spec.map,
     wildcard = spec.wildcard or false,
   }
   self.atoms[atom.index] = atom
@@ -107,6 +108,7 @@ function Molecule:subset(indices)
       isotope = atom.isotope,
       hydrogens = atom.explicit_hydrogens,
       chirality = atom.chirality,
+      map = atom.map,
     })
     if atom._explicit_hydrogens_source ~= nil then
       copy.atoms[added]._explicit_hydrogens_source =
@@ -199,6 +201,7 @@ function Molecule:merge(other)
       isotope = atom.isotope,
       hydrogens = atom.explicit_hydrogens,
       chirality = atom.chirality,
+      map = atom.map,
     })
   end
   for _, bond in ipairs(other.bonds) do

@@ -270,13 +270,14 @@ local selected = chem.from_system(system, { selection = "protein" })
 
 The parser understands the organic subset, aromatic lowercase atoms, branches,
 ring closures (`1`-`9`, `%nn`), `- = # : /`, `.` components, `*`, and bracket
-atoms with isotope, chirality, explicit hydrogens and charge (`[13CH3-]`,
-`[nH]`, `[NH4+]`, `[Fe+2]`; repeated signs such as `++` are also accepted).
-Stereochemistry is stored on the atom but not interpreted.  The writer walks
-the graph deterministically from the lowest unvisited atom, emits ring closures
-with `%nn` digits past nine, preserves isotopes, charges, explicit hydrogens,
-chirality and disconnected components, and raises `chem.smiles:` errors for an
-empty or non-molecule input.
+atoms with isotope, chirality, explicit hydrogens, charge and atom map class
+(`[13CH3-]`, `[nH]`, `[NH4+]`, `[Fe+2]`, `[CH3:1]`; repeated signs such as
+`++` are also accepted).  Stereochemistry is stored on the atom but not
+interpreted; atom map classes are stored as `atom.map` (integer).  The writer
+walks the graph deterministically from the lowest unvisited atom, emits ring
+closures with `%nn` digits past nine, preserves isotopes, charges, explicit
+hydrogens, chirality, atom maps and disconnected components, and raises
+`chem.smiles:` errors for an empty or non-molecule input.
 
 Molecule:
 
@@ -314,7 +315,8 @@ kept.
 `remove_atoms` returns a copy without the listed 1-based atoms, preserving
 the relative order and attributes of the survivors and remapping bonds via
 `subset`; it validates the list, range and repeated indices with
-`chem.molecule:` errors.
+`chem.molecule:` errors.  `subset`, `clone` and `merge` preserve atom map
+classes along with the other atom attributes.
 
 `fragments` returns one independent `Molecule` per connected component,
 ordered by the component's lowest atom index, preserving atom attributes and
