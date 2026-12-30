@@ -226,6 +226,25 @@ test("Molecule clone is independent", function()
   assert_true(copy.bonds[1] ~= original.bonds[1])
 end)
 
+test("Molecule properties survive clone, subset and merge", function()
+  local original = molecule("CCO")
+  original.properties = { NAME = "ethanol", ID = "1" }
+  local clone = original:clone()
+  assert_equal(clone.properties.NAME, "ethanol")
+  clone.properties.NAME = "changed"
+  assert_equal(original.properties.NAME, "ethanol")
+  local subset = original:subset({ 1, 2 })
+  assert_equal(subset.properties.ID, "1")
+
+  local other = molecule("O")
+  other.properties = { ID = "2", TAG = "water" }
+  local merged = original:merge(other)
+  assert_equal(merged.properties.NAME, "ethanol")
+  assert_equal(merged.properties.ID, "2")
+  assert_equal(merged.properties.TAG, "water")
+  assert_equal(original.properties.ID, "1")
+end)
+
 test("Molecule bond lookup and subset errors", function()
   local ethanol = molecule("CCO")
   local bond = ethanol:bond(1, 2)

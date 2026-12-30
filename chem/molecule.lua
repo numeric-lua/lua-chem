@@ -15,6 +15,13 @@ local VALENCE = {
 
 local AROMATIC_ORDER = 1.5
 
+local function copy_properties(properties)
+  if not properties then return nil end
+  local copy = {}
+  for key, value in pairs(properties) do copy[key] = value end
+  return copy
+end
+
 function Molecule.new(opts)
   opts = opts or {}
   return setmetatable({
@@ -22,6 +29,7 @@ function Molecule.new(opts)
     bonds = {},
     n_atoms = 0,
     name = opts.name,
+    properties = copy_properties(opts.properties),
   }, Molecule)
 end
 
@@ -87,7 +95,8 @@ function Molecule:subset(indices)
   if type(indices) ~= "table" then
     error("chem.molecule: subset needs a list of atom indices", 3)
   end
-  local copy = Molecule.new({ name = self.name })
+  local copy = Molecule.new({ name = self.name,
+    properties = self.properties })
   local map = {}
   for _, old in ipairs(indices) do
     local atom = self.atoms[old]
@@ -206,6 +215,12 @@ function Molecule:merge(other)
   end
   for _, bond in ipairs(other.bonds) do
     merged:add_bond(offset + bond.i, offset + bond.j, bond.order, bond.aromatic)
+  end
+  if other.properties then
+    merged.properties = merged.properties or {}
+    for key, value in pairs(other.properties) do
+      merged.properties[key] = value
+    end
   end
   return merged
 end
@@ -623,7 +638,8 @@ function Molecule.from_system(system, opts)
     end
   end
 
-  local molecule = Molecule.new({ name = opts.name or topology.title })
+  local molecule = Molecule.new({ name = opts.name or topology.title,
+    properties = topology.properties })
   for index, atom in ipairs(topology.atoms) do
     local wildcard = atom.symbol == "*"
     molecule:add_atom({

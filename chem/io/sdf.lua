@@ -245,7 +245,7 @@ function SDF.write_molecule(path, molecule, coords, opts)
   end
   write_charges(handle, charged)
   handle:write("M  END\n")
-  write_properties(handle, opts.properties)
+  write_properties(handle, opts.properties or molecule.properties)
   handle:write("$$$$\n")
   handle:close()
   return path

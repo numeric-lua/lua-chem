@@ -53,7 +53,7 @@ returns every record of an SDF file as a list of Systems; `chem.load` on an
 SDF returns the first record.  SDF property blocks (`> <NAME>` / value) are
 stored in `topology.properties`.  `chem.io.sdf.read_molecule`/
 `read_molecules` convert SDF records into `Molecule` objects via
-`Molecule.from_system`.
+`Molecule.from_system`, including their property maps.
 
 Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2, SDF, inpcrd and PSF:
 
@@ -90,9 +90,9 @@ residue names; MOL2 has no chain or insertion column, so `residue_index` is
 written as `subst_id`.  The SDF System writer emits one V2000 record per
 frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
 `M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  Writers
-also emit `opts.properties` or `topology.properties` as SDF property blocks
-after `M  END`, sorted by key.  The existing `chem.io.sdf.write_molecule`
-keeps its 2-D Molecule signature.  The
+also emit `opts.properties`, `topology.properties` or (for molecules)
+`molecule.properties` as SDF property blocks after `M  END`, sorted by key.
+The existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
 inpcrd writer emits a title, NATOM (plus optional time from
 `system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
 6-value box; it stores a single frame and requires `opts.frame` when the
@@ -332,9 +332,12 @@ atom (raising `chem.molecule:` errors for out-of-range atoms).
 `chem.from_system(system, [opts])` (also `chem.molecule.from_system`) builds
 a `Molecule` from a `System` topology, optionally restricted by
 `opts.selection`; it preserves formal charges and bond orders, infers
-aromatic atoms from aromatic/order-1.5 bonds, uses `opts.name` or the
-topology title as the molecule name, and validates the system/selection with
-`chem.molecule:` errors.  Coordinates stay on the System.
+aromatic atoms from aromatic/order-1.5 bonds, copies `topology.properties`
+onto `molecule.properties`, uses `opts.name` or the topology title as the
+molecule name, and validates the system/selection with `chem.molecule:`
+errors.  Coordinates stay on the System.  `Molecule.new({ properties = ... })`,
+`subset`, `clone` and `merge` keep independent property maps (merge overlays
+the other molecule's keys).
 
 `add_hydrogens` returns a new molecule where every implicit or bracket
 hydrogen is materialised as an explicit H atom single-bonded to its parent;

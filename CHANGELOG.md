@@ -171,7 +171,10 @@ All notable changes to `lua-chem` are recorded here.
   appearance and min/max distance/angle metadata;
 - PDB metadata `HEADER` and `REMARK`: reader stores header/remark texts on the
   topology, writer emits them back, and `Topology:subset`/`clone` copy them
-  independently.
+  independently;
+- `Molecule.properties`: property maps are copied by `Molecule.new`/`subset`/
+  `clone`, merged by `merge`, populated by `from_system`/SDF molecule readers,
+  and used as the default SDF `write_molecule` property blocks.
 
 ### Fixed
 

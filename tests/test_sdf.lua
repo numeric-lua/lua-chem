@@ -139,9 +139,20 @@ test("SDF property blocks round-trip on Systems and Molecules", function()
   chem.io.sdf.write_molecule(molecule_path, molecule, nil,
     { name = "ethanol", properties = { ID = "1", TAG = "a" } })
   local back = chem.load(molecule_path)
+  local molecule_back = chem.io.sdf.read_molecule(molecule_path)
   os.remove(molecule_path)
   assert_equal(back.topology.properties.ID, "1")
   assert_equal(back.topology.properties.TAG, "a")
+  assert_equal(molecule_back.properties.ID, "1")
+  assert_equal(molecule_back.properties.TAG, "a")
+
+  local carrying = chem.from_smiles("CCO")
+  carrying.properties = { NAME = "ethanol" }
+  local carrying_path = os.tmpname() .. ".sdf"
+  chem.io.sdf.write_molecule(carrying_path, carrying)
+  local carrying_back = chem.io.sdf.read_molecule(carrying_path)
+  os.remove(carrying_path)
+  assert_equal(carrying_back.properties.NAME, "ethanol")
 end)
 
 test("SDF molecule helpers preserve 3-D coordinates and aromaticity", function()
