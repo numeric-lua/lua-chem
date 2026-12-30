@@ -289,6 +289,38 @@ test("rmsd_series measures each frame against the reference", function()
   assert_near(single[1], 0, 1e-12)
 end)
 
+test("rmsd_series can fit on separate atoms from the reported set", function()
+  local reference = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },
+  }
+  local mobile = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 2 },
+  }
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+    { name = "C4", element = "C" },
+  }, reference)
+  source:add_frame(mobile)
+  local series = analysis.rmsd_series(source,
+    { fit_indices = { 1, 2, 3 } })
+  assert_equal(#series.fit_indices, 3)
+  assert_near(series[2], 0.5, 1e-9)
+  assert_error(function()
+    analysis.rmsd_series(source, { fit_indices = {} })
+  end, "fit_indices is empty")
+  assert_error(function()
+    analysis.rmsd_series(source, { fit_indices = { 1, 2 } })
+  end, "at least three fit")
+  assert_error(function()
+    analysis.rmsd_series(source, { fit_indices = { 1, 2, 99 } })
+  end, "out of range")
+  assert_error(function()
+    analysis.rmsd_series(source, { fit_indices = "bad" })
+  end, "must be a list")
+end)
+
 test("radius_of_gyration returns per-frame values and weights", function()
   local values = analysis.radius_of_gyration(trajectory)
   assert_equal(#values, 2)

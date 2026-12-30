@@ -578,14 +578,15 @@ end
 
 -- Per-frame RMSD against a reference frame.
 --
---   opts.reference  reference frame (default 1)
---   opts.selection  atoms used for fit and RMSD (default all)
---   opts.align      superpose each frame onto the reference (default true);
---                   alignment needs at least three selected atoms when there
---                   is more than one frame
+--   opts.reference    reference frame (default 1)
+--   opts.selection    atoms reported for the RMSD (default all)
+--   opts.fit_indices  atoms used for superposition (default reported)
+--   opts.align        superpose each frame onto the reference (default true);
+--                     alignment needs at least three fit atoms when there
+--                     is more than one frame
 --
 -- Returns an array of RMSD values (reference frame is 0) with `mean`,
--- `reference`, `reported` and `align` fields.
+-- `reference`, `reported`, `fit_indices` and `align` fields.
 function A.rmsd_series(system, opts)
   opts = opts or {}
   local n_frames = system:n_frames()
@@ -604,9 +605,30 @@ function A.rmsd_series(system, opts)
   if #reported == 0 then
     error("chem.analysis: rmsd_series selection is empty", 3)
   end
+  local fit = reported
+  if opts.fit_indices ~= nil then
+    if type(opts.fit_indices) ~= "table" then
+      error("chem.analysis: rmsd_series fit_indices must be a list", 3)
+    end
+    if #opts.fit_indices == 0 then
+      error("chem.analysis: rmsd_series fit_indices is empty", 3)
+    end
+    fit = {}
+    for _, index in ipairs(opts.fit_indices) do
+      if type(index) ~= "number" or index ~= math.floor(index) or
+         index < 1 or index > system:n_atoms() then
+        error(string.format(
+          "chem.analysis: rmsd_series fit atom index %s is out of range",
+          tostring(index)), 3)
+      end
+      fit[#fit + 1] = index
+    end
+  end
   local align = opts.align ~= false
-  if align and n_frames > 1 and #reported < 3 then
-    error("chem.analysis: rmsd_series alignment needs at least three selected atoms", 3)
+  if align and n_frames > 1 and #fit < 3 then
+    local role = opts.fit_indices and "fit" or "selected"
+    error("chem.analysis: rmsd_series alignment needs at least three " ..
+      role .. " atoms", 3)
   end
   local reference = system:frame(reference_index)
   local values = {}
@@ -616,7 +638,10 @@ function A.rmsd_series(system, opts)
     if frame_index == reference_index then
       value = 0
     elseif align then
-      value = Measure.superpose(system:frame(frame_index), reference, reported).rmsd
+      local frame = system:frame(frame_index)
+      local fitted = Measure.transform(frame,
+        Measure.superpose(frame, reference, fit))
+      value = Measure.rmsd(fitted, reference, reported)
     else
       value = Measure.rmsd(system:frame(frame_index), reference, reported)
     end
@@ -626,6 +651,7 @@ function A.rmsd_series(system, opts)
   values.mean = total / n_frames
   values.reference = reference_index
   values.reported = reported
+  values.fit_indices = fit
   values.align = align
   return values
 end

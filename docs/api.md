@@ -654,7 +654,8 @@ chem.analysis.sasa_series(system, { points = 92, selection = "protein" })
 chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
 chem.analysis.rmsd_series(system, {
   reference = 1,             -- frame the series is measured against
-  selection = "name CA",     -- atoms used for fit and RMSD
+  selection = "name CA",     -- atoms reported in the RMSD
+  fit_indices = { 1, 2, 3 }, -- optional separate superposition atoms
   align = true,              -- false for raw coordinate RMSD
 })
 chem.analysis.radius_of_gyration(system, {
@@ -718,8 +719,10 @@ coordinate RMSD instead of pairwise Horn superposition.  Alignment needs at
 least three selected atoms when there is more than one frame.
 
 `rmsd_series` returns one RMSD value per frame relative to `opts.reference`
-(default frame 1, where the value is 0), with `mean`, `reference`, `reported`
-and `align` fields.  `radius_of_gyration` returns one radius of gyration per
+(default frame 1, where the value is 0), with `mean`, `reference`, `reported`,
+`fit_indices` and `align` fields.  `opts.fit_indices` selects separate atoms
+for superposition before evaluating the RMSD over `opts.selection`; it
+defaults to the reported atoms and is validated for non-empty in-range lists.  `radius_of_gyration` returns one radius of gyration per
 frame in Angstrom, with `mean`, `reported` and `mass_weighted` fields; masses
 come from the topology unless `mass_weighted = false` (unit masses).  Both
 functions validate frame count, selection and reference range with

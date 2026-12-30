@@ -203,7 +203,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.pca` variance metadata: `total_variance`, `variance_ratio`
   and `cumulative_variance_ratio` for the returned components;
 - `chem.substructure.count` plus option/limit validation across substructure
-  helpers, and `contains` no longer mutates the caller's options table.
+  helpers, and `contains` no longer mutates the caller's options table;
+- `chem.analysis.rmsd_series` `opts.fit_indices`: separate superposition atoms
+  from the reported RMSD set, with list/range validation and `fit_indices`
+  metadata.
 
 ### Fixed
 
