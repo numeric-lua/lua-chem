@@ -194,6 +194,28 @@ function Fingerprint.tanimoto(first, second)
   return intersection / union
 end
 
+function Fingerprint.tversky(first, second, alpha, beta)
+  if type(first) ~= "table" or type(second) ~= "table" then
+    error("chem.fingerprint: tversky needs two fingerprints", 3)
+  end
+  alpha, beta = alpha or 1, beta or 1
+  if type(alpha) ~= "number" or alpha ~= alpha or alpha < 0 then
+    error("chem.fingerprint: tversky alpha must be a non-negative number", 3)
+  end
+  if type(beta) ~= "number" or beta ~= beta or beta < 0 then
+    error("chem.fingerprint: tversky beta must be a non-negative number", 3)
+  end
+  local intersection = 0
+  for hash in pairs(first) do
+    if second[hash] then intersection = intersection + 1 end
+  end
+  local only_first = count(first) - intersection
+  local only_second = count(second) - intersection
+  local denominator = intersection + alpha * only_first + beta * only_second
+  if denominator == 0 then return 0 end
+  return intersection / denominator
+end
+
 function Fingerprint.dice(first, second)
   if type(first) ~= "table" or type(second) ~= "table" then
     error("chem.fingerprint: dice needs two fingerprints", 3)

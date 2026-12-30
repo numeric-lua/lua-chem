@@ -357,6 +357,7 @@ local fingerprint = chem.fingerprint.morgan(mol, { radius = 2 })
 local paths = chem.fingerprint.path(mol, { max_length = 5 })
 chem.fingerprint.tanimoto(a, b)
 chem.fingerprint.dice(a, b)
+chem.fingerprint.tversky(a, b, alpha, beta)
 chem.fingerprint.size(fingerprint)
 chem.fingerprint.from_smiles("CCO")
 
@@ -374,7 +375,10 @@ chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass`, `descriptors`,
 `max_length` edges (default 5), canonicalised against reversal; it raises
 `chem.fingerprint:` errors for a non-molecule, an empty molecule or a
 non-positive-integer `max_length`.  `tanimoto` and `dice` accept any two
-fingerprint sets and return 0 for two empty sets.
+fingerprint sets and return 0 for two empty sets.  `tversky` accepts optional
+non-negative `alpha`/`beta` weights (both default 1, matching Tanimoto),
+returns 0 for zero denominator and validates fingerprint tables and weights
+with `chem.fingerprint:` errors.
 
 ## Substructure search
 

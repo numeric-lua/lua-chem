@@ -186,7 +186,9 @@ All notable changes to `lua-chem` are recorded here.
 - per-frame XYZ comments: reader stores comments in `system.frame_comments`
   (and `System:add_frame` accepts `opts.comment`), the writer emits each
   comment unless `opts.title` overrides them, and `subset`/`transformed`
-  preserve the comments.
+  preserve the comments;
+- `chem.fingerprint.tversky(a, b [, alpha, beta])`: asymmetric Tversky
+  fingerprint similarity with non-negative weight validation.
 
 ### Fixed
 

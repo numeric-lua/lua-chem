@@ -546,6 +546,28 @@ test("path fingerprints and Dice similarity", function()
     "two fingerprints")
 end)
 
+test("Tversky similarity supports asymmetric weights", function()
+  local fingerprint = chem.fingerprint
+  local first = { a = true, b = true, c = true }
+  local second = { b = true, c = true, d = true, e = true }
+  assert_near(fingerprint.tversky(first, second), 2 / 5, 1e-12)
+  assert_near(fingerprint.tversky(first, second), 
+    fingerprint.tanimoto(first, second), 1e-12)
+  assert_near(fingerprint.tversky(first, second, 1, 0), 2 / 3, 1e-12)
+  assert_near(fingerprint.tversky(first, second, 0, 1), 2 / 4, 1e-12)
+  assert_near(fingerprint.tversky(first, first), 1, 1e-12)
+  assert_near(fingerprint.tversky({}, {}), 0, 1e-12)
+  assert_near(fingerprint.tversky(first, second, 0, 0), 1, 1e-12)
+  assert_error(function() fingerprint.tversky(nil, second) end,
+    "two fingerprints")
+  assert_error(function()
+    fingerprint.tversky(first, second, -1, 1)
+  end, "alpha")
+  assert_error(function()
+    fingerprint.tversky(first, second, 1, "x")
+  end, "beta")
+end)
+
 test("descriptors and Lipinski", function()
   local caffeine = chem.descriptors.calculate(
     chem.from_smiles("Cn1c(=O)c2c(ncn2C)n(C)c1=O"))
