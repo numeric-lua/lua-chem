@@ -243,9 +243,15 @@ m.center_of_mass(points, masses [, indices])
 m.radius_of_gyration(points, masses [, indices])
 m.rmsd(a, b [, indices])
 m.superpose(mobile, reference [, indices])
+m.plane(points [, indices])
 m.transform(points, fit)
 m.degrees(radians)
 ```
+
+`plane` fits a least-squares plane through at least three points and returns
+`{ centroid, normal, rmsd, max_deviation }`; the normal is a unit vector with
+a deterministic sign, `rmsd` and `max_deviation` are distances in Angstrom,
+and invalid/empty selections raise `chem.measure:` errors.
 
 ## Chemistry
 

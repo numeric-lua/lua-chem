@@ -200,6 +200,81 @@ end
 
 Measure._jacobi = jacobi
 
+-- Best-fit plane through points (least squares covariance normal).
+-- Returns { centroid, normal, rmsd, max_deviation }; the normal is a unit
+-- vector with a deterministic sign and rmsd/max_deviation are distances in
+-- Angstrom from the plane.
+function Measure.plane(points, indices)
+  local selected = {}
+  if indices then
+    for _, index in ipairs(indices) do
+      local point = points[index]
+      if not point then
+        error(string.format(
+          "chem.measure: plane point index %s is out of range",
+          tostring(index)), 3)
+      end
+      selected[#selected + 1] = point
+    end
+  else
+    for index = 1, #points do selected[#selected + 1] = points[index] end
+  end
+  if #selected < 3 then
+    error("chem.measure: plane needs at least three points", 3)
+  end
+
+  local cx, cy, cz = 0, 0, 0
+  for _, point in ipairs(selected) do
+    cx, cy, cz = cx + point[1], cy + point[2], cz + point[3]
+  end
+  cx, cy, cz = cx / #selected, cy / #selected, cz / #selected
+
+  local covariance = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } }
+  for _, point in ipairs(selected) do
+    local delta = { point[1] - cx, point[2] - cy, point[3] - cz }
+    for i = 1, 3 do
+      for j = 1, 3 do
+        covariance[i][j] = covariance[i][j] + delta[i] * delta[j]
+      end
+    end
+  end
+  local values, vectors = jacobi(covariance, 100)
+  local smallest = 1
+  for i = 2, 3 do
+    if values[i] < values[smallest] then smallest = i end
+  end
+  local nx, ny, nz = vectors[1][smallest], vectors[2][smallest],
+    vectors[3][smallest]
+  local length = sqrt(nx * nx + ny * ny + nz * nz)
+  if length == 0 then
+    nx, ny, nz = 0, 0, 1
+  else
+    nx, ny, nz = nx / length, ny / length, nz / length
+  end
+  local tolerance = 1e-15
+  if nx < -tolerance or
+     (abs(nx) <= tolerance and ny < -tolerance) or
+     (abs(nx) <= tolerance and abs(ny) <= tolerance and nz < 0) then
+    nx, ny, nz = -nx, -ny, -nz
+  end
+
+  local sum, max_deviation = 0, 0
+  for _, point in ipairs(selected) do
+    local deviation = (point[1] - cx) * nx + (point[2] - cy) * ny +
+      (point[3] - cz) * nz
+    sum = sum + deviation * deviation
+    if abs(deviation) > max_deviation then
+      max_deviation = abs(deviation)
+    end
+  end
+  return {
+    centroid = { cx, cy, cz },
+    normal = { nx, ny, nz },
+    rmsd = sqrt(sum / #selected),
+    max_deviation = max_deviation,
+  }
+end
+
 -- Horn quaternion superposition: returns rotation (3x3), translation, and
 -- the RMSD after fitting mobile onto reference.
 function Measure.superpose(mobile, reference, indices)

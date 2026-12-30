@@ -134,7 +134,10 @@ All notable changes to `lua-chem` are recorded here.
   lookup;
 - `chem.analysis.contact_map(system, cutoff, opts)`: per-pair frame contact
   occupancy matrix with selections, optional self-pairs, metadata fields and
-  cutoff/frame/selection validation.
+  cutoff/frame/selection validation;
+- `chem.measure.plane(points [, indices])`: least-squares plane fit returning
+  centroid, deterministic unit normal, RMSD and maximum deviation with
+  minimum-point and index validation.
 
 ### Fixed
 

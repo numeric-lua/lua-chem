@@ -77,6 +77,51 @@ test("System:superpose_to validates the atom count", function()
   assert_error(function() one:superpose_to(two) end, "same atom count")
 end)
 
+test("plane fits planar, tilted and nonplanar points", function()
+  local square = {
+    { 0, 0, 2 }, { 1, 0, 2 }, { 1, 1, 2 }, { 0, 1, 2 },
+  }
+  local flat = measure.plane(square)
+  assert_near(flat.centroid[1], 0.5, 1e-12)
+  assert_near(flat.centroid[2], 0.5, 1e-12)
+  assert_near(flat.centroid[3], 2, 1e-12)
+  assert_near(flat.normal[1], 0, 1e-9)
+  assert_near(flat.normal[2], 0, 1e-9)
+  assert_near(flat.normal[3], 1, 1e-9)
+  assert_near(flat.rmsd, 0, 1e-12)
+  assert_near(flat.max_deviation, 0, 1e-12)
+
+  local tilted = {
+    { 0, 0, 0 }, { 1, 0, 1 }, { 0, 1, 0 }, { 1, 1, 1 },
+  }
+  local slope = measure.plane(tilted)
+  assert_near(slope.rmsd, 0, 1e-9)
+  assert_near(slope.normal[1], 1 / math.sqrt(2), 1e-9)
+  assert_near(slope.normal[2], 0, 1e-9)
+  assert_near(slope.normal[3], -1 / math.sqrt(2), 1e-9)
+
+  local nonplanar = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },
+  }
+  local fit = measure.plane(nonplanar)
+  assert_near(fit.normal[1], 1 / math.sqrt(3), 1e-9)
+  assert_near(fit.normal[2], 1 / math.sqrt(3), 1e-9)
+  assert_near(fit.normal[3], 1 / math.sqrt(3), 1e-9)
+  assert_near(fit.rmsd, 0.25, 1e-9)
+  assert_near(fit.max_deviation, math.sqrt(3) / 4, 1e-9)
+
+  local subset = measure.plane(nonplanar, { 1, 2, 3 })
+  assert_near(subset.rmsd, 0, 1e-9)
+  assert_near(subset.centroid[1], 1 / 3, 1e-12)
+
+  assert_error(function()
+    measure.plane({ { 0, 0, 0 }, { 1, 0, 0 } })
+  end, "at least three")
+  assert_error(function()
+    measure.plane(nonplanar, { 1, 2, 99 })
+  end, "out of range")
+end)
+
 test("System:transformed applies a fit without mutating the source", function()
   local source = chem.system({
     { name = "C1", element = "C" },
