@@ -39,12 +39,26 @@ function Substructure.compile(pattern)
   return SMARTS.parse(pattern)
 end
 
+local function validate_options(opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.substructure: options must be a table", 3)
+  end
+  opts = opts or {}
+  local limit = opts.limit
+  if limit == nil then return 1000 end
+  if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 then
+    error("chem.substructure: limit must be a positive integer", 3)
+  end
+  return limit
+end
+
 -- Returns a list of matches; each match maps pattern atom index -> target
--- atom index (1-based).
+-- atom index (1-based).  opts.limit defaults to 1000 and must be a positive
+-- integer.
 function Substructure.match(molecule, pattern, opts)
+  local limit = validate_options(opts)
   opts = opts or {}
   pattern = Substructure.compile(pattern)
-  local limit = opts.limit or 1000
 
   local candidates = {}
   for p = 1, pattern.n_atoms do
@@ -102,9 +116,16 @@ function Substructure.match(molecule, pattern, opts)
 end
 
 function Substructure.contains(molecule, pattern, opts)
-  opts = opts or {}
-  opts.limit = 1
-  return #Substructure.match(molecule, pattern, opts) > 0
+  validate_options(opts)
+  local options = {}
+  for key, value in pairs(opts or {}) do options[key] = value end
+  options.limit = 1
+  return #Substructure.match(molecule, pattern, options) > 0
+end
+
+-- Number of matches, respecting opts.limit (default 1000).
+function Substructure.count(molecule, pattern, opts)
+  return #Substructure.match(molecule, pattern, opts)
 end
 
 -- Matched target atoms for a pattern, deduplicated and sorted.

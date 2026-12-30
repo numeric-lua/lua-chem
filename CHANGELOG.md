@@ -201,7 +201,9 @@ All notable changes to `lua-chem` are recorded here.
   `system.frame_comments`, and the writer prefers `opts.title`, then the
   frame comment, then the topology title;
 - `chem.analysis.pca` variance metadata: `total_variance`, `variance_ratio`
-  and `cumulative_variance_ratio` for the returned components.
+  and `cumulative_variance_ratio` for the returned components;
+- `chem.substructure.count` plus option/limit validation across substructure
+  helpers, and `contains` no longer mutates the caller's options table.
 
 ### Fixed
 
