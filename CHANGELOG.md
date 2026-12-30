@@ -121,7 +121,10 @@ All notable changes to `lua-chem` are recorded here.
   validating the 3x3 rotation and 3-value translation;
 - `chem.analysis.cluster` linkage option: `average` (default UPGMA), `single`
   and `complete` inter-cluster distances, validation of unknown linkage names
-  and a `linkage` field in the result.
+  and a `linkage` field in the result;
+- `Molecule:remove_atoms(indices)`: returns a copy without the listed 1-based
+  atoms, preserving survivor order/attributes and remapping bonds, with list,
+  range and duplicate validation.
 
 ### Fixed
 

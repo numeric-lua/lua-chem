@@ -274,6 +274,7 @@ mol:is_in_ring(atom)
 mol:neighbors(atom), mol:degree(atom)
 mol:bond(i, j)                 -- bond between i and j, or nil
 mol:subset(indices)            -- new Molecule, atoms reindexed 1..n
+mol:remove_atoms(indices)      -- new Molecule without the given atoms
 mol:clone()                    -- independent copy
 mol:fragments()                -- connected components as Molecules
 mol:merge(other)               -- new Molecule: self followed by other
@@ -290,6 +291,11 @@ mol:to_smiles()
 1-based atom order, and preserves charge, isotope, explicit hydrogens,
 chirality and wildcard state; bonds survive only when both endpoints are
 kept.
+
+`remove_atoms` returns a copy without the listed 1-based atoms, preserving
+the relative order and attributes of the survivors and remapping bonds via
+`subset`; it validates the list, range and repeated indices with
+`chem.molecule:` errors.
 
 `fragments` returns one independent `Molecule` per connected component,
 ordered by the component's lowest atom index, preserving atom attributes and

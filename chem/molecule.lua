@@ -129,6 +129,31 @@ function Molecule:clone()
   return self:subset(indices)
 end
 
+-- Copy with the given 1-based atom indices removed; remaining atoms keep
+-- their relative order and attributes, and bonds are remapped by subset.
+function Molecule:remove_atoms(indices)
+  if type(indices) ~= "table" then
+    error("chem.molecule: remove_atoms needs a list of atom indices", 3)
+  end
+  local removed = {}
+  for _, index in ipairs(indices) do
+    if not self.atoms[index] then
+      error(string.format("chem.molecule: remove_atoms index %s is out of range",
+        tostring(index)), 3)
+    end
+    if removed[index] then
+      error(string.format("chem.molecule: remove_atoms index %s is repeated",
+        tostring(index)), 3)
+    end
+    removed[index] = true
+  end
+  local keep = {}
+  for index = 1, self.n_atoms do
+    if not removed[index] then keep[#keep + 1] = index end
+  end
+  return self:subset(keep)
+end
+
 -- Connected components as independent Molecules, ordered by their lowest
 -- atom index; each fragment preserves atom attributes and internal bonds.
 function Molecule:fragments()
