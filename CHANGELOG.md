@@ -165,7 +165,10 @@ All notable changes to `lua-chem` are recorded here.
   reported atoms and overall residue-mean metadata;
 - viewer scene frame metadata: `scene.time` from `system.times[frame]` and
   `scene.cell` now prefers the frame's own `system.boxes[frame]` before the
-  topology unit cell.
+  topology unit cell;
+- `chem.analysis.hbond_occupancy(system, opts)`: multi-frame explicit-hydrogen
+  hydrogen-bond occupancy with per-triple frame counts, frequencies, first
+  appearance and min/max distance/angle metadata.
 
 ### Fixed
 

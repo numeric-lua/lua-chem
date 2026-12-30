@@ -405,6 +405,63 @@ function A.hbond_pairs(system, opts)
   return pairs_found
 end
 
+-- Hydrogen-bond occupancy across every frame of a trajectory.
+--
+-- Geometry options are forwarded to hbond_pairs (opts.frame is ignored).
+-- Returns entries { donor, hydrogen, acceptor, frames, frequency,
+-- first_frame, min_distance, max_distance, min_angle, max_angle } ordered
+-- by first appearance, plus `frames`, `cutoff` and `min_angle_degrees`.
+function A.hbond_occupancy(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: hbond_occupancy needs at least one frame", 3)
+  end
+  local frame_opts = {}
+  for key, value in pairs(opts) do
+    if key ~= "frame" then frame_opts[key] = value end
+  end
+  local entries, order = {}, {}
+  for frame_index = 1, n_frames do
+    frame_opts.frame = frame_index
+    local found = A.hbond_pairs(system, frame_opts)
+    for _, item in ipairs(found) do
+      local key = item.donor .. ":" .. item.hydrogen .. ":" .. item.acceptor
+      local entry = entries[key]
+      if not entry then
+        entry = {
+          donor = item.donor,
+          hydrogen = item.hydrogen,
+          acceptor = item.acceptor,
+          frames = 0,
+          frequency = 0,
+          first_frame = frame_index,
+          min_distance = item.distance,
+          max_distance = item.distance,
+          min_angle = item.angle,
+          max_angle = item.angle,
+        }
+        entries[key] = entry
+        order[#order + 1] = entry
+      end
+      entry.frames = entry.frames + 1
+      if item.distance < entry.min_distance then
+        entry.min_distance = item.distance
+      end
+      if item.distance > entry.max_distance then
+        entry.max_distance = item.distance
+      end
+      if item.angle < entry.min_angle then entry.min_angle = item.angle end
+      if item.angle > entry.max_angle then entry.max_angle = item.angle end
+    end
+  end
+  for _, entry in ipairs(order) do entry.frequency = entry.frames / n_frames end
+  order.frames = n_frames
+  order.cutoff = opts.cutoff or 2.5
+  order.min_angle_degrees = opts.min_angle_degrees or 120
+  return order
+end
+
 -- Minimum image distance inside an orthorhombic box.
 function A.minimum_image_distance(a, b, box)
   if not box or not box.a then

@@ -391,6 +391,47 @@ test("hbond_pairs errors are explicit", function()
   end, "min_angle")
 end)
 
+test("hbond_occupancy aggregates hydrogen bonds across frames", function()
+  local system = chem.system({
+    { name = "N1", element = "N" },
+    { name = "H1", element = "H" },
+    { name = "O1", element = "O" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 2.5, 0, 0 } })
+  system.topology:add_bond(1, 2)
+  system:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 2.0, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 20, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 3.0, 0, 0 } })
+
+  local occupancy = analysis.hbond_occupancy(system)
+  assert_equal(#occupancy, 1)
+  local entry = occupancy[1]
+  assert_equal(entry.donor, 1)
+  assert_equal(entry.hydrogen, 2)
+  assert_equal(entry.acceptor, 3)
+  assert_equal(entry.frames, 3)
+  assert_near(entry.frequency, 0.75, 1e-9)
+  assert_equal(entry.first_frame, 1)
+  assert_near(entry.min_distance, 1.0, 1e-9)
+  assert_near(entry.max_distance, 2.0, 1e-9)
+  assert_near(entry.min_angle, math.pi, 1e-9)
+  assert_near(entry.max_angle, math.pi, 1e-9)
+  assert_equal(occupancy.frames, 4)
+  assert_near(occupancy.cutoff, 2.5, 1e-9)
+  assert_near(occupancy.min_angle_degrees, 120, 1e-9)
+
+  local short = analysis.hbond_occupancy(system, { cutoff = 1.2 })
+  assert_equal(#short, 1)
+  assert_equal(short[1].frames, 1)
+  assert_near(short[1].frequency, 0.25, 1e-9)
+
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.hbond_occupancy(empty) end,
+    "at least one frame")
+  assert_error(function()
+    analysis.hbond_occupancy(system, { cutoff = 0 })
+  end, "cutoff")
+end)
+
 test("pca finds the dominant mode and preserves metadata", function()
   local motion = chem.system({
     { name = "C1", element = "C" },
