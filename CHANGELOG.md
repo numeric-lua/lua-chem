@@ -127,7 +127,11 @@ All notable changes to `lua-chem` are recorded here.
   range and duplicate validation;
 - `chem.io.sdf.read_molecule`/`read_molecules` and 3-D `write_molecule`:
   convert SDF records to Molecules (preserving charges, bond orders and
-  aromaticity) and write the third coordinate when coordinates provide it.
+  aromaticity) and write the third coordinate when coordinates provide it;
+- `Topology:residue_of(atom)`, `Topology:residue_atoms(index)` and
+  `Topology:residue_by_id(chain, resseq [, insertion])`: residue navigation
+  with atom/residue validation, copied atom-index lists and insertion-aware
+  lookup.
 
 ### Fixed
 

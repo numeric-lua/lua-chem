@@ -156,6 +156,40 @@ test("PDB altloc option selects the kept conformer", function()
     "single character")
 end)
 
+test("Topology residue navigation helpers", function()
+  local topology = system.topology
+  local first = topology:residue_of(1)
+  assert_equal(first.index, 1)
+  assert_equal(first.name, "ALA")
+  assert_equal(first.chain, "A")
+  assert_equal(topology:residue_of(15).name, "HOH")
+
+  local atoms = topology:residue_atoms(1)
+  assert_equal(#atoms, 5)
+  assert_equal(atoms[1], 1)
+  assert_equal(atoms[5], 5)
+  atoms[1] = 99
+  assert_equal(topology:residue_atoms(1)[1], 1)
+  assert_equal(#topology:residue_atoms(4), 1)
+
+  assert_equal(topology:residue_by_id("A", 2).name, "GLY")
+  assert_equal(topology:residue_by_id("W", 1).name, "HOH")
+  assert_equal(topology:residue_by_id("A", 99), nil)
+
+  local inserted = chem.Topology.new()
+  inserted:add_atom({ name = "N", element = "N", residue_name = "ALA",
+    chain = "A", resseq = 5, insertion = "B" })
+  inserted:add_atom({ name = "CA", element = "C", residue_name = "ALA",
+    chain = "A", resseq = 5, insertion = "B" })
+  local residue = inserted:residue_by_id("A", 5, "B")
+  assert_equal(residue.index, 1)
+  assert_equal(#inserted:residue_atoms(1), 2)
+
+  assert_error(function() topology:residue_of(99) end, "out of range")
+  assert_error(function() topology:residue_atoms(99) end, "out of range")
+  assert_error(function() topology:residue_atoms(0) end, "out of range")
+end)
+
 test("Topology bond adjacency helpers", function()
   local topology = chem.Topology.new()
   for index = 1, 4 do

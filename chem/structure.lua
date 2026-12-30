@@ -178,6 +178,34 @@ function Topology:residue(index)
   return self.residues[index]
 end
 
+local function check_residue(topology, index)
+  if not topology.residues[index] then
+    error(string.format("chem.topology: residue %s is out of range",
+      tostring(index)), 3)
+  end
+end
+
+-- Residue record containing a validated atom index.
+function Topology:residue_of(atom_index)
+  check_atom(self, atom_index)
+  return self.residues[self.atoms[atom_index].residue_index]
+end
+
+-- Copy of a residue's 1-based atom indices.
+function Topology:residue_atoms(residue_index)
+  check_residue(self, residue_index)
+  local result = {}
+  for position, atom_index in ipairs(self.residues[residue_index].atoms) do
+    result[position] = atom_index
+  end
+  return result
+end
+
+-- Residue lookup by chain identifier, sequence number and insertion code.
+function Topology:residue_by_id(chain, resseq, insertion)
+  return self.residue_map[key_for(chain, resseq, insertion)]
+end
+
 function Topology:chain_ids()
   local seen, order = {}, {}
   for _, residue in ipairs(self.residues) do

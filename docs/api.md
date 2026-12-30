@@ -192,6 +192,9 @@ which atoms enter the calculation. `superpose_to` returns:
 system.topology:atom(i)              -- name, element, symbol, mass, residue_*
 system.topology:atom_by_name("CA" [, residue_index])
 system.topology:residue(i)           -- name, chain, resseq, atoms
+system.topology:residue_of(atom)     -- residue record containing atom
+system.topology:residue_atoms(i)     -- copy of residue atom indices
+system.topology:residue_by_id(chain, resseq [, insertion])
 system.topology:chain_ids()          -- ordered chain identifiers
 system.topology:chains()             -- {id, residues, n_atoms}
 system.topology:add_atom{...}
@@ -212,6 +215,10 @@ The bond helpers validate atom indices with `chem.topology:` errors.  `bond`
 is orientation-insensitive, `is_bonded` returns a boolean (false for an atom
 paired with itself), `bonds_of` preserves `topology.bonds` order and
 `neighbors` deduplicates and sorts bonded atom indices ascending.
+`residue_of` returns the residue table for a validated atom index,
+`residue_atoms` returns a copy of the residue's atom indices and validates the
+residue index, and `residue_by_id` resolves chain/resseq/insertion through
+the residue map (returning nil when absent).
 
 ## Elements
 
