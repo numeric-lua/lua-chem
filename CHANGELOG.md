@@ -188,7 +188,9 @@ All notable changes to `lua-chem` are recorded here.
   comment unless `opts.title` overrides them, and `subset`/`transformed`
   preserve the comments;
 - `chem.fingerprint.tversky(a, b [, alpha, beta])`: asymmetric Tversky
-  fingerprint similarity with non-negative weight validation.
+  fingerprint similarity with non-negative weight validation;
+- `chem.analysis.cluster` result `representatives`: medoid frame per cluster
+  (lowest mean intra-cluster RMSD, ties by lowest frame index).
 
 ### Fixed
 

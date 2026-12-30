@@ -825,9 +825,11 @@ end
 --                     there is more than one frame
 --   opts.linkage      "average" (UPGMA, default), "single" or "complete"
 --
--- Returns { clusters, assignment, n_clusters, cutoff, linkage, reported,
--- rmsd }.  Clusters are sorted lists of 1-based frame indices ordered by
--- their first frame; `assignment[frame]` is the 1-based cluster index.
+-- Returns { clusters, assignment, representatives, n_clusters, cutoff,
+-- linkage, reported, rmsd }.  Clusters are sorted lists of 1-based frame
+-- indices ordered by their first frame; `assignment[frame]` is the 1-based
+-- cluster index and `representatives[cluster]` is the medoid frame (lowest
+-- mean intra-cluster RMSD, ties broken by the lowest frame index).
 function A.cluster(system, cutoff, opts)
   opts = opts or {}
   if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
@@ -899,14 +901,29 @@ function A.cluster(system, cutoff, opts)
 
   table.sort(active, function(a, b) return a[1] < b[1] end)
   local assignment = {}
+  local representatives = {}
   for cluster_index, members in ipairs(active) do
     for _, frame_index in ipairs(members) do
       assignment[frame_index] = cluster_index
     end
+    local best_frame, best_score
+    for _, candidate in ipairs(members) do
+      local total = 0
+      for _, other in ipairs(members) do
+        if other ~= candidate then total = total + matrix[candidate][other] end
+      end
+      local score = #members > 1 and total / (#members - 1) or 0
+      if not best_frame or score < best_score - 1e-12 or
+         (math.abs(score - best_score) <= 1e-12 and candidate < best_frame) then
+        best_frame, best_score = candidate, score
+      end
+    end
+    representatives[cluster_index] = best_frame
   end
   return {
     clusters = active,
     assignment = assignment,
+    representatives = representatives,
     n_clusters = #active,
     cutoff = cutoff,
     linkage = linkage,

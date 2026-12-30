@@ -731,8 +731,10 @@ the linkage distance is at most `cutoff` (in Angstrom).  `opts.linkage` is
 `"complete"` (maximum inter-cluster distance); unknown values raise
 `chem.analysis:` errors.  It returns `clusters` (sorted lists of 1-based frame
 indices ordered by first frame), `assignment` (frame -> 1-based cluster
-index), `n_clusters`, `cutoff`, `linkage`, `reported` (selected atom indices)
-and `rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least three
+index), `representatives` (cluster -> medoid frame with lowest mean
+intra-cluster RMSD, ties broken by lowest frame index), `n_clusters`, `cutoff`,
+`linkage`, `reported` (selected atom indices) and `rmsd` (symmetric
+frame-by-frame matrix).  Alignment needs at least three
 selected atoms when there is more than one frame.
 
 ## Errors
