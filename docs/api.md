@@ -599,6 +599,7 @@ chem.analysis.rmsf(system, {
   fit_indices = { 1, 2, 3 }, -- atoms used for the fit
   align = true,              -- false to skip superposition
 })
+chem.analysis.rmsf_by_residue(system, { selection = "name CA" })
 
 chem.analysis.distance_matrix(system, frame, "name CA", "name CA")
 chem.analysis.distance_series(system, 1, 2)      -- Angstrom per frame
@@ -649,8 +650,11 @@ returns total areas per frame with `mean`, `reported`, `probe` and `points`
 metadata, validating frames, selection, probe and point count.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
-indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
-unordered pair.  `contact_map` returns a rows x columns matrix of fractions
+indices.  `rmsf_by_residue` groups those reported atoms by `residue_index`
+into `{ index, name, atoms, mean, max }` entries ordered by residue, plus
+`reported` atom indices and the mean of residue means; empty selections raise
+`chem.analysis:` errors.  `contact_pairs` returns `{i, j, min, max, frames}`
+entries, one per unordered pair.  `contact_map` returns a rows x columns matrix of fractions
 of frames in which each selected pair is within `cutoff` Angstrom, with
 `first`, `second`, `frames`, `cutoff` and `exclude_self` metadata; it
 validates cutoff, frame count and non-empty selections.

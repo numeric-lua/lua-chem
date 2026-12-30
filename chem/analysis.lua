@@ -78,6 +78,55 @@ function A.rmsf(system, opts)
   return result
 end
 
+-- Per-residue RMSF summaries grouped from the per-atom RMSF report.
+--
+-- Returns an array of { index, name, atoms, mean, max } entries ordered by
+-- residue index, plus `reported` (atom indices) and `mean` (mean of residue
+-- means).  Empty selections raise a chem.analysis error.
+function A.rmsf_by_residue(system, opts)
+  opts = opts or {}
+  local atom_values = A.rmsf(system, opts)
+  if #atom_values.reported == 0 then
+    error("chem.analysis: rmsf_by_residue selection is empty", 3)
+  end
+  local entries, order = {}, {}
+  for _, atom_index in ipairs(atom_values.reported) do
+    local atom = system.topology:atom(atom_index)
+    local residue_index = atom.residue_index
+    local entry = entries[residue_index]
+    if not entry then
+      entry = {
+        index = residue_index,
+        name = atom.residue_name or "UNK",
+        atoms = {},
+        sum = 0,
+        count = 0,
+        max = 0,
+      }
+      entries[residue_index] = entry
+      order[#order + 1] = residue_index
+    end
+    local value = atom_values[atom_index]
+    entry.atoms[#entry.atoms + 1] = atom_index
+    entry.sum = entry.sum + value
+    entry.count = entry.count + 1
+    if value > entry.max then entry.max = value end
+  end
+  table.sort(order)
+  local result = {}
+  local residue_total = 0
+  for position, residue_index in ipairs(order) do
+    local entry = entries[residue_index]
+    entry.mean = entry.sum / entry.count
+    entry.sum, entry.count = nil, nil
+    residue_total = residue_total + entry.mean
+    result[position] = entry
+  end
+  result.reported = atom_values.reported
+  result.mean = residue_total / #result
+  return result
+end
+
 local function series_index(system, name, index)
   if type(index) ~= "number" or index ~= math.floor(index) or
      index < 1 or index > system:n_atoms() then

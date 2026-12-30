@@ -159,7 +159,10 @@ All notable changes to `lua-chem` are recorded here.
 - expanded descriptor report: `element_counts`/`ring_sizes`/`heteroatoms`
   fields in `chem.descriptors.calculate`, standalone
   `chem.descriptors.element_counts` and `ring_sizes` helpers, and Lipinski
-  `violations` names.
+  `violations` names;
+- `chem.analysis.rmsf_by_residue(system, opts)`: groups per-atom RMSF into
+  residue entries with `index`, `name`, `atoms`, `mean` and `max`, plus
+  reported atoms and overall residue-mean metadata.
 
 ### Fixed
 
