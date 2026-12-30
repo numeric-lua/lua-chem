@@ -196,7 +196,10 @@ All notable changes to `lua-chem` are recorded here.
 - Molecule format atom types: `atom.type` is preserved by
   `Molecule:subset`/`clone`/`merge` and `from_system`, and
   `chem.io.mol2.read_molecule` converts the first MOL2 frame including SYBYL
-  types.
+  types;
+- per-frame GRO titles: the reader stores each frame's title in
+  `system.frame_comments`, and the writer prefers `opts.title`, then the
+  frame comment, then the topology title.
 
 ### Fixed
 

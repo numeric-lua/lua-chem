@@ -77,12 +77,14 @@ symbols, per-frame comments and coordinates, one count/comment block per
 frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
 topology title, and raises `chem.io.xyz: system has no frames`
 or `... no atoms` instead of writing a file the reader cannot load.  The GRO writer emits
-title, count, fixed-width atom and box lines per frame, converts Angstrom to
-nm, and uses each frame's box or the topology unit cell; rectangular cells
-use the three-value box line and triclinic cells use the nine-value GROMACS
-vector order.  The reader converts both forms into `{a, b, c, alpha, beta,
-gamma}` boxes, exposes the first box as `topology.unit_cell` and keeps every
-box in `system.boxes`.
+per-frame title (preferring `opts.title`, then `system.frame_comments[frame]`,
+then the topology title), count, fixed-width atom and box lines per frame,
+converts Angstrom to nm, and uses each frame's box or the topology unit cell;
+rectangular cells use the three-value box line and triclinic cells use the
+nine-value GROMACS vector order.  The reader converts both forms into
+`{a, b, c, alpha, beta, gamma}` boxes, exposes the first box as
+`topology.unit_cell`, keeps every box in `system.boxes`, and stores each
+frame's title in `system.frame_comments`.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
 author and label identifiers and `_struct_conn` covalent links, so models,
 unit cell, title and bonds round-trip through the reader.  The MOL2 writer

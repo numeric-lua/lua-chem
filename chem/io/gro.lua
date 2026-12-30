@@ -96,7 +96,7 @@ function GRO.parse(text, opts)
     lines[#lines + 1] = line
   end
 
-  local topology, frames, boxes = nil, {}, {}
+  local topology, frames, boxes, titles = nil, {}, {}, {}
   local position = 1
   while position <= #lines and lines[position]:gsub("%s", "") ~= "" do
     local title = lines[position]:gsub("%s+$", "")
@@ -139,6 +139,7 @@ function GRO.parse(text, opts)
     end
     position = position + count
     frames[#frames + 1] = frame
+    titles[#frames] = title
     local box
     if position <= #lines and lines[position]:match("^%s*[-%d%.]+%s+[-%d%.]+") then
       box = parse_box(lines[position])
@@ -164,7 +165,7 @@ function GRO.parse(text, opts)
         "chem.io.gro: frame %d has %d coordinates for %d atoms",
         index, #frame, topology.n_atoms), 3)
     end
-    system:add_frame(frame, { box = boxes[index] })
+    system:add_frame(frame, { box = boxes[index], comment = titles[index] })
   end
   return system
 end
@@ -210,10 +211,13 @@ function GRO.write(path, system, opts)
   if not handle then
     error("chem.io.gro: cannot write " .. path .. ": " .. tostring(open_error), 3)
   end
-  local title = opts.title or system.topology.title or "lua-chem"
-  title = title:gsub("[\r\n]+", " ")
-
   for frame_index = 1, system:n_frames() do
+    local title = opts.title
+    if title == nil and system.frame_comments then
+      title = system.frame_comments[frame_index]
+    end
+    if title == nil then title = system.topology.title or "lua-chem" end
+    title = tostring(title):gsub("[\r\n]+", " ")
     handle:write(title, "\n")
     handle:write(string.format("%5d\n", system:n_atoms()))
     for index, atom in ipairs(system.topology.atoms) do

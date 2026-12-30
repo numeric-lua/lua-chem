@@ -47,6 +47,25 @@ test("GRO writer round-trips a multi-frame system with boxes", function()
   assert_near(copy.boxes[2].c, 20, 1e-4)
 end)
 
+test("GRO preserves per-frame title comments", function()
+  local custom = chem.system(
+    { { name = "OW", element = "O", residue_name = "WAT" } },
+    { { 0, 0, 0 } }, { title = "first title" })
+  custom:add_frame({ { 1, 0, 0 } },
+    { comment = "second title", box = { a = 20, b = 20, c = 20 } })
+  local path = os.tmpname() .. ".gro"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  assert_equal(copy.topology.title, "first title")
+  assert_equal(copy.frame_comments[1], "first title")
+  assert_equal(copy.frame_comments[2], "second title")
+  chem.save(path, custom, { title = "override" })
+  local overridden = chem.load(path)
+  os.remove(path)
+  assert_equal(overridden.frame_comments[1], "override")
+  assert_equal(overridden.frame_comments[2], "override")
+end)
+
 test("GRO writer rejects empty systems and supports explicit format", function()
   local path = os.tmpname()
   local empty = chem.System.new(chem.Topology.new())
