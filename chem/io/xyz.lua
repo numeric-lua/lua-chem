@@ -13,7 +13,7 @@ function XYZ.parse(text, opts)
     lines[#lines + 1] = line
   end
 
-  local topology, frames = nil, {}
+  local topology, frames, comments = nil, {}, {}
   local position, comment = 1, nil
   while position <= #lines do
     local count_text = lines[position]:gsub("%s", "")
@@ -59,6 +59,7 @@ function XYZ.parse(text, opts)
       end
       position = position + count
       frames[#frames + 1] = frame
+      comments[#comments + 1] = comment
     end
   end
 
@@ -73,7 +74,7 @@ function XYZ.parse(text, opts)
         "chem.io.xyz: frame %d has %d atoms, expected %d",
         index, #frame, topology.n_atoms), 3)
     end
-    system:add_frame(frame)
+    system:add_frame(frame, { comment = comments[index] })
   end
   return system
 end
@@ -109,9 +110,13 @@ function XYZ.write(path, system, opts)
   if not handle then
     error("chem.io.xyz: cannot write " .. path .. ": " .. tostring(open_error), 3)
   end
-  local title = opts.title or system.topology.title or ""
-  title = title:gsub("[\r\n]+", " "):sub(1, 200)
   for frame_index = 1, system:n_frames() do
+    local title = opts.title
+    if title == nil and system.frame_comments then
+      title = system.frame_comments[frame_index]
+    end
+    if title == nil then title = system.topology.title or "" end
+    title = tostring(title):gsub("[\r\n]+", " "):sub(1, 200)
     handle:write(string.format("%d\n%s\n", system:n_atoms(), title))
     for index, atom in ipairs(system.topology.atoms) do
       local x, y, z = system:position(frame_index, index)

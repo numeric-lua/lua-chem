@@ -72,8 +72,10 @@ chem.save("trajectory", system, { format = "xyz" })
 The PDB writer keeps atoms, bonds, the unit cell, the title, `HEADER` text and
 `REMARK` lines, preserves insertion code, altloc, occupancy, B-factor, segid,
 element and formal charge columns, emits `TER` records between chains and
-rejects systems without atoms or frames.  The XYZ writer keeps only element symbols and coordinates, one
-count/comment block per frame; it raises `chem.io.xyz: system has no frames`
+rejects systems without atoms or frames.  The XYZ writer keeps only element
+symbols, per-frame comments and coordinates, one count/comment block per
+frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
+topology title, and raises `chem.io.xyz: system has no frames`
 or `... no atoms` instead of writing a file the reader cannot load.  The GRO writer emits
 title, count, fixed-width atom and box lines per frame, converts Angstrom to
 nm, and uses each frame's box or the topology unit cell; rectangular cells
@@ -108,14 +110,14 @@ the supported list.
 A `System` is a `Topology` plus zero or more coordinate frames.
 
 ```lua
-system.topology, system.frames, system.times, system.boxes
+system.topology, system.frames, system.times, system.boxes, system.frame_comments
 system:n_atoms()
 system:n_frames()
 system:frame(i)                -- array of {x, y, z}
 system:coordinates(i)          -- alias for frame(i)
 system:xyz(i)                  -- flat {x1, y1, z1, x2, ...}
 system:position(frame, atom)   -- x, y, z
-system:add_frame(coordinates [, { time = t, box = cell }])
+system:add_frame(coordinates [, { time = t, box = cell, comment = text }])
 system:subset(indices)         -- new System, frames included
 system:transformed(fit)        -- new System with fit applied to all frames
 system:summary()               -- "N atoms, R residues, ..."
@@ -123,12 +125,13 @@ system:mass(), system:charge()
 ```
 
 `add_frame` accepts either an array of `{x, y, z}` points or a flat
-`{x1, y1, z1, ...}` table, and records the optional time and box alongside
-the frame in `system.times` and `system.boxes`.  `transformed(fit)` validates
+`{x1, y1, z1, ...}` table, and records the optional time, box and per-frame
+comment alongside the frame in `system.times`, `system.boxes` and
+`system.frame_comments`.  `transformed(fit)` validates
 a 3x3 numeric rotation and 3-value translation from `Measure.superpose`,
 clones the topology, transforms every frame with `Measure.transform`, keeps
-times and boxes attached to their frames and leaves the source System
-unchanged.
+times, boxes and comments attached to their frames and leaves the source
+System unchanged.  `subset` also carries those per-frame fields.
 
 ### Selections
 

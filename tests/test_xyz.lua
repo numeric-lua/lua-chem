@@ -50,6 +50,35 @@ test("XYZ writer round-trips a multi-frame system", function()
   assert_near(copy:rmsd(system, 2, 1), 1.0, 1e-6)
 end)
 
+test("XYZ preserves per-frame comments", function()
+  assert_equal(system.frame_comments[1], "water")
+  assert_equal(system.frame_comments[2], "water shifted")
+  local custom = chem.system(
+    { { name = "O", element = "O" } }, { { 0, 0, 0 } },
+    { title = "first comment" })
+  custom:add_frame({ { 1, 0, 0 } }, { comment = "second comment" })
+  local path = os.tmpname() .. ".xyz"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  assert_equal(copy.topology.title, "first comment")
+  assert_equal(copy.frame_comments[1], "first comment")
+  assert_equal(copy.frame_comments[2], "second comment")
+
+  chem.save(path, custom, { title = "override" })
+  local overridden = chem.load(path)
+  os.remove(path)
+  assert_equal(overridden.frame_comments[1], "override")
+  assert_equal(overridden.frame_comments[2], "override")
+
+  local subset = copy:subset({ 1 })
+  assert_equal(subset.frame_comments[2], "second comment")
+  local moved = copy:transformed({
+    rotation = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    translation = { 1, 0, 0 },
+  })
+  assert_equal(moved.frame_comments[1], "first comment")
+end)
+
 test("XYZ writer rejects empty systems and unknown writers", function()
   local path = os.tmpname() .. ".xyz"
   local empty = chem.System.new(chem.Topology.new())

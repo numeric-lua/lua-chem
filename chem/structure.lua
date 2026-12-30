@@ -342,6 +342,7 @@ function System.new(topology)
     frames = {},
     times = {},
     boxes = {},
+    frame_comments = {},
   }, System)
 end
 
@@ -368,6 +369,7 @@ function System:add_frame(coordinates, opts)
   self.frames[#self.frames + 1] = frame
   self.times[#self.frames] = opts.time
   self.boxes[#self.frames] = opts.box
+  self.frame_comments[#self.frames] = opts.comment
   return #self.frames
 end
 
@@ -422,7 +424,8 @@ function System:subset(indices)
     for new, old in ipairs(indices) do
       frame[new] = self.frames[f][old]
     end
-    system:add_frame(frame, { time = self.times[f], box = self.boxes[f] })
+    system:add_frame(frame, { time = self.times[f], box = self.boxes[f],
+      comment = self.frame_comments and self.frame_comments[f] })
   end
   return system
 end
@@ -458,7 +461,8 @@ function System:transformed(fit)
   for frame_index = 1, #self.frames do
     local moved = Measure.transform(self.frames[frame_index], fit)
     system:add_frame(moved, { time = self.times[frame_index],
-      box = self.boxes[frame_index] })
+      box = self.boxes[frame_index],
+      comment = self.frame_comments and self.frame_comments[frame_index] })
   end
   return system
 end

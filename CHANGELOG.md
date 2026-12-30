@@ -182,7 +182,11 @@ All notable changes to `lua-chem` are recorded here.
   (default -0.5 kcal/mol) with numeric validation;
 - minimum-image options for `chem.analysis.contact_pairs` and `contact_map`:
   `opts.minimum_image = true` wraps orthorhombic contact distances, with
-  cutoff/options validation and `minimum_image` matrix metadata.
+  cutoff/options validation and `minimum_image` matrix metadata;
+- per-frame XYZ comments: reader stores comments in `system.frame_comments`
+  (and `System:add_frame` accepts `opts.comment`), the writer emits each
+  comment unless `opts.title` overrides them, and `subset`/`transformed`
+  preserve the comments.
 
 ### Fixed
 
