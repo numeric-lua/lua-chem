@@ -75,6 +75,11 @@ local function amber_energy(system, ff, opts)
   local result = {
     bonds = 0, angles = 0, dihedrals = 0, vdw = 0, electrostatic = 0,
   }
+  local details
+  if opts.details then
+    details = { bonds = {}, angles = {}, dihedrals = {}, nonbonded = {} }
+    result.details = details
+  end
 
   local bonds = concatenate(sections.BONDS_INC_HYDROGEN,
     sections.BONDS_WITHOUT_HYDROGEN)
@@ -85,8 +90,12 @@ local function amber_energy(system, ff, opts)
     local j = atom_index(bonds[position + 1])
     local type = bonds[position + 2]
     local r = distance(coordinates[i], coordinates[j])
-    result.bonds = result.bonds + (bond_k[type] or 0) *
+    local energy = (bond_k[type] or 0) *
       (r - (bond_r0[type] or 0)) ^ 2
+    result.bonds = result.bonds + energy
+    if details then
+      details.bonds[#details.bonds + 1] = { i = i, j = j, energy = energy }
+    end
   end
 
   local angles = concatenate(sections.ANGLES_INC_HYDROGEN,
@@ -99,8 +108,14 @@ local function amber_energy(system, ff, opts)
     local k = atom_index(angles[position + 2])
     local type = angles[position + 3]
     local theta = Measure.angle(coordinates[i], coordinates[j], coordinates[k])
-    result.angles = result.angles + (angle_k[type] or 0) *
+    local energy = (angle_k[type] or 0) *
       (theta - (angle_t0[type] or 0)) ^ 2
+    result.angles = result.angles + energy
+    if details then
+      details.angles[#details.angles + 1] = {
+        i = i, j = j, k = k, energy = energy,
+      }
+    end
   end
 
   local dihedrals = concatenate(sections.DIHEDRALS_INC_HYDROGEN,
@@ -122,8 +137,15 @@ local function amber_energy(system, ff, opts)
       coordinates[k], coordinates[l])
     local periodicity = dihedral_n[type] or 2
     local phase = math.rad(dihedral_phase[type] or 180)
-    result.dihedrals = result.dihedrals + (dihedral_k[type] or 0) / 2 *
+    local energy = (dihedral_k[type] or 0) / 2 *
       (1 + math.cos(periodicity * phi - phase))
+    result.dihedrals = result.dihedrals + energy
+    if details then
+      details.dihedrals[#details.dihedrals + 1] = {
+        i = i, j = j, k = k, l = l, energy = energy,
+        periodicity = periodicity,
+      }
+    end
     local first, second = math.min(i, l), math.max(i, l)
     if first ~= second then
       pairs14[first .. ":" .. second] = {
@@ -160,17 +182,25 @@ local function amber_energy(system, ff, opts)
           end
           local type_i, type_j = types[i] or 1, types[j] or 1
           local index = nonbonded[(type_i - 1) * ntypes + (type_j - 1) + 1]
+          local vdw_energy = 0
           if index and index > 0 then
             local a, b = lj_a[index] or 0, lj_b[index] or 0
             if pair and lj_a14 then
               a, b = lj_a14[index] or a, (lj_b14 and lj_b14[index]) or b
             end
-            result.vdw = result.vdw +
-              (a / r ^ 12 - b / r ^ 6) / scale_vdw
+            vdw_energy = (a / r ^ 12 - b / r ^ 6) / scale_vdw
+            result.vdw = result.vdw + vdw_energy
           end
           local qi, qj = charges[i] or 0, charges[j] or 0
-          result.electrostatic = result.electrostatic +
-            COULOMB * qi * qj / (r * scale_electrostatic)
+          local electrostatic_energy = COULOMB * qi * qj /
+            (r * scale_electrostatic)
+          result.electrostatic = result.electrostatic + electrostatic_energy
+          if details then
+            details.nonbonded[#details.nonbonded + 1] = {
+              i = i, j = j, distance = r,
+              vdw = vdw_energy, electrostatic = electrostatic_energy,
+            }
+          end
         end
       end
     end
@@ -299,13 +329,24 @@ local function gromacs_energy(system, ff, opts)
     bonds = 0, angles = 0, dihedrals = 0, vdw = 0, electrostatic = 0,
     unsupported = 0,
   }
+  local details
+  if opts.details then
+    details = { bonds = {}, angles = {}, dihedrals = {}, nonbonded = {} }
+    result.details = details
+  end
 
   for _, bond in ipairs(bonds) do
     if bond.funct == 1 and bond.params[2] then
       local k = bond.params[2] * KJ_TO_KCAL / 100
       local b0 = bond.params[1] * 10
       local r = distance(coordinates[bond.i], coordinates[bond.j])
-      result.bonds = result.bonds + 0.5 * k * (r - b0) ^ 2
+      local energy = 0.5 * k * (r - b0) ^ 2
+      result.bonds = result.bonds + energy
+      if details then
+        details.bonds[#details.bonds + 1] = {
+          i = bond.i, j = bond.j, energy = energy,
+        }
+      end
     else
       result.unsupported = result.unsupported + 1
     end
@@ -317,7 +358,13 @@ local function gromacs_energy(system, ff, opts)
       local theta0 = math.rad(angle.params[1])
       local theta = Measure.angle(coordinates[angle.i], coordinates[angle.j],
         coordinates[angle.k])
-      result.angles = result.angles + 0.5 * k * (theta - theta0) ^ 2
+      local energy = 0.5 * k * (theta - theta0) ^ 2
+      result.angles = result.angles + energy
+      if details then
+        details.angles[#details.angles + 1] = {
+          i = angle.i, j = angle.j, k = angle.k, energy = energy,
+        }
+      end
     else
       result.unsupported = result.unsupported + 1
     end
@@ -331,12 +378,26 @@ local function gromacs_energy(system, ff, opts)
       local phase = math.rad(dihedral.params[1])
       local k = dihedral.params[2] * KJ_TO_KCAL
       local n = dihedral.params[3] or 1
-      result.dihedrals = result.dihedrals +
-        k * (1 + math.cos(n * phi - phase))
+      local energy = k * (1 + math.cos(n * phi - phase))
+      result.dihedrals = result.dihedrals + energy
+      if details then
+        details.dihedrals[#details.dihedrals + 1] = {
+          i = dihedral.i, j = dihedral.j, k = dihedral.k,
+          l = dihedral.l, energy = energy, periodicity = n,
+          funct = 1,
+        }
+      end
     elseif dihedral.funct == 2 and dihedral.params[2] then
       local xi0 = math.rad(dihedral.params[1])
       local k = dihedral.params[2] * KJ_TO_KCAL
-      result.dihedrals = result.dihedrals + 0.5 * k * (phi - xi0) ^ 2
+      local energy = 0.5 * k * (phi - xi0) ^ 2
+      result.dihedrals = result.dihedrals + energy
+      if details then
+        details.dihedrals[#details.dihedrals + 1] = {
+          i = dihedral.i, j = dihedral.j, k = dihedral.k,
+          l = dihedral.l, energy = energy, funct = 2,
+        }
+      end
     else
       result.unsupported = result.unsupported + 1
     end
@@ -368,11 +429,19 @@ local function gromacs_energy(system, ff, opts)
 
   for pair_key, pair in pairs(pair_list) do
     if pair.funct == 1 then
-      result.vdw = result.vdw + lennard_jones(pair.i, pair.j,
+      local r = distance(coordinates[pair.i], coordinates[pair.j])
+      local vdw_energy = lennard_jones(pair.i, pair.j,
         pair.params[1], pair.params[2])
-      result.electrostatic = result.electrostatic +
-        COULOMB * (charges[pair.i] or 0) * (charges[pair.j] or 0) *
-        fudge_qq / distance(coordinates[pair.i], coordinates[pair.j])
+      local electrostatic_energy = COULOMB * (charges[pair.i] or 0) *
+        (charges[pair.j] or 0) * fudge_qq / r
+      result.vdw = result.vdw + vdw_energy
+      result.electrostatic = result.electrostatic + electrostatic_energy
+      if details then
+        details.nonbonded[#details.nonbonded + 1] = {
+          i = pair.i, j = pair.j, distance = r,
+          vdw = vdw_energy, electrostatic = electrostatic_energy,
+        }
+      end
     else
       result.unsupported = result.unsupported + 1
     end
@@ -385,9 +454,17 @@ local function gromacs_energy(system, ff, opts)
       if not excluded[pair_key] then
         local r = distance(coordinates[i], coordinates[j])
         if r > 0 and r <= cutoff then
-          result.vdw = result.vdw + lennard_jones(i, j)
-          result.electrostatic = result.electrostatic +
-            COULOMB * (charges[i] or 0) * (charges[j] or 0) / r
+          local vdw_energy = lennard_jones(i, j)
+          local electrostatic_energy = COULOMB * (charges[i] or 0) *
+            (charges[j] or 0) / r
+          result.vdw = result.vdw + vdw_energy
+          result.electrostatic = result.electrostatic + electrostatic_energy
+          if details then
+            details.nonbonded[#details.nonbonded + 1] = {
+              i = i, j = j, distance = r,
+              vdw = vdw_energy, electrostatic = electrostatic_energy,
+            }
+          end
         end
       end
     end

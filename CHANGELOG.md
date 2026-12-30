@@ -150,7 +150,10 @@ All notable changes to `lua-chem` are recorded here.
   `opts.properties` sorted by key;
 - SMILES atom map classes: bracket `:n` classes parse into `atom.map`, survive
   `Molecule:subset`/`clone`/`merge`, and the SMILES writer emits them back in
-  brackets.
+  brackets;
+- `chem.ff.energy` `opts.details = true`: per-interaction bond, angle,
+  dihedral and nonbonded contribution tables for Amber and GROMACS
+  parameters, with energies summing to the aggregate terms.
 
 ### Fixed
 

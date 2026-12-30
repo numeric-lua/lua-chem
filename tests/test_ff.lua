@@ -141,6 +141,46 @@ MOL 1
   os.remove(path)
 end)
 
+test("energy details expose per-interaction contributions", function()
+  local plain = FF.energy(bonded_system, bonded)
+  assert_equal(plain.details, nil)
+  local amber = FF.energy(bonded_system, bonded, { details = true })
+  local details = amber.details
+  assert_true(details ~= nil)
+  local function sum(list, field)
+    local total = 0
+    for _, entry in ipairs(list) do total = total + entry[field] end
+    return total
+  end
+  assert_near(sum(details.bonds, "energy"), amber.bonds, 1e-9)
+  assert_near(sum(details.angles, "energy"), amber.angles, 1e-9)
+  assert_near(sum(details.dihedrals, "energy"), amber.dihedrals, 1e-9)
+  assert_near(sum(details.nonbonded, "vdw"), amber.vdw, 1e-9)
+  assert_near(sum(details.nonbonded, "electrostatic"), amber.electrostatic,
+    1e-9)
+  assert_true(#details.bonds > 0)
+  assert_true(#details.angles > 0)
+  assert_true(#details.nonbonded > 0)
+  for _, entry in ipairs(details.bonds) do
+    assert_true(entry.i >= 1 and entry.j <= 4)
+  end
+
+  local gromacs_energy = FF.energy(gromacs_system, gromacs,
+    { details = true })
+  local gd = gromacs_energy.details
+  assert_true(gd ~= nil)
+  assert_near(sum(gd.bonds, "energy"), gromacs_energy.bonds, 1e-9)
+  assert_near(sum(gd.angles, "energy"), gromacs_energy.angles, 1e-9)
+  assert_near(sum(gd.dihedrals, "energy"), gromacs_energy.dihedrals, 1e-9)
+  assert_near(sum(gd.nonbonded, "vdw"), gromacs_energy.vdw, 1e-9)
+  assert_near(sum(gd.nonbonded, "electrostatic"),
+    gromacs_energy.electrostatic, 1e-9)
+  assert_true(#gd.bonds > 0)
+  assert_true(#gd.angles > 0)
+  assert_true(#gd.dihedrals > 0)
+  assert_true(#gd.nonbonded > 0)
+end)
+
 test("energy_series evaluates each frame and averages terms", function()
   local trajectory = chem.System.new(bonded.topology)
   trajectory:add_frame(bonded_coordinates)

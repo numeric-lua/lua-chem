@@ -406,7 +406,11 @@ present).  `opts.cutoff` skips non-bonded pairs beyond a distance.
 `chem.ff.energy_series` (also `chem.energy_series`) evaluates every frame,
 forwarding non-frame options such as `cutoff`, and returns an array of energy
 tables plus `means` (per numeric term) and `n_frames` metadata; it raises
-`chem.ff:` errors for systems without frames.
+`chem.ff:` errors for systems without frames.  Passing `opts.details = true`
+adds `energy.details` with per-interaction lists `bonds`, `angles`,
+`dihedrals` (atom indices plus `energy`) and `nonbonded` (`i`, `j`,
+`distance`, `vdw`, `electrostatic`) for both Amber and GROMACS parameters;
+the entries sum to the corresponding aggregate energy terms.
 
 GROMACS topologies use the same interface:
 
