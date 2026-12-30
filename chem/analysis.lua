@@ -771,14 +771,24 @@ function A.pca(system, opts)
     return a < b
   end)
 
+  local total_variance = 0
+  for index = 1, n_frames do
+    total_variance = total_variance + gram[index][index]
+  end
   local eigenvalues, eigenvectors = {}, {}
+  local variance_ratio, cumulative_variance_ratio = {}, {}
   local projections = {}
   for frame_index = 1, n_frames do projections[frame_index] = {} end
+  local cumulative = 0
   for component = 1, count do
     local column = order[component]
     local lambda = values[column]
     if lambda < 0 then lambda = 0 end
     eigenvalues[component] = lambda
+    variance_ratio[component] = total_variance > 0 and
+      lambda / total_variance or 0
+    cumulative = cumulative + variance_ratio[component]
+    cumulative_variance_ratio[component] = cumulative
     local eigenvector = {}
     if lambda > 1e-12 then
       local denominator = math.sqrt((n_frames - 1) * lambda)
@@ -809,6 +819,9 @@ function A.pca(system, opts)
     eigenvectors = eigenvectors,
     projections = projections,
     mean = mean,
+    variance_ratio = variance_ratio,
+    cumulative_variance_ratio = cumulative_variance_ratio,
+    total_variance = total_variance,
     n_components = count,
     reported = reported,
     align = align,

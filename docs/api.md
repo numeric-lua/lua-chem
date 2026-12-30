@@ -726,8 +726,10 @@ and eigensolves it with Jacobi; it needs at least two frames and, when
 aligning, at least three selected atoms.  It returns descending `eigenvalues`
 (variance in A^2), `eigenvectors` as flat 3*N displacement arrays,
 `projections[frame][component]` scores, flat `mean` coordinates,
-`n_components`, `reported`, `align` and `reference`; `opts.components`
-(default 3) is capped to `F-1` and `3*N`.  This Gram formulation is intended
+`variance_ratio` and `cumulative_variance_ratio` for the returned components,
+`total_variance` (trace of the frame Gram matrix), `n_components`, `reported`,
+`align` and `reference`; `opts.components` (default 3) is capped to `F-1` and
+`3*N`.  This Gram formulation is intended
 for modest frame counts.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition

@@ -507,6 +507,10 @@ test("pca finds the dominant mode and preserves metadata", function()
   assert_equal(#result.eigenvalues, 2)
   assert_near(result.eigenvalues[1], 3, 1e-7)
   assert_near(result.eigenvalues[2], 0, 1e-7)
+  assert_near(result.total_variance, 3, 1e-7)
+  assert_near(result.variance_ratio[1], 1, 1e-7)
+  assert_near(result.variance_ratio[2], 0, 1e-7)
+  assert_near(result.cumulative_variance_ratio[2], 1, 1e-7)
   assert_equal(#result.eigenvectors[1], 9)
   local norm = 0
   for _, value in ipairs(result.eigenvectors[1]) do
@@ -544,6 +548,8 @@ test("pca alignment removes rigid translation and handles zero variance", functi
   local zero = analysis.pca(static)
   assert_near(zero.eigenvalues[1], 0, 1e-9)
   assert_near(zero.projections[1][1], 0, 1e-9)
+  assert_near(zero.total_variance, 0, 1e-9)
+  assert_near(zero.variance_ratio[1], 0, 1e-9)
 end)
 
 test("cluster supports single and complete linkage", function()

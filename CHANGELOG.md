@@ -199,7 +199,9 @@ All notable changes to `lua-chem` are recorded here.
   types;
 - per-frame GRO titles: the reader stores each frame's title in
   `system.frame_comments`, and the writer prefers `opts.title`, then the
-  frame comment, then the topology title.
+  frame comment, then the topology title;
+- `chem.analysis.pca` variance metadata: `total_variance`, `variance_ratio`
+  and `cumulative_variance_ratio` for the returned components.
 
 ### Fixed
 
