@@ -87,7 +87,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 240 dependency-free tests
+./scripts/test.sh            # 245 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
@@ -121,6 +121,7 @@ local pairs = chem.analysis.contact_pairs(system, 4.0,
 local contacts = chem.analysis.contact_map(system, 4.0,
   { selection1 = "protein", selection2 = "resname LIG" })
 local hbonds = chem.analysis.hbond_pairs(system, { cutoff = 2.5 })
+local occupancy = chem.analysis.hbond_occupancy(system, { cutoff = 2.5 })
 local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")
 local distance = chem.analysis.distance_series(system, 1, 2)
 local angle = chem.analysis.angle_series(system, 1, 2, 3)

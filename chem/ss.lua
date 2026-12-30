@@ -117,10 +117,14 @@ function SS.hbond_energy(system, frame, residues, donor, acceptor)
       cpos = position(system, frame, acceptor.C) })
 end
 
--- opts.frame (default 1)
+-- opts.frame (default 1), opts.threshold (default -0.5 kcal/mol)
 function SS.assign(system, opts)
   opts = opts or {}
   local frame = opts.frame or 1
+  local threshold = opts.threshold or HBOND_THRESHOLD
+  if type(threshold) ~= "number" or threshold ~= threshold then
+    error("chem.ss: assign threshold must be a number", 3)
+  end
   local residues, order = residue_table(system)
 
   local previous
@@ -144,7 +148,7 @@ function SS.assign(system, opts)
       if donor_index ~= acceptor_index and donor.npos and acceptor.opos and
          distance(acceptor.opos, donor.npos) <= 5.0 then
         local energy = energy_from_positions(donor, acceptor)
-        if energy and energy < HBOND_THRESHOLD then
+        if energy and energy < threshold then
           bonds[donor_index] = bonds[donor_index] or {}
           bonds[donor_index][acceptor_index] = energy
         end

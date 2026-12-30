@@ -177,7 +177,9 @@ All notable changes to `lua-chem` are recorded here.
   and used as the default SDF `write_molecule` property blocks;
 - minimum-image options for `chem.analysis.distance_matrix` and
   `distance_series`: `opts.minimum_image = true` wraps orthorhombic distances
-  through the frame box or topology unit cell, with options validation.
+  through the frame box or topology unit cell, with options validation;
+- `chem.ss.assign` `opts.threshold`: configurable hydrogen-bond energy cutoff
+  (default -0.5 kcal/mol) with numeric validation.
 
 ### Fixed
 
