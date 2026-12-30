@@ -111,6 +111,39 @@ test("SDF writer rejects empty systems and supports explicit format", function()
   assert_equal(copy:n_atoms(), source:n_atoms())
 end)
 
+test("SDF property blocks round-trip on Systems and Molecules", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 1.4, 0, 0 } })
+  source.topology.title = "props"
+  source.topology:add_bond(1, 2)
+  source.topology.properties = {
+    NAME = "ethanol", NOTE = "line one\nline two", EMPTY = "",
+  }
+  local path = os.tmpname() .. ".sdf"
+  chem.save(path, source)
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.topology.title, "props")
+  assert_equal(copy.topology.properties.NAME, "ethanol")
+  assert_equal(copy.topology.properties.NOTE, "line one\nline two")
+  assert_equal(copy.topology.properties.EMPTY, "")
+  local clone = source.topology:clone()
+  assert_equal(clone.properties.NAME, "ethanol")
+  clone.properties.NAME = "changed"
+  assert_equal(source.topology.properties.NAME, "ethanol")
+
+  local molecule = chem.from_smiles("CCO")
+  local molecule_path = os.tmpname() .. ".sdf"
+  chem.io.sdf.write_molecule(molecule_path, molecule, nil,
+    { name = "ethanol", properties = { ID = "1", TAG = "a" } })
+  local back = chem.load(molecule_path)
+  os.remove(molecule_path)
+  assert_equal(back.topology.properties.ID, "1")
+  assert_equal(back.topology.properties.TAG, "a")
+end)
+
 test("SDF molecule helpers preserve 3-D coordinates and aromaticity", function()
   local benzene = chem.from_smiles("c1ccccc1")
   local coords = {}

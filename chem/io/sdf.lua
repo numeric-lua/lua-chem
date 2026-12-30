@@ -67,7 +67,9 @@ local function parse_record(lines, opts)
     topology:add_bond(i, j, order)
   end
 
-  for position = 5 + n_atoms + n_bonds, #lines do
+  local properties
+  local position = 5 + n_atoms + n_bonds
+  while position <= #lines do
     local line = lines[position]
     local count, rest = line:match("^M%s+CHG%s+(%d+)%s*(.*)$")
     if count then
@@ -80,8 +82,29 @@ local function parse_record(lines, opts)
           topology.atoms[atom].charge = charge
         end
       end
+      position = position + 1
+    else
+      local name = line:match("^>%s*<([^>]+)>")
+      if name then
+        properties = properties or {}
+        position = position + 1
+        local values = {}
+        while position <= #lines do
+          local value_line = lines[position]
+          if value_line:match("^>%s*<[^>]+>") or
+             value_line:match("^%s*$") then
+            break
+          end
+          values[#values + 1] = value_line
+          position = position + 1
+        end
+        properties[name] = table.concat(values, "\n")
+      else
+        position = position + 1
+      end
     end
   end
+  if properties then topology.properties = properties end
 
   return topology, frame
 end
@@ -178,6 +201,17 @@ local function write_charges(handle, charged)
   end
 end
 
+local function write_properties(handle, properties)
+  if not properties then return end
+  local keys = {}
+  for key in pairs(properties) do keys[#keys + 1] = key end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, key in ipairs(keys) do
+    local value = tostring(properties[key]):gsub("\r\n", "\n"):gsub("\r", "\n")
+    handle:write(">  <", tostring(key), ">\n", value, "\n\n")
+  end
+end
+
 -- Write a Molecule (not a System) as one SDF record.  Coordinates default to
 -- chem.layout.compute(molecule); a third coordinate is written when present
 -- (otherwise z defaults to 0 for 2-D layout tables).
@@ -210,7 +244,9 @@ function SDF.write_molecule(path, molecule, coords, opts)
     if charge ~= 0 then charged[#charged + 1] = { index, charge } end
   end
   write_charges(handle, charged)
-  handle:write("M  END\n$$$$\n")
+  handle:write("M  END\n")
+  write_properties(handle, opts.properties)
+  handle:write("$$$$\n")
   handle:close()
   return path
 end
@@ -258,7 +294,9 @@ function SDF.write(path, system, opts)
         bond.i, bond.j, bond_order(bond)))
     end
     write_charges(handle, charged)
-    handle:write("M  END\n$$$$\n")
+    handle:write("M  END\n")
+    write_properties(handle, opts.properties or topology.properties)
+    handle:write("$$$$\n")
   end
   handle:close()
   return path

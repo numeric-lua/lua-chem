@@ -18,6 +18,13 @@ local function key_for(chain, resseq, insertion)
     tostring(insertion or "")
 end
 
+local function copy_properties(properties)
+  if not properties then return nil end
+  local copy = {}
+  for key, value in pairs(properties) do copy[key] = value end
+  return copy
+end
+
 function Topology.new(opts)
   opts = opts or {}
   return setmetatable({
@@ -30,6 +37,7 @@ function Topology.new(opts)
     unit_cell = opts.unit_cell,
     source = opts.source,
     format = opts.format,
+    properties = copy_properties(opts.properties),
   }, Topology)
 end
 
@@ -255,7 +263,8 @@ end
 -- kept atoms and bonds are kept only when both ends survive.
 function Topology:subset(indices)
   local copy = Topology.new({ title = self.title, unit_cell = self.unit_cell,
-    source = self.source, format = self.format })
+    source = self.source, format = self.format,
+    properties = self.properties })
   local map = {}
   for _, old in ipairs(indices) do
     local atom = self.atoms[old]

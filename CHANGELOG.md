@@ -143,7 +143,11 @@ All notable changes to `lua-chem` are recorded here.
   validation;
 - topology atom type metadata: MOL2, PSF and Amber prmtop readers store their
   format atom types on `atom.type`, topology subset/clone preserve them, and
-  MOL2/PSF writers reuse stored types when present.
+  MOL2/PSF writers reuse stored types when present;
+- SDF property blocks: readers store `> <NAME>` blocks in
+  `topology.properties` (including multiline values), `Topology:subset`/`clone`
+  copy them, and System/Molecule writers emit `topology.properties` or
+  `opts.properties` sorted by key.
 
 ### Fixed
 

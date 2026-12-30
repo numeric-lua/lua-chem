@@ -50,7 +50,8 @@ examples.
 Every reader is also available as `chem.io.<format>.read(path[, opts])`; text
 readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)`
 returns every record of an SDF file as a list of Systems; `chem.load` on an
-SDF returns the first record.  `chem.io.sdf.read_molecule`/
+SDF returns the first record.  SDF property blocks (`> <NAME>` / value) are
+stored in `topology.properties`.  `chem.io.sdf.read_molecule`/
 `read_molecules` convert SDF records into `Molecule` objects via
 `Molecule.from_system`.
 
@@ -88,8 +89,10 @@ and bond types (including `.ar`/`ar` for aromatic bonds), charges and
 residue names; MOL2 has no chain or insertion column, so `residue_index` is
 written as `subst_id`.  The SDF System writer emits one V2000 record per
 frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
-`M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  The
-existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
+`M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  Writers
+also emit `opts.properties` or `topology.properties` as SDF property blocks
+after `M  END`, sorted by key.  The existing `chem.io.sdf.write_molecule`
+keeps its 2-D Molecule signature.  The
 inpcrd writer emits a title, NATOM (plus optional time from
 `system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
 6-value box; it stores a single frame and requires `opts.frame` when the
@@ -209,6 +212,7 @@ system.topology:summary()
 system.topology.n_atoms
 system.topology.unit_cell             -- {a, b, c, alpha, beta, gamma}
 system.topology.title
+system.topology.properties            -- optional string map from SDF
 ```
 
 The bond helpers validate atom indices with `chem.topology:` errors.  `bond`
