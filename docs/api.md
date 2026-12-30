@@ -600,6 +600,7 @@ chem.analysis.hbond_pairs(system, {
 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
+chem.analysis.sasa_series(system, { points = 92, selection = "protein" })
 chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
 chem.analysis.rmsd_series(system, {
   reference = 1,             -- frame the series is measured against
@@ -625,6 +626,9 @@ chem.analysis.cluster(system, 2.0, {
 
 `sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total` and
 the reported indices, and every atom occludes even when it is not reported.
+`sasa_series` evaluates the same Shrake-Rupley calculation on every frame and
+returns total areas per frame with `mean`, `reported`, `probe` and `points`
+metadata, validating frames, selection, probe and point count.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per

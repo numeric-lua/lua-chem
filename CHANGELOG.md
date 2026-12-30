@@ -137,7 +137,10 @@ All notable changes to `lua-chem` are recorded here.
   cutoff/frame/selection validation;
 - `chem.measure.plane(points [, indices])`: least-squares plane fit returning
   centroid, deterministic unit normal, RMSD and maximum deviation with
-  minimum-point and index validation.
+  minimum-point and index validation;
+- `chem.analysis.sasa_series(system, opts)`: per-frame Shrake-Rupley total
+  SASA series with mean, reported atoms, probe/points metadata and option
+  validation.
 
 ### Fixed
 

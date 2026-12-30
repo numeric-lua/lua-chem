@@ -835,4 +835,44 @@ function A.sasa(system, opts)
   return areas
 end
 
+-- Per-frame total Shrake-Rupley SASA for the same probe/points/selection.
+-- Returns an array of total areas in A^2 with `mean`, `reported`, `probe`
+-- and `points` metadata.
+function A.sasa_series(system, opts)
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: sasa_series needs at least one frame", 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: sasa_series selection is empty", 3)
+  end
+  local probe = opts.probe or 1.4
+  if type(probe) ~= "number" or probe ~= probe or probe < 0 then
+    error("chem.analysis: sasa_series probe must be non-negative", 3)
+  end
+  local count = opts.points or 92
+  if type(count) ~= "number" or count ~= math.floor(count) or count < 1 then
+    error("chem.analysis: sasa_series points must be a positive integer", 3)
+  end
+  local values = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local areas = A.sasa(system, {
+      frame = frame_index,
+      probe = probe,
+      points = count,
+      selection = opts.selection,
+    })
+    values[frame_index] = areas.total
+    total = total + areas.total
+  end
+  values.mean = total / n_frames
+  values.reported = reported
+  values.probe = probe
+  values.points = count
+  return values
+end
+
 return A
