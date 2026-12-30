@@ -174,7 +174,10 @@ All notable changes to `lua-chem` are recorded here.
   independently;
 - `Molecule.properties`: property maps are copied by `Molecule.new`/`subset`/
   `clone`, merged by `merge`, populated by `from_system`/SDF molecule readers,
-  and used as the default SDF `write_molecule` property blocks.
+  and used as the default SDF `write_molecule` property blocks;
+- minimum-image options for `chem.analysis.distance_matrix` and
+  `distance_series`: `opts.minimum_image = true` wraps orthorhombic distances
+  through the frame box or topology unit cell, with options validation.
 
 ### Fixed
 

@@ -144,8 +144,13 @@ local function series_frames(system, name)
 end
 
 -- Per-frame distance between atoms i and j (Angstrom), with `mean` and
--- `atoms` fields.
-function A.distance_series(system, i, j)
+-- `atoms` fields.  opts.minimum_image wraps through the frame box (falling
+-- back to topology.unit_cell) when present.
+function A.distance_series(system, i, j, opts)
+  opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: distance_series options must be a table", 3)
+  end
   local n_frames = series_frames(system, "distance_series")
   series_index(system, "distance_series", i)
   series_index(system, "distance_series", j)
@@ -153,7 +158,13 @@ function A.distance_series(system, i, j)
   local total = 0
   for frame_index = 1, n_frames do
     local coords = system:frame(frame_index)
-    local value = Measure.distance(coords[i], coords[j])
+    local value
+    if opts.minimum_image then
+      local box = system.boxes[frame_index] or system.topology.unit_cell
+      value = A.minimum_image_distance(coords[i], coords[j], box)
+    else
+      value = Measure.distance(coords[i], coords[j])
+    end
     values[frame_index] = value
     total = total + value
   end
@@ -201,16 +212,29 @@ function A.dihedral_series(system, i, j, k, l)
   return values
 end
 
--- Distance matrix between two selections in one frame.
-function A.distance_matrix(system, frame, selection1, selection2)
+-- Distance matrix between two selections in one frame.  opts.minimum_image
+-- wraps orthorhombic distances through system.boxes[frame] or the topology
+-- unit cell.
+function A.distance_matrix(system, frame, selection1, selection2, opts)
+  opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: distance_matrix options must be a table", 3)
+  end
+  local frame_index = frame or 1
   local first = selection(system, selection1)
   local second = selection(system, selection2)
-  local coords = system:frame(frame)
+  local coords = system:frame(frame_index)
+  local box = system.boxes[frame_index] or system.topology.unit_cell
   local matrix = {}
   for i, atom_i in ipairs(first) do
     matrix[i] = {}
     for j, atom_j in ipairs(second) do
-      matrix[i][j] = Measure.distance(coords[atom_i], coords[atom_j])
+      if opts.minimum_image then
+        matrix[i][j] = A.minimum_image_distance(coords[atom_i], coords[atom_j],
+          box)
+      else
+        matrix[i][j] = Measure.distance(coords[atom_i], coords[atom_j])
+      end
     end
   end
   return matrix

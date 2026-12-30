@@ -34,6 +34,36 @@ test("distance matrix follows the selection", function()
   assert_near(matrix[1][1], 0, 1e-12)
 end)
 
+test("distance analysis supports minimum image boxes", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  source.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  source:add_frame({ { 1, 0, 0 }, { 2, 0, 0 } })
+
+  local wrapped = analysis.distance_matrix(source, 1, "name C1", "name C2",
+    { minimum_image = true })
+  assert_near(wrapped[1][1], 2, 1e-9)
+  local raw = analysis.distance_matrix(source, 1, "name C1", "name C2")
+  assert_near(raw[1][1], 8, 1e-9)
+
+  local series = analysis.distance_series(source, 1, 2,
+    { minimum_image = true })
+  assert_near(series[1], 2, 1e-9)
+  assert_near(series[2], 1, 1e-9)
+  assert_near(series.mean, 1.5, 1e-9)
+  local raw_series = analysis.distance_series(source, 1, 2)
+  assert_near(raw_series[1], 8, 1e-9)
+
+  assert_error(function()
+    analysis.distance_matrix(source, 1, "all", "all", "bad")
+  end, "options")
+  assert_error(function()
+    analysis.distance_series(source, 1, 2, "bad")
+  end, "options")
+end)
+
 test("contact pairs are deduplicated and tracked over frames", function()
   local pairs = analysis.contact_pairs(trajectory, 4.0,
     { selection1 = "name CA", selection2 = "name CA" })

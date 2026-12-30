@@ -607,8 +607,10 @@ chem.analysis.rmsf(system, {
 })
 chem.analysis.rmsf_by_residue(system, { selection = "name CA" })
 
-chem.analysis.distance_matrix(system, frame, "name CA", "name CA")
-chem.analysis.distance_series(system, 1, 2)      -- Angstrom per frame
+chem.analysis.distance_matrix(system, frame, "name CA", "name CA",
+  { minimum_image = true })
+chem.analysis.distance_series(system, 1, 2,      -- Angstrom per frame
+  { minimum_image = true })
 chem.analysis.angle_series(system, 1, 2, 3)      -- radians per frame
 chem.analysis.dihedral_series(system, 1, 2, 3, 4) -- radians per frame
 chem.analysis.contact_pairs(system, 4.0, {
@@ -681,6 +683,9 @@ entries ordered by first appearance, plus `frames`, `cutoff` and
 return one value per frame with `mean` and the participating `atoms` indices;
 angles and dihedrals use radians and the IUPAC dihedral convention, and atom
 indices are validated against the topology (1-based, integer, in range).
+`distance_matrix` and `distance_series` accept an optional options table with
+`minimum_image = true`, wrapping orthorhombic distances through the frame box
+or topology unit cell; non-table options raise `chem.analysis:` errors.
 
 `rmsd_matrix` returns the symmetric frame-by-frame RMSD matrix (diagonal 0)
 with `reported` and `align` fields; with `align = false` it uses raw
