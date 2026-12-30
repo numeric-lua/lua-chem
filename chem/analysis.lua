@@ -609,17 +609,18 @@ function A.pca(system, opts)
   }
 end
 
--- Pairwise frame RMSD and average-linkage (UPGMA) clustering.
+-- Pairwise frame RMSD and hierarchical clustering.
 --
---   cutoff            merge clusters while their mean pairwise RMSD <= cutoff
+--   cutoff            merge clusters while the linkage distance <= cutoff
 --   opts.selection    atoms used for the RMSD (default all)
 --   opts.align        superpose each pair before RMSD (default true);
 --                     alignment needs at least three selected atoms when
 --                     there is more than one frame
+--   opts.linkage      "average" (UPGMA, default), "single" or "complete"
 --
--- Returns { clusters, assignment, n_clusters, cutoff, reported, rmsd }.
--- Clusters are sorted lists of 1-based frame indices ordered by their first
--- frame; `assignment[frame]` is the 1-based cluster index.
+-- Returns { clusters, assignment, n_clusters, cutoff, linkage, reported,
+-- rmsd }.  Clusters are sorted lists of 1-based frame indices ordered by
+-- their first frame; `assignment[frame]` is the 1-based cluster index.
 function A.cluster(system, cutoff, opts)
   opts = opts or {}
   if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
@@ -637,6 +638,11 @@ function A.cluster(system, cutoff, opts)
   if align and n_frames > 1 and #reported < 3 then
     error("chem.analysis: cluster alignment needs at least three selected atoms", 3)
   end
+  local linkage = opts.linkage or "average"
+  if linkage ~= "average" and linkage ~= "single" and
+     linkage ~= "complete" then
+    error("chem.analysis: cluster linkage must be average, single or complete", 3)
+  end
 
   local matrix = pairwise_rmsd(system, reported, align)
 
@@ -647,14 +653,31 @@ function A.cluster(system, cutoff, opts)
     local best_i, best_j, best_distance
     for i = 1, #active - 1 do
       for j = i + 1, #active do
-        local total, count = 0, 0
-        for _, a in ipairs(active[i]) do
-          for _, b in ipairs(active[j]) do
-            total = total + matrix[a][b]
-            count = count + 1
+        local distance
+        if linkage == "single" then
+          distance = math.huge
+          for _, a in ipairs(active[i]) do
+            for _, b in ipairs(active[j]) do
+              if matrix[a][b] < distance then distance = matrix[a][b] end
+            end
           end
+        elseif linkage == "complete" then
+          distance = -math.huge
+          for _, a in ipairs(active[i]) do
+            for _, b in ipairs(active[j]) do
+              if matrix[a][b] > distance then distance = matrix[a][b] end
+            end
+          end
+        else
+          local total, count = 0, 0
+          for _, a in ipairs(active[i]) do
+            for _, b in ipairs(active[j]) do
+              total = total + matrix[a][b]
+              count = count + 1
+            end
+          end
+          distance = total / count
         end
-        local distance = total / count
         if not best_distance or distance < best_distance then
           best_i, best_j, best_distance = i, j, distance
         end
@@ -679,6 +702,7 @@ function A.cluster(system, cutoff, opts)
     assignment = assignment,
     n_clusters = #active,
     cutoff = cutoff,
+    linkage = linkage,
     reported = reported,
     rmsd = matrix,
   }

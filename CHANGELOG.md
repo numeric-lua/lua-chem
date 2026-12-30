@@ -118,7 +118,10 @@ All notable changes to `lua-chem` are recorded here.
   `add_hydrogens` while preserving SMILES for normal molecules;
 - `System:transformed(fit)`: returns a new System with cloned topology and a
   superposition fit applied to every frame, preserving times/boxes and
-  validating the 3x3 rotation and 3-value translation.
+  validating the 3x3 rotation and 3-value translation;
+- `chem.analysis.cluster` linkage option: `average` (default UPGMA), `single`
+  and `complete` inter-cluster distances, validation of unknown linkage names
+  and a `linkage` field in the result.
 
 ### Fixed
 

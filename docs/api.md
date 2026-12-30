@@ -591,6 +591,7 @@ chem.analysis.pca(system, {
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
   align = true,              -- superpose each pair before RMSD
+  linkage = "average",       -- average, single or complete
 })
 ```
 
@@ -635,12 +636,14 @@ aligning, at least three selected atoms.  It returns descending `eigenvalues`
 for modest frame counts.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition
-unless `align = false`) and merges frames with average-linkage (UPGMA)
-hierarchical clustering while the mean inter-cluster distance is at most
-`cutoff` (in Angstrom).  It returns `clusters` (sorted lists of 1-based frame
+unless `align = false`) and merges frames with hierarchical clustering while
+the linkage distance is at most `cutoff` (in Angstrom).  `opts.linkage` is
+`"average"` (UPGMA, default), `"single"` (minimum inter-cluster distance) or
+`"complete"` (maximum inter-cluster distance); unknown values raise
+`chem.analysis:` errors.  It returns `clusters` (sorted lists of 1-based frame
 indices ordered by first frame), `assignment` (frame -> 1-based cluster
-index), `n_clusters`, `cutoff`, `reported` (selected atom indices) and
-`rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least three
+index), `n_clusters`, `cutoff`, `linkage`, `reported` (selected atom indices)
+and `rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least three
 selected atoms when there is more than one frame.
 
 ## Errors

@@ -443,6 +443,34 @@ test("pca alignment removes rigid translation and handles zero variance", functi
   assert_near(zero.projections[1][1], 0, 1e-9)
 end)
 
+test("cluster supports single and complete linkage", function()
+  local path = chem.system({ { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  path:add_frame({ { 1, 0, 0 } })
+  path:add_frame({ { 2, 0, 0 } })
+
+  local single = analysis.cluster(path, 1.0,
+    { align = false, linkage = "single" })
+  assert_equal(single.n_clusters, 1)
+  assert_equal(single.linkage, "single")
+
+  local complete = analysis.cluster(path, 1.0,
+    { align = false, linkage = "complete" })
+  assert_equal(complete.n_clusters, 2)
+  assert_equal(complete.linkage, "complete")
+  assert_equal(complete.clusters[1][1], 1)
+  assert_equal(complete.clusters[1][2], 2)
+
+  local average = analysis.cluster(path, 1.0, { align = false })
+  assert_equal(average.n_clusters, 2)
+  assert_equal(average.linkage, "average")
+  local wide = analysis.cluster(path, 2.0,
+    { align = false, linkage = "complete" })
+  assert_equal(wide.n_clusters, 1)
+  assert_error(function()
+    analysis.cluster(path, 1.0, { align = false, linkage = "ward" })
+  end, "linkage")
+end)
+
 test("pca errors are explicit", function()
   local empty = chem.System.new(chem.Topology.new())
   assert_error(function() analysis.pca(empty) end, "at least two frames")
