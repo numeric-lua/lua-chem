@@ -12,6 +12,29 @@ local function bond_length(coords, i, j)
   return math.sqrt(dx * dx + dy * dy)
 end
 
+local function connected_components(molecule)
+  local seen, result = {}, {}
+  for start = 1, molecule.n_atoms do
+    if not seen[start] then
+      local list, stack = {}, { start }
+      seen[start] = true
+      while #stack > 0 do
+        local index = table.remove(stack)
+        list[#list + 1] = index
+        for _, neighbor in ipairs(molecule:neighbors(index)) do
+          if not seen[neighbor.index] then
+            seen[neighbor.index] = true
+            stack[#stack + 1] = neighbor.index
+          end
+        end
+      end
+      table.sort(list)
+      result[#result + 1] = list
+    end
+  end
+  return result
+end
+
 local function seed(molecule)
   local n = molecule.n_atoms
   local coords, placed = {}, {}
@@ -138,6 +161,52 @@ function Layout.compute(molecule, opts)
     local scale = count / total
     for i = 1, n do
       coords[i][1], coords[i][2] = coords[i][1] * scale, coords[i][2] * scale
+    end
+  end
+
+  -- Put disconnected fragments side by side with a fixed gap so they do not
+  -- overlap, then centre the overall bounding box.
+  local groups = connected_components(molecule)
+  if #groups > 1 then
+    local gap = 1.5
+    local bounds = {}
+    local width_total = gap * (#groups - 1)
+    for group_index, group in ipairs(groups) do
+      local minx, miny = math.huge, math.huge
+      local maxx, maxy = -math.huge, -math.huge
+      for _, atom_index in ipairs(group) do
+        local p = coords[atom_index]
+        minx, maxx = math.min(minx, p[1]), math.max(maxx, p[1])
+        miny, maxy = math.min(miny, p[2]), math.max(maxy, p[2])
+      end
+      bounds[group_index] = {
+        minx = minx, maxx = maxx, miny = miny, maxy = maxy,
+        midy = (miny + maxy) / 2,
+      }
+      width_total = width_total + (maxx - minx)
+    end
+    local cursor = -width_total / 2
+    for group_index, group in ipairs(groups) do
+      local box = bounds[group_index]
+      local shift_x = cursor - box.minx
+      local shift_y = -box.midy
+      for _, atom_index in ipairs(group) do
+        coords[atom_index][1] = coords[atom_index][1] + shift_x
+        coords[atom_index][2] = coords[atom_index][2] + shift_y
+      end
+      cursor = cursor + (box.maxx - box.minx) + gap
+    end
+    local minx, miny = math.huge, math.huge
+    local maxx, maxy = -math.huge, -math.huge
+    for i = 1, n do
+      local p = coords[i]
+      minx, maxx = math.min(minx, p[1]), math.max(maxx, p[1])
+      miny, maxy = math.min(miny, p[2]), math.max(maxy, p[2])
+    end
+    local off_x, off_y = -(minx + maxx) / 2, -(miny + maxy) / 2
+    for i = 1, n do
+      coords[i][1] = coords[i][1] + off_x
+      coords[i][2] = coords[i][2] + off_y
     end
   end
 

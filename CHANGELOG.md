@@ -153,7 +153,9 @@ All notable changes to `lua-chem` are recorded here.
   brackets;
 - `chem.ff.energy` `opts.details = true`: per-interaction bond, angle,
   dihedral and nonbonded contribution tables for Amber and GROMACS
-  parameters, with energies summing to the aggregate terms.
+  parameters, with energies summing to the aggregate terms;
+- `chem.layout.compute` disconnected fragments: components are placed side by
+  side with a fixed 1.5-unit gap and the combined bounding box is centred.
 
 ### Fixed
 

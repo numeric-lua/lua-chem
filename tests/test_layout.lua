@@ -57,7 +57,33 @@ test("single atoms and disconnected fragments still lay out", function()
   assert_near(coords[1][2], 0, 1e-12)
 
   local salt = chem.from_smiles("C.C")
-  assert_equal(#chem.layout.compute(salt), 2)
+  local salt_coords = chem.layout.compute(salt)
+  assert_equal(#salt_coords, 2)
+  assert_near(salt_coords[2][1] - salt_coords[1][1], 1.5, 1e-9)
+  assert_near(salt_coords[1][2], 0, 1e-12)
+  assert_near(salt_coords[2][2], 0, 1e-12)
+end)
+
+test("disconnected fragments are laid out side by side", function()
+  local molecule = chem.from_smiles("CCO.O")
+  local coords = chem.layout.compute(molecule)
+  assert_equal(#coords, 4)
+  local first_min, first_max = math.huge, -math.huge
+  for index = 1, 3 do
+    first_min = math.min(first_min, coords[index][1])
+    first_max = math.max(first_max, coords[index][1])
+  end
+  local oxygen = coords[4][1]
+  assert_true(oxygen > first_max + 1, "fragments should not overlap")
+  local second = chem.layout.compute(molecule)
+  for index = 1, molecule.n_atoms do
+    assert_near(coords[index][1], second[index][1], 0)
+    assert_near(coords[index][2], second[index][2], 0)
+  end
+  local lengths = bond_lengths(molecule, coords)
+  local mean = (lengths[1] + lengths[2]) / 2
+  assert_near(mean, 1, 1e-6)
+  assert_true(first_max > first_min)
 end)
 
 test("layout rejects an empty molecule", function()
