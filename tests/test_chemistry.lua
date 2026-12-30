@@ -245,6 +245,23 @@ test("Molecule properties survive clone, subset and merge", function()
   assert_equal(original.properties.ID, "1")
 end)
 
+test("Molecule atom types survive subset, merge and from_system", function()
+  local molecule = chem.from_smiles("CCO")
+  molecule.atoms[1].type = "C.3"
+  molecule.atoms[3].type = "O.3"
+  local subset = molecule:subset({ 1, 3 })
+  assert_equal(subset:atom(1).type, "C.3")
+  assert_equal(subset:atom(2).type, "O.3")
+  local merged = molecule:merge(chem.from_smiles("N"))
+  assert_equal(merged:atom(1).type, "C.3")
+
+  local topology = chem.Topology.new()
+  topology:add_atom({ name = "C1", element = "C", type = "C.ar" })
+  local source = chem.System.new(topology)
+  source:add_frame({ { 0, 0, 0 } })
+  assert_equal(chem.from_system(source):atom(1).type, "C.ar")
+end)
+
 test("Molecule bond lookup and subset errors", function()
   local ethanol = molecule("CCO")
   local bond = ethanol:bond(1, 2)

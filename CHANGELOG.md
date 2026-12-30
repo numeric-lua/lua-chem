@@ -192,7 +192,11 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.cluster` result `representatives`: medoid frame per cluster
   (lowest mean intra-cluster RMSD, ties by lowest frame index);
 - `chem.depict.svg` `opts.labels`: custom escaped atom labels by 1-based atom
-  index, with table/index validation.
+  index, with table/index validation;
+- Molecule format atom types: `atom.type` is preserved by
+  `Molecule:subset`/`clone`/`merge` and `from_system`, and
+  `chem.io.mol2.read_molecule` converts the first MOL2 frame including SYBYL
+  types.
 
 ### Fixed
 

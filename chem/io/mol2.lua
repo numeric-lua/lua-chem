@@ -134,6 +134,12 @@ function MOL2.read(path, opts)
   return MOL2.parse(text, opts)
 end
 
+function MOL2.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_system(MOL2.read(path, opts), opts)
+end
+
 local function clean(text, fallback)
   local value = tostring(text or fallback or "")
   value = value:gsub("%s+", "_")

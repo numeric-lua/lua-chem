@@ -89,7 +89,8 @@ unit cell, title and bonds round-trip through the reader.  The MOL2 writer
 emits one complete `MOLECULE`/`ATOM`/`BOND` block per frame with SYBYL atom
 and bond types (including `.ar`/`ar` for aromatic bonds), charges and
 residue names; MOL2 has no chain or insertion column, so `residue_index` is
-written as `subst_id`.  The SDF System writer emits one V2000 record per
+written as `subst_id`.  `chem.io.mol2.read_molecule(path [, opts])` converts
+the first MOL2 frame into a `Molecule`, preserving SYBYL `atom.type` values.  The SDF System writer emits one V2000 record per
 frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
 `M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  Writers
 also emit `opts.properties`, `topology.properties` or (for molecules)
@@ -314,8 +315,8 @@ mol:to_smiles()
 
 `subset` keeps bond order and aromaticity, remaps kept bonds to the new
 1-based atom order, and preserves charge, isotope, explicit hydrogens,
-chirality and wildcard state; bonds survive only when both endpoints are
-kept.
+chirality, atom map, format atom type (`atom.type`) and wildcard state; bonds
+survive only when both endpoints are kept.
 
 `remove_atoms` returns a copy without the listed 1-based atoms, preserving
 the relative order and attributes of the survivors and remapping bonds via
