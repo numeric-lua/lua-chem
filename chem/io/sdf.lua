@@ -143,6 +143,22 @@ function SDF.read(path, opts)
   return SDF.read_all(path, opts)[1]
 end
 
+function SDF.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_system(SDF.read(path, opts), opts)
+end
+
+function SDF.read_molecules(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  local result = {}
+  for index, system in ipairs(SDF.read_all(path, opts)) do
+    result[index] = Molecule.from_system(system, opts)
+  end
+  return result
+end
+
 local function bond_order(bond)
   if bond.aromatic or bond.order == 1.5 then return 4 end
   return math.floor((bond.order or 1) + 0.5)
@@ -162,8 +178,9 @@ local function write_charges(handle, charged)
   end
 end
 
--- Write a Molecule (not a System) with 2-D coordinates as one SDF record.
--- `coords` defaults to chem.layout.compute(molecule).
+-- Write a Molecule (not a System) as one SDF record.  Coordinates default to
+-- chem.layout.compute(molecule); a third coordinate is written when present
+-- (otherwise z defaults to 0 for 2-D layout tables).
 function SDF.write_molecule(path, molecule, coords, opts)
   opts = opts or {}
   if not coords then
@@ -181,7 +198,7 @@ function SDF.write_molecule(path, molecule, coords, opts)
     local atom = molecule:atom(index)
     handle:write(string.format(
       "%10.4f%10.4f%10.4f %-3s 0  0  0  0  0  0  0  0  0  0  0  0\n",
-      coords[index][1], coords[index][2], 0, atom.symbol))
+      coords[index][1], coords[index][2], coords[index][3] or 0, atom.symbol))
   end
   for _, bond in ipairs(molecule.bonds) do
     handle:write(string.format("%3d%3d%3d  0  0  0  0\n", bond.i, bond.j,

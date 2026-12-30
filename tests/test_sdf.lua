@@ -110,3 +110,37 @@ test("SDF writer rejects empty systems and supports explicit format", function()
   assert_equal(copy.topology.title, "explicit")
   assert_equal(copy:n_atoms(), source:n_atoms())
 end)
+
+test("SDF molecule helpers preserve 3-D coordinates and aromaticity", function()
+  local benzene = chem.from_smiles("c1ccccc1")
+  local coords = {}
+  for index = 1, benzene.n_atoms do
+    coords[index] = { index * 0.5, 0, 1.5 }
+  end
+  local path = os.tmpname() .. ".sdf"
+  chem.io.sdf.write_molecule(path, benzene, coords, { name = "benzene 3d" })
+  local system = chem.load(path)
+  local molecule = chem.io.sdf.read_molecule(path)
+  local all = chem.io.sdf.read_molecules(path)
+  os.remove(path)
+
+  local x, y, z = system:position(1, 1)
+  assert_near(x, 0.5, 1e-4)
+  assert_near(y, 0, 1e-4)
+  assert_near(z, 1.5, 1e-4)
+  assert_equal(system.topology.title, "benzene 3d")
+  assert_equal(molecule.n_atoms, 6)
+  assert_equal(molecule.name, "benzene 3d")
+  assert_equal(molecule:formula(), "C6H6")
+  assert_equal(molecule:aromatic_atoms(), 6)
+  assert_near(molecule:bond(1, 2).order, 1.5, 1e-9)
+  assert_equal(#all, 1)
+  assert_equal(all[1]:formula(), "C6H6")
+
+  local fixture = chem.io.sdf.read_molecules(
+    ROOT .. "/tests/fixtures/molecules.sdf")
+  assert_equal(#fixture, 2)
+  assert_equal(fixture[1]:formula(), "CH4O")
+  assert_near(fixture[1]:charge(), -1, 1e-9)
+  assert_equal(fixture[2]:formula(), "H2O")
+end)

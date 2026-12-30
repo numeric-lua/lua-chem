@@ -50,7 +50,9 @@ examples.
 Every reader is also available as `chem.io.<format>.read(path[, opts])`; text
 readers additionally expose `.parse(text[, opts])`.  `chem.io.sdf.read_all(path)`
 returns every record of an SDF file as a list of Systems; `chem.load` on an
-SDF returns the first record.
+SDF returns the first record.  `chem.io.sdf.read_molecule`/
+`read_molecules` convert SDF records into `Molecule` objects via
+`Molecule.from_system`.
 
 Writing is available for PDB/ENT, XYZ, GRO, mmCIF, MOL2, SDF, inpcrd and PSF:
 
@@ -491,7 +493,10 @@ chem.io.sdf.write_molecule("aspirin.sdf", mol, coords)
 
 `layout.compute` seeds rings as regular polygons, extends the rest from placed
 neighbours, relaxes with Fruchterman-Reingold and normalises the mean bond
-length to 1.  It is deterministic.  `depict.svg` draws labelled heteroatoms,
+length to 1.  It is deterministic.  `chem.io.sdf.write_molecule` writes the
+third coordinate when present (2-D layout tables keep z = 0), and
+`chem.io.sdf.read_molecule`/`read_molecules` parse records back as
+`Molecule`s preserving charges, bond orders and aromaticity.  `depict.svg` draws labelled heteroatoms,
 double bonds as parallel lines, aromatic bonds with an inner dashed line, and
 escapes the title; it needs no external assets.  `opts.show_carbons = true`
 also labels neutral carbon atoms, and `opts.show_hydrogens = false` omits H

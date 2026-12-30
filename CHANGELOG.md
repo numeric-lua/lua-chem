@@ -124,7 +124,10 @@ All notable changes to `lua-chem` are recorded here.
   and a `linkage` field in the result;
 - `Molecule:remove_atoms(indices)`: returns a copy without the listed 1-based
   atoms, preserving survivor order/attributes and remapping bonds, with list,
-  range and duplicate validation.
+  range and duplicate validation;
+- `chem.io.sdf.read_molecule`/`read_molecules` and 3-D `write_molecule`:
+  convert SDF records to Molecules (preserving charges, bond orders and
+  aromaticity) and write the third coordinate when coordinates provide it.
 
 ### Fixed
 
