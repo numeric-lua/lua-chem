@@ -585,6 +585,10 @@ chem.analysis.contact_pairs(system, 4.0, {
   selection2 = "resname LIG",
   exclude_self = true,
 })
+chem.analysis.contact_map(system, 4.0, {
+  selection1 = "protein",
+  selection2 = "resname LIG",
+})
 chem.analysis.hbond_pairs(system, {
   frame = 1, cutoff = 2.5, min_angle_degrees = 120,
 })
@@ -618,7 +622,11 @@ the reported indices, and every atom occludes even when it is not reported.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `contact_pairs` returns `{i, j, min, max, frames}` entries, one per
-unordered pair.  `hbond_pairs` detects explicit-hydrogen hydrogen bonds in
+unordered pair.  `contact_map` returns a rows x columns matrix of fractions
+of frames in which each selected pair is within `cutoff` Angstrom, with
+`first`, `second`, `frames`, `cutoff` and `exclude_self` metadata; it
+validates cutoff, frame count and non-empty selections.
+`hbond_pairs` detects explicit-hydrogen hydrogen bonds in
 one frame from topology bonds: donors are N/O/S bonded to H, acceptors are
 N/O/F/S, the H...acceptor distance must be at most `cutoff` (default 2.5 A),
 the D-H...A angle at least `min_angle_degrees` (default 120), and covalent

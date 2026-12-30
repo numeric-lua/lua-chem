@@ -87,7 +87,7 @@ luarocks --lua-version=5.1 make lua-chem-1.0.0-1.rockspec
 ## Tests
 
 ```sh
-./scripts/test.sh            # 226 dependency-free tests
+./scripts/test.sh            # 231 dependency-free tests
 ```
 
 The suite needs only LuaJIT; fixtures are small hand-built PDB and XYZ files.
@@ -117,6 +117,8 @@ representation atom lists, a camera centre/radius and the frame's unit cell.
 ```lua
 local rmsf = chem.analysis.rmsf(system)              -- aligned per-atom RMSF
 local pairs = chem.analysis.contact_pairs(system, 4.0,
+  { selection1 = "protein", selection2 = "resname LIG" })
+local contacts = chem.analysis.contact_map(system, 4.0,
   { selection1 = "protein", selection2 = "resname LIG" })
 local hbonds = chem.analysis.hbond_pairs(system, { cutoff = 2.5 })
 local matrix = chem.analysis.distance_matrix(system, 1, "name CA", "name CA")

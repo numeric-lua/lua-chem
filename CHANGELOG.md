@@ -131,7 +131,10 @@ All notable changes to `lua-chem` are recorded here.
 - `Topology:residue_of(atom)`, `Topology:residue_atoms(index)` and
   `Topology:residue_by_id(chain, resseq [, insertion])`: residue navigation
   with atom/residue validation, copied atom-index lists and insertion-aware
-  lookup.
+  lookup;
+- `chem.analysis.contact_map(system, cutoff, opts)`: per-pair frame contact
+  occupancy matrix with selections, optional self-pairs, metadata fields and
+  cutoff/frame/selection validation.
 
 ### Fixed
 

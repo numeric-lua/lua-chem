@@ -471,6 +471,45 @@ test("cluster supports single and complete linkage", function()
   end, "linkage")
 end)
 
+test("contact_map reports per-pair frame occupancy", function()
+  local path = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 0.5, 0, 0 } })
+  path:add_frame({ { 0, 0, 0 }, { 1.0, 0, 0 } })
+  path:add_frame({ { 0, 0, 0 }, { 0.6, 0, 0 } })
+  local map = analysis.contact_map(path, 0.75)
+  assert_equal(#map, 2)
+  assert_equal(#map[1], 2)
+  assert_near(map[1][2], 2 / 3, 1e-9)
+  assert_near(map[2][1], 2 / 3, 1e-9)
+  assert_near(map[1][1], 0, 1e-9)
+  assert_equal(map.frames, 3)
+  assert_near(map.cutoff, 0.75, 1e-9)
+  assert_equal(map.exclude_self, true)
+
+  local with_self = analysis.contact_map(path, 0.75,
+    { exclude_self = false })
+  assert_near(with_self[1][1], 1, 1e-9)
+  assert_near(with_self[2][2], 1, 1e-9)
+
+  local selected = analysis.contact_map(path, 0.75,
+    { selection1 = "name C1", selection2 = "name C2" })
+  assert_equal(#selected, 1)
+  assert_equal(#selected[1], 1)
+  assert_near(selected[1][1], 2 / 3, 1e-9)
+  assert_equal(selected.first[1], 1)
+  assert_equal(selected.second[1], 2)
+
+  local empty = chem.System.new(chem.Topology.new())
+  assert_error(function() analysis.contact_map(empty, 1) end,
+    "at least one frame")
+  assert_error(function() analysis.contact_map(path, -1) end, "cutoff")
+  assert_error(function()
+    analysis.contact_map(path, 1, { selection1 = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("pca errors are explicit", function()
   local empty = chem.System.new(chem.Topology.new())
   assert_error(function() analysis.pca(empty) end, "at least two frames")

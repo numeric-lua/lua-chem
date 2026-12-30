@@ -217,6 +217,61 @@ function A.contact_pairs(system, cutoff, opts)
   return order
 end
 
+-- Pairwise contact occupancy matrix across frames.
+--
+--   opts.selection1 / opts.selection2  atom groups (default all)
+--   opts.exclude_self                  skip i == j (default true)
+--
+-- Returns a rows x columns matrix of fractions of frames in which each pair
+-- is within `cutoff` Angstrom, with `first`, `second`, `frames`, `cutoff` and
+-- `exclude_self` metadata fields.
+function A.contact_map(system, cutoff, opts)
+  opts = opts or {}
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.analysis: contact_map cutoff must be a non-negative number", 3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: contact_map needs at least one frame", 3)
+  end
+  local first = selection(system, opts.selection1)
+  local second = selection(system, opts.selection2)
+  if #first == 0 or #second == 0 then
+    error("chem.analysis: contact_map selection is empty", 3)
+  end
+  local exclude_self = opts.exclude_self ~= false
+  local limit = cutoff * cutoff
+  local matrix = {}
+  for i = 1, #first do
+    matrix[i] = {}
+    for j = 1, #second do matrix[i][j] = 0 end
+  end
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    for i, atom_i in ipairs(first) do
+      local a = coords[atom_i]
+      for j, atom_j in ipairs(second) do
+        if not (exclude_self and atom_i == atom_j) then
+          local b = coords[atom_j]
+          local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+          if dx * dx + dy * dy + dz * dz <= limit then
+            matrix[i][j] = matrix[i][j] + 1
+          end
+        end
+      end
+    end
+  end
+  for i = 1, #first do
+    for j = 1, #second do matrix[i][j] = matrix[i][j] / n_frames end
+  end
+  matrix.first = first
+  matrix.second = second
+  matrix.frames = n_frames
+  matrix.cutoff = cutoff
+  matrix.exclude_self = exclude_self
+  return matrix
+end
+
 -- Explicit-hydrogen hydrogen-bond geometry in one frame.
 --
 --   opts.frame              frame used (default 1)
