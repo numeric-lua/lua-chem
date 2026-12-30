@@ -179,7 +179,10 @@ All notable changes to `lua-chem` are recorded here.
   `distance_series`: `opts.minimum_image = true` wraps orthorhombic distances
   through the frame box or topology unit cell, with options validation;
 - `chem.ss.assign` `opts.threshold`: configurable hydrogen-bond energy cutoff
-  (default -0.5 kcal/mol) with numeric validation.
+  (default -0.5 kcal/mol) with numeric validation;
+- minimum-image options for `chem.analysis.contact_pairs` and `contact_map`:
+  `opts.minimum_image = true` wraps orthorhombic contact distances, with
+  cutoff/options validation and `minimum_image` matrix metadata.
 
 ### Fixed
 

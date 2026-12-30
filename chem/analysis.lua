@@ -244,25 +244,37 @@ end
 --
 --   opts.selection1 / opts.selection2  atom groups (default all)
 --   opts.exclude_self                  skip i == j (default true)
+--   opts.minimum_image                 wrap orthorhombic distances
 --
 -- Returns an array of {i, j, min, max, frames} where `frames` counts the
 -- frames in which the pair was in contact.  Each pair appears once.
 function A.contact_pairs(system, cutoff, opts)
   opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: contact_pairs options must be a table", 3)
+  end
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.analysis: contact_pairs cutoff must be a non-negative number", 3)
+  end
   local first = selection(system, opts.selection1)
   local second = selection(system, opts.selection2)
-  local limit = cutoff * cutoff
   local pairs, order = {}, {}
 
   for frame_index = 1, system:n_frames() do
     local coords = system:frame(frame_index)
+    local box = system.boxes[frame_index] or system.topology.unit_cell
     local seen = {}
     for _, i in ipairs(first) do
       for _, j in ipairs(second) do
         if not (opts.exclude_self ~= false and i == j) then
           local a, b = coords[i], coords[j]
-          local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
-          local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          local distance
+          if opts.minimum_image then
+            distance = A.minimum_image_distance(a, b, box)
+          else
+            local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+            distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          end
           if distance <= cutoff then
             local low, high = i, j
             if low > high then low, high = high, low end
@@ -286,7 +298,6 @@ function A.contact_pairs(system, cutoff, opts)
     end
   end
 
-  local _ = limit
   return order
 end
 
@@ -294,12 +305,16 @@ end
 --
 --   opts.selection1 / opts.selection2  atom groups (default all)
 --   opts.exclude_self                  skip i == j (default true)
+--   opts.minimum_image                 wrap orthorhombic distances
 --
 -- Returns a rows x columns matrix of fractions of frames in which each pair
--- is within `cutoff` Angstrom, with `first`, `second`, `frames`, `cutoff` and
--- `exclude_self` metadata fields.
+-- is within `cutoff` Angstrom, with `first`, `second`, `frames`, `cutoff`,
+-- `exclude_self` and `minimum_image` metadata fields.
 function A.contact_map(system, cutoff, opts)
   opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: contact_map options must be a table", 3)
+  end
   if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
     error("chem.analysis: contact_map cutoff must be a non-negative number", 3)
   end
@@ -313,7 +328,6 @@ function A.contact_map(system, cutoff, opts)
     error("chem.analysis: contact_map selection is empty", 3)
   end
   local exclude_self = opts.exclude_self ~= false
-  local limit = cutoff * cutoff
   local matrix = {}
   for i = 1, #first do
     matrix[i] = {}
@@ -321,13 +335,20 @@ function A.contact_map(system, cutoff, opts)
   end
   for frame_index = 1, n_frames do
     local coords = system:frame(frame_index)
+    local box = system.boxes[frame_index] or system.topology.unit_cell
     for i, atom_i in ipairs(first) do
       local a = coords[atom_i]
       for j, atom_j in ipairs(second) do
         if not (exclude_self and atom_i == atom_j) then
           local b = coords[atom_j]
-          local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
-          if dx * dx + dy * dy + dz * dz <= limit then
+          local distance
+          if opts.minimum_image then
+            distance = A.minimum_image_distance(a, b, box)
+          else
+            local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+            distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          end
+          if distance <= cutoff then
             matrix[i][j] = matrix[i][j] + 1
           end
         end
@@ -342,6 +363,7 @@ function A.contact_map(system, cutoff, opts)
   matrix.frames = n_frames
   matrix.cutoff = cutoff
   matrix.exclude_self = exclude_self
+  matrix.minimum_image = opts.minimum_image == true
   return matrix
 end
 

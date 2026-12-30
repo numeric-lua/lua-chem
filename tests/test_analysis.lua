@@ -64,6 +64,38 @@ test("distance analysis supports minimum image boxes", function()
   end, "options")
 end)
 
+test("contact analysis supports minimum image boxes", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  source.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  local wrapped = analysis.contact_pairs(source, 2.5,
+    { minimum_image = true })
+  assert_equal(#wrapped, 1)
+  assert_near(wrapped[1].min, 2, 1e-9)
+  assert_equal(wrapped[1].frames, 1)
+  assert_equal(#analysis.contact_pairs(source, 2.5), 0)
+
+  local map = analysis.contact_map(source, 2.5, { minimum_image = true })
+  assert_near(map[1][2], 1, 1e-9)
+  assert_near(map[2][1], 1, 1e-9)
+  assert_true(map.minimum_image)
+  local raw_map = analysis.contact_map(source, 2.5)
+  assert_near(raw_map[1][2], 0, 1e-9)
+  assert_true(not raw_map.minimum_image)
+
+  assert_error(function()
+    analysis.contact_pairs(source, "bad")
+  end, "cutoff")
+  assert_error(function()
+    analysis.contact_pairs(source, 2.5, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.contact_map(source, 2.5, "bad")
+  end, "options")
+end)
+
 test("contact pairs are deduplicated and tracked over frames", function()
   local pairs = analysis.contact_pairs(trajectory, 4.0,
     { selection1 = "name CA", selection2 = "name CA" })
