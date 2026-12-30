@@ -155,7 +155,11 @@ All notable changes to `lua-chem` are recorded here.
   dihedral and nonbonded contribution tables for Amber and GROMACS
   parameters, with energies summing to the aggregate terms;
 - `chem.layout.compute` disconnected fragments: components are placed side by
-  side with a fixed 1.5-unit gap and the combined bounding box is centred.
+  side with a fixed 1.5-unit gap and the combined bounding box is centred;
+- expanded descriptor report: `element_counts`/`ring_sizes`/`heteroatoms`
+  fields in `chem.descriptors.calculate`, standalone
+  `chem.descriptors.element_counts` and `ring_sizes` helpers, and Lipinski
+  `violations` names.
 
 ### Fixed
 

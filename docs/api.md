@@ -354,8 +354,12 @@ chem.fingerprint.from_smiles("CCO")
 
 local d = chem.descriptors.calculate(mol)
 -- formula, molecular_weight, heavy_atoms, hydrogens, charge, rings,
--- aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba, components
-chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass` and `descriptors`
+-- ring_sizes, aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba,
+-- components, element_counts, heteroatoms
+chem.descriptors.element_counts(mol)  -- symbol -> count (includes implicit H)
+chem.descriptors.ring_sizes(mol)      -- sorted ring sizes
+chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass`, `descriptors`,
+                                -- `violations`
 ```
 
 `path` returns a hashed set of atom invariants and simple bond paths up to
