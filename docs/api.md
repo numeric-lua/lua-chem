@@ -485,11 +485,12 @@ local scene = chem.scene.build(system, {
 chem.scene.cell(system)           -- { scene = ... } for a notebook cell
 ```
 
-Scene fields: `type = "molecule"`, `version`, `title`, `frame`, `n_frames`,
-`n_atoms`, `atoms` (`x y z element name residue residue_index chain radius
-color`), `bonds` (`i j order`, only when both atoms are selected),
-`representations` (`kind`, `radius`, `bond_radius`, `atoms`), `center`,
-`radius` and `cell`.
+Scene fields: `type = "molecule"`, `version`, `title`, `frame`, `time`
+(frame timestamp when present), `n_frames`, `n_atoms`, `atoms` (`x y z
+element name residue residue_index chain radius color`), `bonds` (`i j
+order`, only when both atoms are selected), `representations` (`kind`,
+`radius`, `bond_radius`, `atoms`), `center`, `radius` and `cell` (the frame's
+`system.boxes[frame]`, falling back to `topology.unit_cell`).
 
 Representation kinds and their defaults: `ball-and-stick` (0.28 / 0.10),
 `licorice` (0.12 / 0.12), `spacefill` (1.0 / 0), `line` (0 / 0.03), and

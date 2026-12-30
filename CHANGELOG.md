@@ -162,7 +162,10 @@ All notable changes to `lua-chem` are recorded here.
   `violations` names;
 - `chem.analysis.rmsf_by_residue(system, opts)`: groups per-atom RMSF into
   residue entries with `index`, `name`, `atoms`, `mean` and `max`, plus
-  reported atoms and overall residue-mean metadata.
+  reported atoms and overall residue-mean metadata;
+- viewer scene frame metadata: `scene.time` from `system.times[frame]` and
+  `scene.cell` now prefers the frame's own `system.boxes[frame]` before the
+  topology unit cell.
 
 ### Fixed
 

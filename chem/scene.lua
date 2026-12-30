@@ -5,13 +5,13 @@
 -- metatables or userdata.  The host decides how to draw it.
 --
 -- Scene layout:
---   type, version, title, frame, n_frames, n_atoms
+--   type, version, title, frame, time, n_frames, n_atoms
 --   atoms        {x, y, z, element, name, residue, chain, index, radius, color}
 --   bonds        {i, j, order}
 --   representations  {kind, radius, bond_radius, atoms = {indices...}}
 --   center       {x, y, z}
 --   radius       number, camera distance hint
---   cell         {a, b, c, alpha, beta, gamma} or nil
+--   cell         {a, b, c, alpha, beta, gamma} or nil (frame box preferred)
 
 local Scene = {}
 
@@ -343,7 +343,7 @@ function Scene.build(system, opts)
   end
 
   local cell
-  local unit_cell = system.topology.unit_cell or system.boxes[frame]
+  local unit_cell = system.boxes[frame] or system.topology.unit_cell
   if unit_cell and unit_cell.a then
     cell = {
       a = unit_cell.a, b = unit_cell.b, c = unit_cell.c,
@@ -352,11 +352,13 @@ function Scene.build(system, opts)
     }
   end
 
+  local time = system.times and system.times[frame] or nil
   return {
     type = "molecule",
     version = 1,
     title = opts.title or system.topology.title,
     frame = frame,
+    time = time,
     n_frames = system:n_frames(),
     n_atoms = #atoms,
     atoms = atoms,

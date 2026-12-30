@@ -110,3 +110,32 @@ test("scene errors are explicit", function()
     chem.scene.build(system, { color_by = "element_name" })
   end, "unknown color_by")
 end)
+
+test("scene carries frame time and prefers the frame box", function()
+  local source = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  source:add_frame({ { 1, 0, 0 } }, {
+    time = 2.5,
+    box = { a = 30, b = 31, c = 32, alpha = 90, beta = 90, gamma = 90 },
+  })
+  source:add_frame({ { 2, 0, 0 } }, {
+    time = 5.0,
+    box = { a = 40, b = 41, c = 42, alpha = 80, beta = 85, gamma = 90 },
+  })
+  source.topology.unit_cell = {
+    a = 10, b = 10, c = 10, alpha = 90, beta = 90, gamma = 90,
+  }
+  local first = chem.scene.build(source)
+  assert_equal(first.time, nil)
+  assert_near(first.cell.a, 10, 1e-9)
+  local second = chem.scene.build(source, { frame = 2 })
+  assert_near(second.time, 2.5, 1e-9)
+  assert_near(second.cell.a, 30, 1e-9)
+  assert_near(second.cell.b, 31, 1e-9)
+  local third = chem.scene.build(source, { frame = 3 })
+  assert_near(third.time, 5.0, 1e-9)
+  assert_near(third.cell.a, 40, 1e-9)
+  assert_near(third.cell.alpha, 80, 1e-9)
+  assert_near(third.cell.beta, 85, 1e-9)
+  serialisable(third, "scene")
+end)
