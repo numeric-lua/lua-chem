@@ -81,6 +81,7 @@ function MOL2.parse(text, opts)
       chain = "A",
       resseq = residue_index or 1,
       charge = charge,
+      type = atom[6],
       hetero = true,
     })
     serial_to_index[tonumber(atom[1]) or order] = added.index
@@ -141,6 +142,7 @@ local function clean(text, fallback)
 end
 
 local function sybil_type(system, index, atom)
+  if atom.type and atom.type ~= "" then return tostring(atom.type) end
   local symbol = atom.symbol or "X"
   local aromatic = false
   for _, bond in ipairs(system.topology.bonds) do

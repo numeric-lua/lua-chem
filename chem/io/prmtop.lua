@@ -153,6 +153,7 @@ function PRMTOP.parse(text, opts)
       resseq = residue,
       mass = masses[index],
       charge = (charges[index] or 0) / AMBER_CHARGE,
+      type = types[index],
       hetero = false,
     })
   end

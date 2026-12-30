@@ -140,7 +140,10 @@ All notable changes to `lua-chem` are recorded here.
   minimum-point and index validation;
 - `chem.analysis.sasa_series(system, opts)`: per-frame Shrake-Rupley total
   SASA series with mean, reported atoms, probe/points metadata and option
-  validation.
+  validation;
+- topology atom type metadata: MOL2, PSF and Amber prmtop readers store their
+  format atom types on `atom.type`, topology subset/clone preserve them, and
+  MOL2/PSF writers reuse stored types when present.
 
 ### Fixed
 

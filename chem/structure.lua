@@ -34,7 +34,7 @@ function Topology.new(opts)
 end
 
 -- opts: name, element (string or Element entry), residue_name, chain,
--- resseq, insertion, mass, charge, segid, hetero, altloc, occupancy,
+-- resseq, insertion, mass, charge, segid, type, hetero, altloc, occupancy,
 -- bfactor, residue_name.
 function Topology:add_atom(opts)
   local element = opts.element
@@ -84,6 +84,7 @@ function Topology:add_atom(opts)
     resseq = residue.resseq,
     insertion = insertion,
     segid = opts.segid,
+    type = opts.type,
     hetero = opts.hetero or false,
     altloc = opts.altloc,
     occupancy = opts.occupancy,
@@ -271,6 +272,7 @@ function Topology:subset(indices)
       mass = atom.mass,
       charge = atom.charge,
       segid = atom.segid,
+      type = atom.type,
       hetero = atom.hetero,
       altloc = atom.altloc,
     })

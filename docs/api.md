@@ -189,7 +189,7 @@ which atoms enter the calculation. `superpose_to` returns:
 ## Topology
 
 ```lua
-system.topology:atom(i)              -- name, element, symbol, mass, residue_*
+system.topology:atom(i)              -- name, element, symbol, mass, type, residue_*
 system.topology:atom_by_name("CA" [, residue_index])
 system.topology:residue(i)           -- name, chain, resseq, atoms
 system.topology:residue_of(atom)     -- residue record containing atom
@@ -534,7 +534,10 @@ topologies share the `.top` reader.  For any other supported extension,
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores
-them in units of 18.2223 e and they are converted on read.  The inpcrd
+them in units of 18.2223 e and they are converted on read.  MOL2 SYBYL types,
+PSF atom types and Amber atom types are kept on `atom.type`, preserved by
+`Topology:subset`/`clone`, and reused by the MOL2 and PSF writers when
+present.  The inpcrd
 writer keeps only coordinates/title/box (pass a topology to the reader), and
 inpcrd `opts.topology` paths accept topology-only formats such as prmtop as
 well as systems and structure files.

@@ -74,6 +74,7 @@ function PSF.parse(text, opts)
       charge = charge,
       mass = mass,
       segid = segid,
+      type = values[6],
     })
   end
 
