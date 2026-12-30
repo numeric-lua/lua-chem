@@ -168,7 +168,10 @@ All notable changes to `lua-chem` are recorded here.
   topology unit cell;
 - `chem.analysis.hbond_occupancy(system, opts)`: multi-frame explicit-hydrogen
   hydrogen-bond occupancy with per-triple frame counts, frequencies, first
-  appearance and min/max distance/angle metadata.
+  appearance and min/max distance/angle metadata;
+- PDB metadata `HEADER` and `REMARK`: reader stores header/remark texts on the
+  topology, writer emits them back, and `Topology:subset`/`clone` copy them
+  independently.
 
 ### Fixed
 

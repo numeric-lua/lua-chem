@@ -25,6 +25,13 @@ local function copy_properties(properties)
   return copy
 end
 
+local function copy_list(values)
+  if not values then return nil end
+  local copy = {}
+  for index, value in ipairs(values) do copy[index] = value end
+  return copy
+end
+
 function Topology.new(opts)
   opts = opts or {}
   return setmetatable({
@@ -34,6 +41,8 @@ function Topology.new(opts)
     residue_map = {},
     n_atoms = 0,
     title = opts.title,
+    header = opts.header,
+    remarks = copy_list(opts.remarks),
     unit_cell = opts.unit_cell,
     source = opts.source,
     format = opts.format,
@@ -262,7 +271,8 @@ end
 -- Copy with only the given atoms (1-based).  Residues are rebuilt from the
 -- kept atoms and bonds are kept only when both ends survive.
 function Topology:subset(indices)
-  local copy = Topology.new({ title = self.title, unit_cell = self.unit_cell,
+  local copy = Topology.new({ title = self.title, header = self.header,
+    remarks = self.remarks, unit_cell = self.unit_cell,
     source = self.source, format = self.format,
     properties = self.properties })
   local map = {}

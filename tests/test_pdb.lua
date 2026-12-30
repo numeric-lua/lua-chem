@@ -8,6 +8,7 @@ test("PDB topology counts and metadata", function()
   assert_equal(#system.topology:chains(), 2)
   assert_equal(#system.topology.bonds, 2)
   assert_equal(system.topology.title, "ALA GLY SER PEPTIDE")
+  assert_equal(system.topology.header, "TEST STRUCTURE")
   assert_near(system.topology.unit_cell.a, 20, 1e-9)
   assert_equal(system:n_frames(), 1)
 end)
@@ -188,6 +189,30 @@ test("Topology residue navigation helpers", function()
   assert_error(function() topology:residue_of(99) end, "out of range")
   assert_error(function() topology:residue_atoms(99) end, "out of range")
   assert_error(function() topology:residue_atoms(0) end, "out of range")
+end)
+
+test("PDB header and remarks round-trip and clone independently", function()
+  local custom = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  custom.topology.header = "MY STRUCTURE"
+  custom.topology.remarks = { "1 first note", "2 second note" }
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.topology.header, "MY STRUCTURE")
+  assert_equal(#copy.topology.remarks, 2)
+  assert_equal(copy.topology.remarks[1], "1 first note")
+  assert_equal(copy.topology.remarks[2], "2 second note")
+
+  local clone = custom.topology:clone()
+  assert_equal(clone.header, "MY STRUCTURE")
+  assert_equal(clone.remarks[2], "2 second note")
+  clone.remarks[1] = "changed"
+  assert_equal(custom.topology.remarks[1], "1 first note")
+  local subset = custom.topology:subset({ 1 })
+  assert_equal(subset.header, "MY STRUCTURE")
+  assert_equal(#subset.remarks, 2)
 end)
 
 test("Topology bond adjacency helpers", function()

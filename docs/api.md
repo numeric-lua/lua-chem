@@ -69,10 +69,10 @@ chem.save("out.psf", system)          -- topology only
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
-The PDB writer keeps atoms, bonds, the unit cell and the title, preserves
-insertion code, altloc, occupancy, B-factor, segid, element and formal charge
-columns, emits `TER` records between chains and rejects systems without atoms
-or frames.  The XYZ writer keeps only element symbols and coordinates, one
+The PDB writer keeps atoms, bonds, the unit cell, the title, `HEADER` text and
+`REMARK` lines, preserves insertion code, altloc, occupancy, B-factor, segid,
+element and formal charge columns, emits `TER` records between chains and
+rejects systems without atoms or frames.  The XYZ writer keeps only element symbols and coordinates, one
 count/comment block per frame; it raises `chem.io.xyz: system has no frames`
 or `... no atoms` instead of writing a file the reader cannot load.  The GRO writer emits
 title, count, fixed-width atom and box lines per frame, converts Angstrom to
@@ -212,6 +212,8 @@ system.topology:summary()
 system.topology.n_atoms
 system.topology.unit_cell             -- {a, b, c, alpha, beta, gamma}
 system.topology.title
+system.topology.header                -- optional PDB HEADER text
+system.topology.remarks               -- optional list of PDB REMARK texts
 system.topology.properties            -- optional string map from SDF
 ```
 

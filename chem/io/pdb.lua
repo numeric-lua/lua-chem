@@ -53,6 +53,7 @@ function PDB.parse(text, opts)
   local serial_to_index = {}
   local conect = {}
   local titles = {}
+  local remarks = {}
   local current = nil
   local seen_model = false
 
@@ -150,6 +151,11 @@ function PDB.parse(text, opts)
       end
     elseif record == "TITLE" then
       titles[#titles + 1] = line:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+    elseif record == "HEADER" then
+      local header = line:sub(11):gsub("^%s+", ""):gsub("%s+$", "")
+      if header ~= "" then topology.header = header end
+    elseif record == "REMARK" then
+      remarks[#remarks + 1] = line:sub(7):gsub("^%s+", ""):gsub("%s+$", "")
     end
   end
 
@@ -167,6 +173,7 @@ function PDB.parse(text, opts)
   if #titles > 0 then
     topology.title = table.concat(titles, " ")
   end
+  if #remarks > 0 then topology.remarks = remarks end
 
   local system = Structure.System.new(topology)
   for index, frame in ipairs(frames) do
@@ -222,8 +229,18 @@ function PDB.write(path, system, opts)
   end
 
   local topology = system.topology
+  if topology.header and topology.header ~= "" then
+    local header = tostring(topology.header):gsub("[\r\n]+", " ")
+    handle:write(string.format("HEADER    %s\n", header:sub(1, 70)))
+  end
   if topology.title then
     handle:write(string.format("TITLE     %s\n", topology.title:sub(1, 70)))
+  end
+  if topology.remarks then
+    for _, remark in ipairs(topology.remarks) do
+      local text = tostring(remark):gsub("[\r\n]+", " ")
+      handle:write("REMARK ", text, "\n")
+    end
   end
   local cell = topology.unit_cell
   if cell and cell.a then
