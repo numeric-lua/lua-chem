@@ -585,6 +585,35 @@ test("Tversky similarity supports asymmetric weights", function()
   end, "beta")
 end)
 
+test("morgan validation and symmetric difference", function()
+  local fingerprint = chem.fingerprint
+  local ethanol = chem.from_smiles("CCO")
+  assert_true(fingerprint.size(fingerprint.morgan(ethanol, { radius = 0 }))
+    >= 3)
+  assert_error(function() fingerprint.morgan(nil) end, "needs a Molecule")
+  assert_error(function()
+    fingerprint.morgan(chem.molecule.new())
+  end, "with atoms")
+  assert_error(function()
+    fingerprint.morgan(ethanol, "bad")
+  end, "options")
+  assert_error(function()
+    fingerprint.morgan(ethanol, { radius = -1 })
+  end, "non%-negative integer")
+  assert_error(function()
+    fingerprint.morgan(ethanol, { radius = 1.5 })
+  end, "non%-negative integer")
+
+  local first = { a = true, b = true }
+  local second = { b = true, c = true }
+  assert_equal(fingerprint.symmetric_difference(first, first), 0)
+  assert_equal(fingerprint.symmetric_difference(first, second), 2)
+  assert_equal(fingerprint.symmetric_difference(second, first), 2)
+  assert_error(function()
+    fingerprint.symmetric_difference(nil, second)
+  end, "two fingerprints")
+end)
+
 test("descriptors and Lipinski", function()
   local caffeine = chem.descriptors.calculate(
     chem.from_smiles("Cn1c(=O)c2c(ncn2C)n(C)c1=O"))

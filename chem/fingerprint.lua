@@ -61,13 +61,26 @@ end
 
 -- Returns a table mapping 32-bit hash -> true.
 function Fingerprint.morgan(molecule, options)
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.fingerprint: morgan needs a Molecule", 3)
+  end
+  local n_atoms = molecule.n_atoms or #molecule.atoms
+  if n_atoms == 0 then
+    error("chem.fingerprint: morgan needs a molecule with atoms", 3)
+  end
+  if options ~= nil and type(options) ~= "table" then
+    error("chem.fingerprint: morgan options must be a table", 3)
+  end
   options = options or {}
   local radius = options.radius or 2
+  if type(radius) ~= "number" or radius ~= math.floor(radius) or radius < 0 then
+    error("chem.fingerprint: morgan radius must be a non-negative integer", 3)
+  end
   local hashes = {}
   local current = {}
   local rings = ring_membership(molecule)
 
-  for index = 1, molecule.n_atoms do
+  for index = 1, n_atoms do
     current[index] = hash_string(
       invariant(molecule:atom(index), molecule, index, rings))
     hashes[current[index]] = true
@@ -75,7 +88,7 @@ function Fingerprint.morgan(molecule, options)
 
   for _ = 1, radius do
     local next_hashes = {}
-    for index = 1, molecule.n_atoms do
+    for index = 1, n_atoms do
       local parts = {}
       for _, neighbor in ipairs(molecule:neighbors(index)) do
         parts[#parts + 1] = string.format("%.2f:%d", neighbor.bond.order,
@@ -214,6 +227,20 @@ function Fingerprint.tversky(first, second, alpha, beta)
   local denominator = intersection + alpha * only_first + beta * only_second
   if denominator == 0 then return 0 end
   return intersection / denominator
+end
+
+function Fingerprint.symmetric_difference(first, second)
+  if type(first) ~= "table" or type(second) ~= "table" then
+    error("chem.fingerprint: symmetric_difference needs two fingerprints", 3)
+  end
+  local total = 0
+  for hash in pairs(first) do
+    if not second[hash] then total = total + 1 end
+  end
+  for hash in pairs(second) do
+    if not first[hash] then total = total + 1 end
+  end
+  return total
 end
 
 function Fingerprint.dice(first, second)

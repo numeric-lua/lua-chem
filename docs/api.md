@@ -371,6 +371,7 @@ local paths = chem.fingerprint.path(mol, { max_length = 5 })
 chem.fingerprint.tanimoto(a, b)
 chem.fingerprint.dice(a, b)
 chem.fingerprint.tversky(a, b, alpha, beta)
+chem.fingerprint.symmetric_difference(a, b)
 chem.fingerprint.size(fingerprint)
 chem.fingerprint.from_smiles("CCO")
 
@@ -384,14 +385,17 @@ chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass`, `descriptors`,
                                 -- `violations`
 ```
 
-`path` returns a hashed set of atom invariants and simple bond paths up to
+`morgan` accepts a non-negative integer `radius` (default 2) and validates the
+molecule/options with `chem.fingerprint:` errors.  `path` returns a hashed set
+of atom invariants and simple bond paths up to
 `max_length` edges (default 5), canonicalised against reversal; it raises
 `chem.fingerprint:` errors for a non-molecule, an empty molecule or a
-non-positive-integer `max_length`.  `tanimoto` and `dice` accept any two
-fingerprint sets and return 0 for two empty sets.  `tversky` accepts optional
-non-negative `alpha`/`beta` weights (both default 1, matching Tanimoto),
-returns 0 for zero denominator and validates fingerprint tables and weights
-with `chem.fingerprint:` errors.
+non-positive-integer `max_length`.  `symmetric_difference` counts hashes
+present in exactly one of two fingerprint sets.  `tanimoto` and `dice` accept
+any two fingerprint sets and return 0 for two empty sets.  `tversky` accepts
+optional non-negative `alpha`/`beta` weights (both default 1, matching
+Tanimoto), returns 0 for zero denominator and validates fingerprint tables and
+weights with `chem.fingerprint:` errors.
 
 ## Substructure search
 

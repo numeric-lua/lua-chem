@@ -233,7 +233,9 @@ All notable changes to `lua-chem` are recorded here.
   instead of being truncated at 70 characters;
 - `chem.analysis.sasa_series` `opts.per_atom = true`: retains per-frame
   per-atom areas in `values.atoms` (with atom-index keys and `total`) alongside
-  total series values and metadata.
+  total series values and metadata;
+- `chem.fingerprint.morgan` molecule/options/radius validation and
+  `chem.fingerprint.symmetric_difference(a, b)` hash-set distance helper.
 
 ### Fixed
 
