@@ -30,6 +30,27 @@ function Descriptors.ring_sizes(molecule)
   return copy
 end
 
+-- Bond order counts: single, double, triple, aromatic and total.
+function Descriptors.bond_counts(molecule)
+  if type(molecule) ~= "table" or not molecule.bonds then
+    error("chem.descriptors: bond_counts needs a Molecule", 3)
+  end
+  local counts = { single = 0, double = 0, triple = 0, aromatic = 0, total = 0 }
+  for _, bond in ipairs(molecule.bonds) do
+    counts.total = counts.total + 1
+    if bond.aromatic or bond.order == 1.5 then
+      counts.aromatic = counts.aromatic + 1
+    elseif bond.order == 2 then
+      counts.double = counts.double + 1
+    elseif bond.order == 3 then
+      counts.triple = counts.triple + 1
+    else
+      counts.single = counts.single + 1
+    end
+  end
+  return counts
+end
+
 function Descriptors.calculate(molecule)
   local element_counts = Descriptors.element_counts(molecule)
   local heteroatoms = 0
@@ -54,6 +75,7 @@ function Descriptors.calculate(molecule)
     components = molecule:components(),
     element_counts = element_counts,
     heteroatoms = heteroatoms,
+    bond_counts = Descriptors.bond_counts(molecule),
   }
 end
 

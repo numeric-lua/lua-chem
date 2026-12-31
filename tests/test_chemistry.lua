@@ -694,3 +694,23 @@ test("descriptor report includes element counts, rings and violations", function
   assert_true(#big.violations >= 1)
   assert_equal(big.violations[1], "molecular_weight")
 end)
+
+test("descriptor bond counts classify bond orders", function()
+  local benzene = chem.descriptors.bond_counts(chem.from_smiles("c1ccccc1"))
+  assert_equal(benzene.aromatic, 6)
+  assert_equal(benzene.single, 0)
+  assert_equal(benzene.total, 6)
+
+  local caffeine = chem.from_smiles("Cn1c(=O)c2c(ncn2C)n(C)c1=O")
+  local counts = chem.descriptors.bond_counts(caffeine)
+  assert_equal(counts.total, #caffeine.bonds)
+  assert_true(counts.single > 0)
+  assert_true(counts.double > 0)
+  assert_true(counts.aromatic > 0)
+  assert_equal(counts.single + counts.double + counts.triple +
+    counts.aromatic, counts.total)
+  local report = chem.descriptors.calculate(caffeine)
+  assert_equal(report.bond_counts.total, counts.total)
+  assert_error(function() chem.descriptors.bond_counts(nil) end,
+    "needs a Molecule")
+end)
