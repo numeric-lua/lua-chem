@@ -34,6 +34,57 @@ test("MOL2 read_molecule preserves SYBYL atom types", function()
   assert_equal(subset:atom(2).type, "O.3")
 end)
 
+test("MOL2 parse_all and read_molecules handle multiple blocks", function()
+  local text = table.concat({
+    "@<TRIPOS>MOLECULE",
+    "first",
+    "1 0 1 0 0",
+    "SMALL",
+    "USER_CHARGES",
+    "",
+    "@<TRIPOS>ATOM",
+    "1 C1 0.0 0.0 0.0 C.3 1 MOL 0.0",
+    "@<TRIPOS>MOLECULE",
+    "second",
+    "2 1 1 0 0",
+    "SMALL",
+    "USER_CHARGES",
+    "",
+    "@<TRIPOS>ATOM",
+    "1 C1 0.0 0.0 0.0 C.3 1 MOL 0.0",
+    "2 O1 1.4 0.0 0.0 O.3 1 MOL 0.0",
+    "@<TRIPOS>BOND",
+    "1 1 2 1",
+  }, "\n")
+  local systems = chem.io.mol2.parse_all(text)
+  assert_equal(#systems, 2)
+  assert_equal(systems[1]:n_atoms(), 1)
+  assert_equal(systems[1]:n_frames(), 1)
+  assert_equal(systems[1].frame_comments[1], "first")
+  assert_equal(systems[2]:n_atoms(), 2)
+  assert_equal(systems[2]:n_frames(), 1)
+  assert_equal(systems[2].frame_comments[1], "second")
+  assert_equal(#systems[2].topology.bonds, 1)
+
+  local path = os.tmpname() .. ".mol2"
+  local handle = assert(io.open(path, "wb"))
+  handle:write(text)
+  handle:close()
+  local all = chem.io.mol2.read_all(path)
+  local molecules = chem.io.mol2.read_molecules(path)
+  os.remove(path)
+  assert_equal(#all, 2)
+  assert_equal(#molecules, 2)
+  assert_equal(molecules[1]:formula(), "CH4")
+  assert_equal(molecules[2]:formula(), "CH4O")
+  assert_equal(molecules[2]:atom(2).type, "O.3")
+
+  assert_error(function() chem.io.mol2.parse_all("") end, "no MOLECULE")
+  assert_error(function()
+    chem.io.mol2.parse_all("@<TRIPOS>MOLECULE\nempty\n0 0\n")
+  end, "no ATOM")
+end)
+
 test("MOL2 errors", function()
   assert_error(function() chem.parse("", "mol2") end, "no MOLECULE")
   assert_error(function()

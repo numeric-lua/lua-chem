@@ -244,7 +244,11 @@ All notable changes to `lua-chem` are recorded here.
   `fit_indices` list/range, boolean `align` and minimum fit atoms with
   `chem.analysis:` errors;
 - viewer scene title now prefers `opts.title`, then the frame's
-  `system.frame_comments[frame]`, then the topology title.
+  `system.frame_comments[frame]`, then the topology title;
+- MOL2 multi-block helpers `chem.io.mol2.parse_all`, `read_all` and
+  `read_molecules`: every `MOLECULE` block becomes an independent
+  single-frame System or Molecule, including blocks with different atom
+  counts.
 
 ### Fixed
 

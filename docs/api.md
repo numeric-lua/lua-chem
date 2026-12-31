@@ -101,7 +101,10 @@ comment, then the topology title.  `chem.io.mol2.read_molecule(path [, opts])`
 converts the first MOL2 frame into a `Molecule`, preserving SYBYL `atom.type`
 values; `chem.io.mol2.write_molecule(path, molecule [, coords, opts])`
 serializes a `Molecule` as one MOL2 block, defaulting to `chem.layout.compute`
-coordinates and preserving charges, aromatic bonds and `atom.type`.  The SDF System writer emits one V2000 record per
+coordinates and preserving charges, aromatic bonds and `atom.type`.
+`parse_all(text [, opts])`/`read_all(path [, opts])` return one single-frame
+`System` per `MOLECULE` block regardless of atom count, and
+`read_molecules(path [, opts])` converts each block to a `Molecule`.  The SDF System writer emits one V2000 record per
 frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
 `M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  Writers
 also emit `opts.properties`, `topology.properties` or (for molecules)

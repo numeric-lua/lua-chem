@@ -29,8 +29,7 @@ local function fields(line)
   return out
 end
 
-function MOL2.parse(text, opts)
-  opts = opts or {}
+local function scan_blocks(text)
   local blocks, current = {}, nil
   for line in (text .. "\n"):gmatch("([^\n]*)\n") do
     local marker = line:match("^@<TRIPOS>(%u+)")
@@ -54,6 +53,12 @@ function MOL2.parse(text, opts)
       end
     end
   end
+  return blocks
+end
+
+function MOL2.parse(text, opts)
+  opts = opts or {}
+  local blocks = scan_blocks(text)
 
   if #blocks == 0 or #blocks[1].atoms == 0 then
     error("chem.io.mol2: no MOLECULE/ATOM section found", 3)
@@ -122,6 +127,65 @@ function MOL2.parse(text, opts)
   return system
 end
 
+local function system_from_block(block, opts)
+  if #block.atoms == 0 then
+    error("chem.io.mol2: MOLECULE block has no ATOM section", 3)
+  end
+  local topology = Structure.Topology.new({
+    format = "mol2", source = opts.source,
+  })
+  topology.title = block.header[1]
+  local serial_to_index = {}
+  for order, atom in ipairs(block.atoms) do
+    local name = atom[2] or ("A" .. order)
+    local x, y, z = tonumber(atom[3]), tonumber(atom[4]), tonumber(atom[5])
+    if not x or not y or not z then
+      error("chem.io.mol2: atom " .. tostring(atom[1]) ..
+        " has no coordinates", 3)
+    end
+    local residue_index = tonumber(atom[7])
+    local residue_name = atom[8] or "MOL"
+    local charge = tonumber(atom[9])
+    local added = topology:add_atom({
+      name = name,
+      element = element_from_type(atom[6]) or Element.from_atom_name(name),
+      residue_name = residue_name,
+      chain = "A",
+      resseq = residue_index or 1,
+      charge = charge,
+      type = atom[6],
+      hetero = true,
+    })
+    serial_to_index[tonumber(atom[1]) or order] = added.index
+    atom.x, atom.y, atom.z = x, y, z
+  end
+  for _, bond in ipairs(block.bonds) do
+    local i = serial_to_index[tonumber(bond[2])]
+    local j = serial_to_index[tonumber(bond[3])]
+    if i and j then topology:add_bond(i, j, BOND_ORDER[bond[4]] or 1) end
+  end
+  local frame = {}
+  for _, atom in ipairs(block.atoms) do
+    frame[#frame + 1] = { atom.x, atom.y, atom.z }
+  end
+  local system = Structure.System.new(topology)
+  system:add_frame(frame, { comment = block.header[1] })
+  return system
+end
+
+function MOL2.parse_all(text, opts)
+  opts = opts or {}
+  local blocks = scan_blocks(text)
+  if #blocks == 0 then
+    error("chem.io.mol2: no MOLECULE/ATOM section found", 3)
+  end
+  local systems = {}
+  for _, block in ipairs(blocks) do
+    systems[#systems + 1] = system_from_block(block, opts)
+  end
+  return systems
+end
+
 function MOL2.read(path, opts)
   local handle, open_error = io.open(path, "rb")
   if not handle then
@@ -134,10 +198,32 @@ function MOL2.read(path, opts)
   return MOL2.parse(text, opts)
 end
 
+function MOL2.read_all(path, opts)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.mol2: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  opts = opts or {}
+  opts.source = opts.source or path
+  return MOL2.parse_all(text, opts)
+end
+
 function MOL2.read_molecule(path, opts)
   opts = opts or {}
   local Molecule = require("chem.molecule")
   return Molecule.from_system(MOL2.read(path, opts), opts)
+end
+
+function MOL2.read_molecules(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  local result = {}
+  for index, system in ipairs(MOL2.read_all(path, opts)) do
+    result[index] = Molecule.from_system(system, opts)
+  end
+  return result
 end
 
 local function clean(text, fallback)
