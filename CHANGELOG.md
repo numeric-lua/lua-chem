@@ -266,7 +266,10 @@ All notable changes to `lua-chem` are recorded here.
   convert between the first XYZ frame and a `Molecule` with layout-default
   coordinates;
 - mmCIF formal charges: writer emits `_atom_site.pdbx_formal_charge` and
-  reader restores atom charges when present.
+  reader restores atom charges when present;
+- `chem.analysis.sasa_by_residue(system, opts)`: groups reported per-atom
+  Shrake-Rupley areas into residue entries with `index`, `name`, `atoms`,
+  `total`, `mean` and `max`, plus SASA metadata.
 
 ### Fixed
 

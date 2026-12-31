@@ -696,6 +696,7 @@ chem.analysis.hbond_pairs(system, {
 chem.analysis.hbond_occupancy(system, { cutoff = 2.5 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
+chem.analysis.sasa_by_residue(system, { points = 92, selection = "protein" })
 chem.analysis.sasa_series(system, { points = 92, selection = "protein" })
 chem.analysis.rmsd_matrix(system, {
   selection = "name CA",
@@ -732,6 +733,10 @@ chem.analysis.cluster(system, 2.0, {
 even when it is not reported.
 It validates its options table, non-negative `probe`, positive-integer
 `points`, valid frame and non-empty selection with `chem.analysis:` errors.
+`sasa_by_residue` groups the reported per-atom areas by `residue_index` into
+`{ index, name, atoms, total, mean, max }` entries ordered by residue, plus
+`total`, `reported`, `probe`, `points` and `frame` metadata; all atoms still
+occlude.
 `sasa_series` evaluates the same Shrake-Rupley calculation on every frame and
 returns total areas per frame with `mean`, `reported`, `probe` and `points`
 metadata, validating options, frames, selection, probe and point count.

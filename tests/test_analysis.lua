@@ -163,6 +163,37 @@ test("SASA of an isolated atom is the full sphere", function()
   assert_equal(areas.frame, 1)
 end)
 
+test("sasa_by_residue groups per-atom areas by residue", function()
+  local alanine = chem.load(ROOT .. "/tests/fixtures/alanine.pdb")
+  local result = analysis.sasa_by_residue(alanine, { points = 16 })
+  assert_equal(#result, 4)
+  assert_equal(result[1].index, 1)
+  assert_equal(result[1].name, "ALA")
+  assert_equal(#result[1].atoms, 5)
+  assert_equal(result[4].name, "HOH")
+  assert_equal(#result[4].atoms, 1)
+  local sum = 0
+  for _, entry in ipairs(result) do
+    assert_near(entry.mean, entry.total / #entry.atoms, 1e-9)
+    assert_true(entry.max >= entry.mean - 1e-9)
+    sum = sum + entry.total
+  end
+  assert_near(sum, result.total, 1e-9)
+  assert_near(result.total,
+    analysis.sasa(alanine, { points = 16 }).total, 1e-9)
+  assert_equal(result.points, 16)
+  assert_equal(result.frame, 1)
+  assert_near(result.probe, 1.4, 1e-9)
+
+  local selected = analysis.sasa_by_residue(alanine,
+    { points = 16, selection = "name CA" })
+  assert_equal(#selected, 3)
+  assert_equal(#selected[1].atoms, 1)
+  assert_error(function()
+    analysis.sasa_by_residue(alanine, { selection = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("SASA shrinks when atoms occlude each other", function()
   local pair = chem.system(
     { { name = "C1", element = "C" }, { name = "C2", element = "C" } },

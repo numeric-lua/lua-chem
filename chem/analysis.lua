@@ -1156,6 +1156,49 @@ function A.sasa(system, opts)
   return areas
 end
 
+-- Per-residue SASA summary from one frame.  Grouping uses residue_index of
+-- the reported atoms; all atoms still occlude as in A.sasa.
+-- Returns entries { index, name, atoms, total, mean, max } ordered by residue
+-- index, plus total, reported, probe, points and frame metadata.
+function A.sasa_by_residue(system, opts)
+  opts = opts or {}
+  local areas = A.sasa(system, opts)
+  local entries, order = {}, {}
+  for _, atom_index in ipairs(areas.reported) do
+    local atom = system.topology:atom(atom_index)
+    local residue_index = atom.residue_index
+    local entry = entries[residue_index]
+    if not entry then
+      entry = {
+        index = residue_index,
+        name = atom.residue_name or "UNK",
+        atoms = {},
+        total = 0,
+        max = 0,
+      }
+      entries[residue_index] = entry
+      order[#order + 1] = residue_index
+    end
+    local value = areas[atom_index]
+    entry.atoms[#entry.atoms + 1] = atom_index
+    entry.total = entry.total + value
+    if value > entry.max then entry.max = value end
+  end
+  table.sort(order)
+  local result = {}
+  for position, residue_index in ipairs(order) do
+    local entry = entries[residue_index]
+    entry.mean = entry.total / #entry.atoms
+    result[position] = entry
+  end
+  result.total = areas.total
+  result.reported = areas.reported
+  result.probe = areas.probe
+  result.points = areas.points
+  result.frame = areas.frame
+  return result
+end
+
 -- Per-frame total Shrake-Rupley SASA for the same probe/points/selection.
 -- Returns an array of total areas in A^2 with `mean`, `reported`, `probe`
 -- and `points` metadata.  With opts.per_atom = true, values.atoms[frame]
