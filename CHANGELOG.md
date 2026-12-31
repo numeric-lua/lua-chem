@@ -254,7 +254,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.pca` `opts.fit_indices`: separate superposition atoms from
   the PCA selection, with validation and `fit_indices` metadata;
 - `chem.analysis.hbond_pairs`/`hbond_occupancy` `opts.selection`: restrict
-  donor parent atoms and acceptors with non-empty selection validation.
+  donor parent atoms and acceptors with non-empty selection validation;
+- SASA metadata: `chem.analysis.sasa` adds `probe`, `points` and `frame`
+  fields, and `chem.surface.sas` reports `frame`.
 
 ### Fixed
 

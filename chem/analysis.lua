@@ -1103,7 +1103,8 @@ function A.sasa(system, opts)
   if type(count) ~= "number" or count ~= math.floor(count) or count < 1 then
     error("chem.analysis: sasa points must be a positive integer", 3)
   end
-  local frame = system:frame(opts.frame or 1)
+  local frame_index = opts.frame or 1
+  local frame = system:frame(frame_index)
   local reported = selection(system, opts.selection)
   if #reported == 0 then
     error("chem.analysis: sasa selection is empty", 3)
@@ -1149,6 +1150,9 @@ function A.sasa(system, opts)
 
   areas.total = total
   areas.reported = reported
+  areas.probe = probe
+  areas.points = count
+  areas.frame = frame_index
   return areas
 end
 

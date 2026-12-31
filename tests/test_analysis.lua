@@ -158,6 +158,9 @@ test("SASA of an isolated atom is the full sphere", function()
   local expected = 4 * math.pi * (1.70 + 1.4) ^ 2
   assert_near(areas[1], expected, 1e-9)
   assert_near(areas.total, expected, 1e-9)
+  assert_near(areas.probe, 1.4, 1e-9)
+  assert_equal(areas.points, 92)
+  assert_equal(areas.frame, 1)
 end)
 
 test("SASA shrinks when atoms occlude each other", function()

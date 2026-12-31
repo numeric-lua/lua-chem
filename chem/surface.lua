@@ -87,7 +87,8 @@ function Surface.sas(system, opts)
   if type(opts) ~= "table" then
     error("chem.surface: sasa options must be a table", 3)
   end
-  local frame = system:frame(opts.frame or 1)
+  local frame_index = opts.frame or 1
+  local frame = system:frame(frame_index)
   local probe = opts.probe or 1.4
   if type(probe) ~= "number" or probe ~= probe or probe < 0 then
     error("chem.surface: sasa probe must be non-negative", 3)
@@ -211,6 +212,7 @@ function Surface.sas(system, opts)
     cells = { nx, ny, nz },
     step = step,
     probe = probe,
+    frame = frame_index,
     reported = indices,
   }
 end

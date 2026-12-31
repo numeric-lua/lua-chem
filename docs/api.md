@@ -488,6 +488,7 @@ surface.triangles   -- flat nine-number triangles
 surface.area        -- A^2
 surface.cells       -- grid dimensions
 surface.reported    -- selected 1-based atom indices
+surface.frame       -- frame evaluated
 ```
 
 The solvent-accessible surface inflates each atom by the probe radius (1.4 A
@@ -717,8 +718,9 @@ chem.analysis.cluster(system, 2.0, {
 })
 ```
 
-`sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total` and
-the reported indices, and every atom occludes even when it is not reported.
+`sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total`,
+`reported`, `probe`, `points` and `frame` metadata, and every atom occludes
+even when it is not reported.
 It validates its options table, non-negative `probe`, positive-integer
 `points`, valid frame and non-empty selection with `chem.analysis:` errors.
 `sasa_series` evaluates the same Shrake-Rupley calculation on every frame and

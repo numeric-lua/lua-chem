@@ -83,6 +83,7 @@ test("surface validates options and reports the selection", function()
   assert_equal(#result.reported, 1)
   assert_equal(result.reported[1], 1)
   assert_near(result.probe, 1.4, 1e-9)
+  assert_equal(result.frame, 1)
 end)
 
 test("a grid that is too large asks for a larger step", function()
