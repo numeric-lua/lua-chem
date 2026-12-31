@@ -220,7 +220,10 @@ All notable changes to `lua-chem` are recorded here.
   `surface.sas` reports the selected atom indices in `reported`;
 - PDB writer metadata overrides: `opts.title`, `opts.header` and
   `opts.remarks` override topology metadata, with list validation for
-  remarks.
+  remarks;
+- `chem.io.mol2.write_molecule(path, molecule [, coords, opts])`: serialize a
+  `Molecule` as one MOL2 block with optional layout coordinates, charges,
+  aromatic bonds and SYBYL atom types.
 
 ### Fixed
 

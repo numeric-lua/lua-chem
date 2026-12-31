@@ -107,6 +107,40 @@ test("MOL2 preserves per-frame titles", function()
   assert_equal(overridden.frame_comments[2], "override")
 end)
 
+test("MOL2 write_molecule round-trips molecule attributes", function()
+  local benzene = chem.from_smiles("c1ccccc1")
+  benzene:atom(1).type = "C.ar"
+  local path = os.tmpname() .. ".mol2"
+  local returned = chem.io.mol2.write_molecule(path, benzene, nil,
+    { title = "benzene" })
+  assert_equal(returned, path)
+  local copy = chem.io.mol2.read_molecule(path)
+  os.remove(path)
+  assert_equal(copy.name, "benzene")
+  assert_equal(copy:formula(), "C6H6")
+  assert_equal(copy:aromatic_atoms(), 6)
+  assert_near(copy:bond(1, 2).order, 1.5, 1e-9)
+  assert_equal(copy:atom(1).type, "C.ar")
+
+  local iron = chem.from_smiles("[Fe+2]")
+  local ion_path = os.tmpname() .. ".mol2"
+  chem.io.mol2.write_molecule(ion_path, iron, { { 0, 0, 0 } })
+  local ion = chem.io.mol2.read_molecule(ion_path)
+  os.remove(ion_path)
+  assert_equal(ion:charge(), 2)
+  assert_equal(ion:atom(1).symbol, "Fe")
+
+  assert_error(function()
+    chem.io.mol2.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.mol2.write_molecule(path, benzene, "bad")
+  end, "coordinates must be a list")
+  assert_error(function()
+    chem.io.mol2.write_molecule(path, benzene, {})
+  end, "missing atom 1")
+end)
+
 test("MOL2 writer rejects empty systems", function()
   local path = os.tmpname() .. ".mol2"
   local empty = chem.System.new(chem.Topology.new())

@@ -235,4 +235,56 @@ function MOL2.write(path, system, opts)
   return path
 end
 
+-- Write a Molecule (not a System) as one MOL2 block.  Coordinates default to
+-- chem.layout.compute(molecule); a missing z coordinate defaults to 0, and
+-- atom.type values are preserved in the SYBYL type column.
+function MOL2.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.io.mol2: write_molecule needs a Molecule", 3)
+  end
+  if (molecule.n_atoms or 0) == 0 then
+    error("chem.io.mol2: molecule has no atoms", 3)
+  end
+  if coords == nil then
+    coords = require("chem.layout").compute(molecule)
+  end
+  if type(coords) ~= "table" then
+    error("chem.io.mol2: coordinates must be a list", 3)
+  end
+  local topology = Structure.Topology.new({
+    title = opts.title or molecule.name or "molecule",
+  })
+  for index = 1, molecule.n_atoms do
+    local atom = molecule:atom(index)
+    topology:add_atom({
+      name = atom.symbol .. index,
+      element = atom.element,
+      residue_name = "MOL",
+      chain = "A",
+      resseq = 1,
+      charge = atom.charge,
+      type = atom.type,
+      hetero = true,
+    })
+  end
+  for _, bond in ipairs(molecule.bonds) do
+    local order = bond.order or (bond.aromatic and 1.5) or 1
+    topology:add_bond(bond.i, bond.j, order)
+  end
+  local system = Structure.System.new(topology)
+  local frame = {}
+  for index = 1, molecule.n_atoms do
+    local point = coords[index]
+    if type(point) ~= "table" or type(point[1]) ~= "number" or
+       type(point[2]) ~= "number" then
+      error(string.format(
+        "chem.io.mol2: coordinates are missing atom %d", index), 3)
+    end
+    frame[index] = { point[1], point[2], point[3] or 0 }
+  end
+  system:add_frame(frame)
+  return MOL2.write(path, system, opts)
+end
+
 return MOL2
