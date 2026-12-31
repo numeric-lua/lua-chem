@@ -438,6 +438,43 @@ test("radius_of_gyration returns per-frame values and weights", function()
   assert_near(only_oxygen[1], 0, 1e-12)
 end)
 
+test("radius_of_gyration_by_residue groups residue series", function()
+  local result = analysis.radius_of_gyration_by_residue(trajectory)
+  assert_equal(#result, 4)
+  assert_equal(result[1].name, "ALA")
+  assert_equal(#result[1].atoms, 5)
+  assert_equal(#result[1].values, 2)
+  assert_near(result[1].values[1], result[1].values[2], 1e-9)
+  assert_near(result[1].mean, result[1].values[1], 1e-9)
+  assert_near(result[1].max, result[1].mean, 1e-9)
+  assert_equal(result.frames, 2)
+  assert_equal(#result.reported, 15)
+  assert_true(result.mass_weighted)
+
+  local selected = analysis.radius_of_gyration_by_residue(trajectory,
+    { selection = "name CA" })
+  assert_equal(#selected, 3)
+  for _, entry in ipairs(selected) do
+    assert_near(entry.mean, 0, 1e-12)
+  end
+
+  assert_error(function()
+    analysis.radius_of_gyration_by_residue(
+      chem.System.new(chem.Topology.new()))
+  end, "at least one frame")
+  assert_error(function()
+    analysis.radius_of_gyration_by_residue(trajectory, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.radius_of_gyration_by_residue(trajectory,
+      { selection = "name ZZ" })
+  end, "selection is empty")
+  assert_error(function()
+    analysis.radius_of_gyration_by_residue(trajectory,
+      { mass_weighted = "yes" })
+  end, "boolean")
+end)
+
 test("rmsd_series and radius_of_gyration errors are explicit", function()
   local empty = chem.System.new(chem.Topology.new())
   assert_error(function() analysis.rmsd_series(empty) end,
@@ -458,6 +495,12 @@ test("rmsd_series and radius_of_gyration errors are explicit", function()
   assert_error(function()
     analysis.radius_of_gyration(trajectory, { selection = "name ZZ" })
   end, "selection is empty")
+  assert_error(function()
+    analysis.radius_of_gyration(trajectory, { mass_weighted = "yes" })
+  end, "boolean")
+  assert_error(function()
+    analysis.radius_of_gyration(trajectory, "bad")
+  end, "options")
 end)
 
 test("distance and angle series follow each frame", function()

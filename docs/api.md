@@ -798,11 +798,15 @@ needs at least three selected or fit atoms when there is more than one frame.
 (default frame 1, where the value is 0), with `mean`, `reference`, `reported`,
 `fit_indices` and `align` fields.  `opts.fit_indices` selects separate atoms
 for superposition before evaluating the RMSD over `opts.selection`; it
-defaults to the reported atoms and is validated for non-empty in-range lists.  `radius_of_gyration` returns one radius of gyration per
+defaults to the reported atoms and is validated for non-empty in-range lists.
+`radius_of_gyration` returns one radius of gyration per
 frame in Angstrom, with `mean`, `reported` and `mass_weighted` fields; masses
-come from the topology unless `mass_weighted = false` (unit masses).  Both
-functions validate frame count, selection and reference range with
-`chem.analysis:` errors.
+come from the topology unless `mass_weighted = false` (unit masses).
+`radius_of_gyration_by_residue` groups the reported atoms by `residue_index`
+into `{ index, name, atoms, values, mean, max }` entries ordered by residue,
+with `frames`, `reported` and `mass_weighted` metadata.  These functions
+validate options, frame count, non-empty selection, boolean `mass_weighted`
+and reference range with `chem.analysis:` errors.
 
 `pca` aligns selected frames to `opts.reference` (unless `align = false`),
 building the frame Gram matrix `D D^T/(F-1)` instead of the 3N x 3N covariance,

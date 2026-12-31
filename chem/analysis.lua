@@ -732,6 +732,9 @@ end
 -- Returns an array of Rg values in Angstrom with `mean`, `reported` and
 -- `mass_weighted` fields.
 function A.radius_of_gyration(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: radius_of_gyration options must be a table", 3)
+  end
   opts = opts or {}
   local n_frames = system:n_frames()
   if n_frames == 0 then
@@ -740,6 +743,9 @@ function A.radius_of_gyration(system, opts)
   local reported = selection(system, opts.selection)
   if #reported == 0 then
     error("chem.analysis: radius_of_gyration selection is empty", 3)
+  end
+  if opts.mass_weighted ~= nil and type(opts.mass_weighted) ~= "boolean" then
+    error("chem.analysis: radius_of_gyration mass_weighted must be a boolean", 3)
   end
   local mass_weighted = opts.mass_weighted ~= false
   local masses = {}
@@ -758,6 +764,74 @@ function A.radius_of_gyration(system, opts)
   values.reported = reported
   values.mass_weighted = mass_weighted
   return values
+end
+
+-- Per-residue radius of gyration across frames.
+--
+-- Returns { index, name, atoms, values, mean, max } entries ordered by
+-- residue index, plus frames, reported and mass_weighted metadata.
+function A.radius_of_gyration_by_residue(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: radius_of_gyration_by_residue options must be a table",
+      3)
+  end
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: radius_of_gyration_by_residue needs at least one frame",
+      3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: radius_of_gyration_by_residue selection is empty", 3)
+  end
+  if opts.mass_weighted ~= nil and type(opts.mass_weighted) ~= "boolean" then
+    error(
+      "chem.analysis: radius_of_gyration_by_residue mass_weighted must be a boolean",
+      3)
+  end
+  local mass_weighted = opts.mass_weighted ~= false
+  local masses = {}
+  for index, atom in ipairs(system.topology.atoms) do
+    masses[index] = mass_weighted and (atom.mass or 1) or 1
+  end
+  local entries, order = {}, {}
+  for _, atom_index in ipairs(reported) do
+    local atom = system.topology:atom(atom_index)
+    local residue_index = atom.residue_index
+    local entry = entries[residue_index]
+    if not entry then
+      entry = {
+        index = residue_index,
+        name = atom.residue_name or "UNK",
+        atoms = {},
+        values = {},
+        max = 0,
+      }
+      entries[residue_index] = entry
+      order[#order + 1] = residue_index
+    end
+    entry.atoms[#entry.atoms + 1] = atom_index
+  end
+  table.sort(order)
+  local result = {}
+  for position, residue_index in ipairs(order) do
+    local entry = entries[residue_index]
+    local total = 0
+    for frame_index = 1, n_frames do
+      local value = Measure.radius_of_gyration(system:frame(frame_index),
+        masses, entry.atoms)
+      entry.values[frame_index] = value
+      total = total + value
+      if value > entry.max then entry.max = value end
+    end
+    entry.mean = total / n_frames
+    result[position] = entry
+  end
+  result.frames = n_frames
+  result.reported = reported
+  result.mass_weighted = mass_weighted
+  return result
 end
 
 -- Principal component analysis of selected atoms over frames.

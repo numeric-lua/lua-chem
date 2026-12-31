@@ -275,7 +275,10 @@ All notable changes to `lua-chem` are recorded here.
 - PDB molecule helpers: `chem.io.pdb.read_molecule` and `write_molecule`
   convert atoms/bonds/charges between the first frame and a `Molecule`;
 - GRO molecule helpers: `chem.io.gro.read_molecule` and `write_molecule`
-  convert the first frame with layout coordinates and optional `opts.box`.
+  convert the first frame with layout coordinates and optional `opts.box`;
+- `chem.analysis.radius_of_gyration_by_residue(system, opts)`: per-residue
+  Rg series/mean/max entries, plus option/selection validation for both
+  radius-of-gyration helpers.
 
 ### Fixed
 
