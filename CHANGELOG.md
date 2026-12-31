@@ -280,7 +280,9 @@ All notable changes to `lua-chem` are recorded here.
   Rg series/mean/max entries, plus option/selection validation for both
   radius-of-gyration helpers;
 - selection syntax `within image <distance> of (<selection>)`: minimum-image
-  distance selection through `topology.unit_cell` when available.
+  distance selection through `topology.unit_cell` when available;
+- mmCIF molecule helpers: `chem.io.mmcif.read_molecule` and `write_molecule`
+  convert the first frame, preserving charges and bond orders.
 
 ### Fixed
 

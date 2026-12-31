@@ -107,6 +107,35 @@ test("mmCIF writer and reader preserve formal charges", function()
   assert_near(copy:charge(), 1, 1e-9)
 end)
 
+test("mmCIF molecule helpers round-trip atoms, bonds and charges", function()
+  local molecule = chem.from_smiles("c1ccccc1")
+  molecule:atom(1).charge = 1
+  local path = os.tmpname() .. ".cif"
+  local returned = chem.io.mmcif.write_molecule(path, molecule, nil,
+    { title = "benzene" })
+  assert_equal(returned, path)
+  local copy = chem.io.mmcif.read_molecule(path)
+  local system = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.n_atoms, 6)
+  assert_equal(copy.name, "benzene")
+  assert_equal(copy:formula(), "C6H6")
+  assert_equal(#copy.bonds, 6)
+  assert_near(copy:bond(1, 2).order, 1.5, 1e-9)
+  assert_near(copy:charge(), 1, 1e-9)
+  assert_equal(system:n_frames(), 1)
+
+  assert_error(function()
+    chem.io.mmcif.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.mmcif.write_molecule(path, molecule, "bad")
+  end, "coordinates must be a list")
+  assert_error(function()
+    chem.io.mmcif.write_molecule(path, molecule, {})
+  end, "missing atom 1")
+end)
+
 test("mmCIF writer rejects empty systems", function()
   local path = os.tmpname() .. ".cif"
   local empty = chem.System.new(chem.Topology.new())
