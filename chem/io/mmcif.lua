@@ -208,6 +208,7 @@ function CIF.parse(text, opts)
           altloc = (altloc ~= "" and altloc) or nil,
           occupancy = number(pick(row, columns, "occupancy")),
           bfactor = number(pick(row, columns, "B_iso_or_equiv")),
+          charge = number(pick(row, columns, "pdbx_formal_charge", "charge")),
           hetero = (pick(row, columns, "group_PDB") or "ATOM") == "HETATM",
         })
       end
@@ -323,6 +324,7 @@ local ATOM_TAGS = {
   "_atom_site.auth_asym_id",
   "_atom_site.auth_atom_id",
   "_atom_site.pdbx_PDB_model_num",
+  "_atom_site.pdbx_formal_charge",
 }
 
 -- Write a System as mmCIF: one `_atom_site` loop with one model per frame,
@@ -394,6 +396,7 @@ function CIF.write(path, system, opts)
         quote(chain),
         quote(name),
         tostring(frame_index),
+        (atom.charge and atom.charge ~= 0) and tostring(atom.charge) or ".",
       }
       handle:write(table.concat(row, " "), "\n")
     end

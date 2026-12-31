@@ -264,7 +264,9 @@ All notable changes to `lua-chem` are recorded here.
   non-negative weights with validation and positive total-weight checks;
 - XYZ molecule helpers: `chem.io.xyz.read_molecule` and `write_molecule`
   convert between the first XYZ frame and a `Molecule` with layout-default
-  coordinates.
+  coordinates;
+- mmCIF formal charges: writer emits `_atom_site.pdbx_formal_charge` and
+  reader restores atom charges when present.
 
 ### Fixed
 

@@ -73,6 +73,22 @@ test("mmCIF writer keeps title and quotes values", function()
   assert_near(copy:position(1, 2), 0, 1e-6)
 end)
 
+test("mmCIF writer and reader preserve formal charges", function()
+  local custom = chem.system({
+    { name = "Fe", element = "Fe", residue_name = "FE", chain = "A",
+      resseq = 1, charge = 2 },
+    { name = "Cl", element = "Cl", residue_name = "CL", chain = "A",
+      resseq = 2, charge = -1 },
+  }, { { 0, 0, 0 }, { 2, 0, 0 } })
+  local path = os.tmpname() .. ".cif"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_near(copy.topology:atom(1).charge, 2, 1e-9)
+  assert_near(copy.topology:atom(2).charge, -1, 1e-9)
+  assert_near(copy:charge(), 1, 1e-9)
+end)
+
 test("mmCIF writer rejects empty systems", function()
   local path = os.tmpname() .. ".cif"
   local empty = chem.System.new(chem.Topology.new())
