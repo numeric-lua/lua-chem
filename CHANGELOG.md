@@ -284,7 +284,9 @@ All notable changes to `lua-chem` are recorded here.
 - mmCIF molecule helpers: `chem.io.mmcif.read_molecule` and `write_molecule`
   convert the first frame, preserving charges and bond orders;
 - descriptor bond counts: `chem.descriptors.bond_counts(mol)` classifies
-  single/double/triple/aromatic bonds and is included in `calculate`.
+  single/double/triple/aromatic bonds and is included in `calculate`;
+- `Molecule:shortest_path(from, to)` and `Molecule:topological_distance`
+  expose validated graph path queries with nil for disconnected atoms.
 
 ### Fixed
 

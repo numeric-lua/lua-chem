@@ -427,6 +427,34 @@ function Molecule:_shortest_path(from, to, skip_bond)
   return nil
 end
 
+local function validate_path_atom(molecule, index, method)
+  if type(index) ~= "number" or index ~= math.floor(index) or
+     not molecule.atoms[index] then
+    error(string.format("chem.molecule: %s atom %s is out of range",
+      method, tostring(index)), 3)
+  end
+end
+
+-- Shortest atom path (inclusive 1-based indices) or nil when disconnected.
+function Molecule:shortest_path(from, to)
+  validate_path_atom(self, from, "shortest_path")
+  validate_path_atom(self, to, "shortest_path")
+  local path = self:_shortest_path(from, to, nil)
+  if not path then return nil end
+  local copy = {}
+  for index = 1, #path do copy[index] = path[index] end
+  return copy
+end
+
+-- Number of bonds along the shortest path, or nil when disconnected.
+function Molecule:topological_distance(from, to)
+  validate_path_atom(self, from, "topological_distance")
+  validate_path_atom(self, to, "topological_distance")
+  local path = self:shortest_path(from, to)
+  if not path then return nil end
+  return #path - 1
+end
+
 -- Smallest set of rings (approximate SSSR): the shortest cycle through each
 -- bond, deduplicated, then trimmed to the Euler ring count.
 function Molecule:rings()

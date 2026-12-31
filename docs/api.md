@@ -333,6 +333,8 @@ mol:atom_rings(atom)           -- rings containing atom
 mol:aromatic_rings(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
 mol:neighbors(atom), mol:degree(atom)
+mol:shortest_path(from, to)    -- inclusive 1-based atom indices, or nil
+mol:topological_distance(from, to) -- bond count, or nil when disconnected
 mol:bond(i, j)                 -- bond between i and j, or nil
 mol:remove_bond(i, j)          -- new Molecule without that bond
 mol:set_bond_order(i, j, order [, aromatic]) -- new Molecule, edited bond
@@ -349,6 +351,11 @@ mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
 mol:components(), mol:charge(), mol:heavy_atoms()
 mol:to_smiles()
 ```
+
+`shortest_path` returns a new list of atom indices from `from` to `to`
+(inclusive), or nil when disconnected; `topological_distance` returns the
+number of bonds on that path (`0` for the same atom) or nil when disconnected.
+Both validate 1-based atom indices with `chem.molecule:` errors.
 
 `subset` keeps bond order and aromaticity, remaps kept bonds to the new
 1-based atom order, and preserves charge, isotope, explicit hydrogens,
