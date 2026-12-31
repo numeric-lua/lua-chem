@@ -637,7 +637,13 @@ end
 -- Returns an n_frames x n_frames symmetric matrix with `reported`,
 -- `fit_indices` and `align` fields; diagonal entries are 0.
 function A.rmsd_matrix(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: rmsd_matrix options must be a table", 3)
+  end
   opts = opts or {}
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: rmsd_matrix align must be a boolean", 3)
+  end
   local n_frames = system:n_frames()
   if n_frames == 0 then
     error("chem.analysis: rmsd_matrix needs at least one frame", 3)
@@ -673,7 +679,13 @@ end
 -- Returns an array of RMSD values (reference frame is 0) with `mean`,
 -- `reference`, `reported`, `fit_indices` and `align` fields.
 function A.rmsd_series(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: rmsd_series options must be a table", 3)
+  end
   opts = opts or {}
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: rmsd_series align must be a boolean", 3)
+  end
   local n_frames = system:n_frames()
   if n_frames == 0 then
     error("chem.analysis: rmsd_series needs at least one frame", 3)
@@ -846,7 +858,13 @@ end
 -- projections[frame][component], flat mean coordinates, n_components,
 -- reported, fit_indices, align and reference.
 function A.pca(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: pca options must be a table", 3)
+  end
   opts = opts or {}
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: pca align must be a boolean", 3)
+  end
   local n_frames = system:n_frames()
   if n_frames < 2 then
     error("chem.analysis: pca needs at least two frames", 3)
@@ -1036,7 +1054,13 @@ end
 -- frame (lowest mean intra-cluster RMSD, ties broken by the lowest frame
 -- index).
 function A.cluster(system, cutoff, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: cluster options must be a table", 3)
+  end
   opts = opts or {}
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: cluster align must be a boolean", 3)
+  end
   if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
     error("chem.analysis: cluster cutoff must be a non-negative number", 3)
   end

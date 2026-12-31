@@ -286,7 +286,10 @@ All notable changes to `lua-chem` are recorded here.
 - descriptor bond counts: `chem.descriptors.bond_counts(mol)` classifies
   single/double/triple/aromatic bonds and is included in `calculate`;
 - `Molecule:shortest_path(from, to)` and `Molecule:topological_distance`
-  expose validated graph path queries with nil for disconnected atoms.
+  expose validated graph path queries with nil for disconnected atoms;
+- analysis option validation: `rmsd_matrix`, `rmsd_series`, `pca` and
+  `cluster` reject non-table options and non-boolean `align` with
+  `chem.analysis:` errors.
 
 ### Fixed
 

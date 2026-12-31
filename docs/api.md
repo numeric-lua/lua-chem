@@ -805,6 +805,8 @@ with `reported`, `fit_indices` and `align` fields; with `align = false` it
 uses raw coordinate RMSD instead of pairwise Horn superposition.  Alignment
 needs at least three selected or fit atoms when there is more than one frame.
 `opts.fit_indices` selects separate superposition atoms for each pair.
+`rmsd_matrix`, `rmsd_series`, `pca` and `cluster` validate their options
+tables and boolean `align` values with `chem.analysis:` errors.
 
 `rmsd_series` returns one RMSD value per frame relative to `opts.reference`
 (default frame 1, where the value is 0), with `mean`, `reference`, `reported`,
