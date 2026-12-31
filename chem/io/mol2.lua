@@ -110,7 +110,7 @@ function MOL2.parse(text, opts)
         "chem.io.mol2: block has %d atoms, expected %d",
         #frame, topology.n_atoms), 3)
     end
-    system:add_frame(frame)
+    system:add_frame(frame, { comment = block.header[1] })
   end
 
   for _, block in ipairs(blocks) do
@@ -199,10 +199,14 @@ function MOL2.write(path, system, opts)
   end
 
   local topology = system.topology
-  local title = opts.title or topology.title or "molecule"
-  title = title:gsub("[\r\n]+", " ")
 
   for frame_index = 1, system:n_frames() do
+    local title = opts.title
+    if title == nil and system.frame_comments then
+      title = system.frame_comments[frame_index]
+    end
+    if title == nil then title = topology.title or "molecule" end
+    title = tostring(title):gsub("[\r\n]+", " ")
     handle:write("@<TRIPOS>MOLECULE\n")
     handle:write(title, "\n")
     handle:write(string.format("%d %d 1 0 0\n", topology.n_atoms,

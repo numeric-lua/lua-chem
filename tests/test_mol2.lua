@@ -89,6 +89,24 @@ test("MOL2 writer emits one block per frame and aromatic bonds", function()
   assert_true(text2:find("ar\n", 1, true) ~= nil)
 end)
 
+test("MOL2 preserves per-frame titles", function()
+  local custom = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } },
+    { title = "first mol2" })
+  custom:add_frame({ { 1, 0, 0 } }, { comment = "second mol2" })
+  local path = os.tmpname() .. ".mol2"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  assert_equal(copy.topology.title, "first mol2")
+  assert_equal(copy.frame_comments[1], "first mol2")
+  assert_equal(copy.frame_comments[2], "second mol2")
+  chem.save(path, custom, { title = "override" })
+  local overridden = chem.load(path)
+  os.remove(path)
+  assert_equal(overridden.frame_comments[1], "override")
+  assert_equal(overridden.frame_comments[2], "override")
+end)
+
 test("MOL2 writer rejects empty systems", function()
   local path = os.tmpname() .. ".mol2"
   local empty = chem.System.new(chem.Topology.new())

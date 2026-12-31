@@ -206,7 +206,10 @@ All notable changes to `lua-chem` are recorded here.
   helpers, and `contains` no longer mutates the caller's options table;
 - `chem.analysis.rmsd_series` `opts.fit_indices`: separate superposition atoms
   from the reported RMSD set, with list/range validation and `fit_indices`
-  metadata.
+  metadata;
+- per-frame MOL2 titles: the reader stores each `MOLECULE` block title in
+  `system.frame_comments`, and the writer prefers `opts.title`, then the
+  frame comment, then the topology title.
 
 ### Fixed
 
