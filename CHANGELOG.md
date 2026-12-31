@@ -230,7 +230,10 @@ All notable changes to `lua-chem` are recorded here.
   non-table options, invalid frames/cutoffs and non-boolean `details` with
   `chem.ff:` errors;
 - PDB long titles wrap across multiple `TITLE` records at word boundaries
-  instead of being truncated at 70 characters.
+  instead of being truncated at 70 characters;
+- `chem.analysis.sasa_series` `opts.per_atom = true`: retains per-frame
+  per-atom areas in `values.atoms` (with atom-index keys and `total`) alongside
+  total series values and metadata.
 
 ### Fixed
 

@@ -703,7 +703,10 @@ It validates its options table, non-negative `probe`, positive-integer
 `points`, valid frame and non-empty selection with `chem.analysis:` errors.
 `sasa_series` evaluates the same Shrake-Rupley calculation on every frame and
 returns total areas per frame with `mean`, `reported`, `probe` and `points`
-metadata, validating frames, selection, probe and point count.
+metadata, validating options, frames, selection, probe and point count.
+With `opts.per_atom = true`, `values.atoms[frame]` holds the reported atom
+areas keyed by 1-based atom index plus `total`, and `values.per_atom` is
+true.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices.  `rmsf_by_residue` groups those reported atoms by `residue_index`

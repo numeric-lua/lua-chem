@@ -720,6 +720,17 @@ test("sasa_series reports per-frame totals and metadata", function()
   assert_equal(#oxygen.reported, 1)
   assert_equal(#oxygen, 2)
 
+  local detailed = analysis.sasa_series(water,
+    { points = 32, per_atom = true })
+  assert_true(detailed.per_atom)
+  assert_equal(#detailed.atoms, 2)
+  assert_near(detailed.atoms[1][1], first[1], 1e-9)
+  assert_near(detailed.atoms[1].total, detailed[1], 1e-9)
+  assert_near(detailed.atoms[2][2], second[2], 1e-9)
+  assert_error(function()
+    analysis.sasa_series(water, { per_atom = "yes" })
+  end, "per_atom")
+
   local empty = chem.System.new(chem.Topology.new())
   assert_error(function() analysis.sasa_series(empty) end,
     "at least one frame")

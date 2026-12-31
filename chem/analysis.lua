@@ -1082,9 +1082,17 @@ end
 
 -- Per-frame total Shrake-Rupley SASA for the same probe/points/selection.
 -- Returns an array of total areas in A^2 with `mean`, `reported`, `probe`
--- and `points` metadata.
+-- and `points` metadata.  With opts.per_atom = true, values.atoms[frame]
+-- carries the reported atoms' areas (keyed by 1-based atom index) plus total.
 function A.sasa_series(system, opts)
   opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: sasa_series options must be a table", 3)
+  end
+  if opts.per_atom ~= nil and type(opts.per_atom) ~= "boolean" then
+    error("chem.analysis: sasa_series per_atom must be a boolean", 3)
+  end
+  local per_atom = opts.per_atom == true
   local n_frames = system:n_frames()
   if n_frames == 0 then
     error("chem.analysis: sasa_series needs at least one frame", 3)
@@ -1102,6 +1110,8 @@ function A.sasa_series(system, opts)
     error("chem.analysis: sasa_series points must be a positive integer", 3)
   end
   local values = {}
+  local atom_values
+  if per_atom then atom_values = {} end
   local total = 0
   for frame_index = 1, n_frames do
     local areas = A.sasa(system, {
@@ -1111,12 +1121,24 @@ function A.sasa_series(system, opts)
       selection = opts.selection,
     })
     values[frame_index] = areas.total
+    if per_atom then
+      local frame_values = {}
+      for _, atom_index in ipairs(reported) do
+        frame_values[atom_index] = areas[atom_index]
+      end
+      frame_values.total = areas.total
+      atom_values[frame_index] = frame_values
+    end
     total = total + areas.total
   end
   values.mean = total / n_frames
   values.reported = reported
   values.probe = probe
   values.points = count
+  if per_atom then
+    values.per_atom = true
+    values.atoms = atom_values
+  end
   return values
 end
 
