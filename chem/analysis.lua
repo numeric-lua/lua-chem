@@ -405,6 +405,103 @@ function A.contact_map(system, cutoff, opts)
   return matrix
 end
 
+-- Residue-level contact occupancy matrix across frames.
+--
+--   opts.selection1 / opts.selection2  atom groups (default all)
+--   opts.exclude_self                  skip residue i == j (default true)
+--   opts.minimum_image                 wrap orthorhombic distances
+--
+-- Returns a rows x columns matrix of fractions of frames in which any atom
+-- pair between two residues is within `cutoff` Angstrom, with `residues1`,
+-- `residues2`, `frames`, `cutoff`, `exclude_self` and `minimum_image` fields.
+function A.residue_contact_map(system, cutoff, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: residue_contact_map options must be a table", 3)
+  end
+  opts = opts or {}
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.analysis: residue_contact_map cutoff must be a non-negative number",
+      3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: residue_contact_map needs at least one frame", 3)
+  end
+  local first = selection(system, opts.selection1)
+  local second = selection(system, opts.selection2)
+  if #first == 0 or #second == 0 then
+    error("chem.analysis: residue_contact_map selection is empty", 3)
+  end
+  local function groups(indices)
+    local map, list = {}, {}
+    for _, atom_index in ipairs(indices) do
+      local atom = system.topology:atom(atom_index)
+      local residue_index = atom.residue_index
+      local group = map[residue_index]
+      if not group then
+        group = {
+          index = residue_index,
+          name = atom.residue_name or "UNK",
+          chain = atom.chain or "",
+          atoms = {},
+        }
+        map[residue_index] = group
+        list[#list + 1] = group
+      end
+      group.atoms[#group.atoms + 1] = atom_index
+    end
+    table.sort(list, function(a, b) return a.index < b.index end)
+    return list
+  end
+  local rows, cols = groups(first), groups(second)
+  local exclude_self = opts.exclude_self ~= false
+  local matrix = {}
+  for i = 1, #rows do
+    matrix[i] = {}
+    for j = 1, #cols do matrix[i][j] = 0 end
+  end
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local box = system.boxes[frame_index] or system.topology.unit_cell
+    for i, row in ipairs(rows) do
+      for j, col in ipairs(cols) do
+        if not (exclude_self and row.index == col.index) then
+          local contact = false
+          for _, atom_i in ipairs(row.atoms) do
+            local a = coords[atom_i]
+            for _, atom_j in ipairs(col.atoms) do
+              local b = coords[atom_j]
+              local distance
+              if opts.minimum_image then
+                distance = A.minimum_image_distance(a, b, box)
+              else
+                local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+                distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+              end
+              if distance <= cutoff then
+                contact = true
+                break
+              end
+            end
+            if contact then break end
+          end
+          if contact then matrix[i][j] = matrix[i][j] + 1 end
+        end
+      end
+    end
+  end
+  for i = 1, #rows do
+    for j = 1, #cols do matrix[i][j] = matrix[i][j] / n_frames end
+  end
+  matrix.residues1 = rows
+  matrix.residues2 = cols
+  matrix.frames = n_frames
+  matrix.cutoff = cutoff
+  matrix.exclude_self = exclude_self
+  matrix.minimum_image = opts.minimum_image == true
+  return matrix
+end
+
 -- Explicit-hydrogen hydrogen-bond geometry in one frame.
 --
 --   opts.frame              frame used (default 1)

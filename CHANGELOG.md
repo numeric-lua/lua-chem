@@ -289,7 +289,10 @@ All notable changes to `lua-chem` are recorded here.
   expose validated graph path queries with nil for disconnected atoms;
 - analysis option validation: `rmsd_matrix`, `rmsd_series`, `pca` and
   `cluster` reject non-table options and non-boolean `align` with
-  `chem.analysis:` errors.
+  `chem.analysis:` errors;
+- `chem.analysis.residue_contact_map(system, cutoff, opts)`: residue-level
+  frame contact occupancy matrix with selection, self-exclusion and
+  minimum-image options.
 
 ### Fixed
 

@@ -709,6 +709,11 @@ chem.analysis.contact_map(system, 4.0, {
   selection2 = "resname LIG",
   minimum_image = true,
 })
+chem.analysis.residue_contact_map(system, 4.0, {
+  selection1 = "protein",
+  selection2 = "resname LIG",
+  minimum_image = true,
+})
 chem.analysis.hbond_pairs(system, {
   frame = 1, cutoff = 2.5, min_angle_degrees = 120,
   selection = "protein",
@@ -777,7 +782,11 @@ of frames in which each selected pair is within `cutoff` Angstrom, with
 metadata; both contact helpers accept `opts.minimum_image = true` to wrap
 orthorhombic distances through the frame box or topology unit cell and
 validate cutoff/options.  `contact_map` also validates frame count and
-non-empty selections.
+non-empty selections.  `residue_contact_map` uses the same options but groups
+atoms by `residue_index`, counting a contact when any atom pair between two
+residues is within cutoff; metadata `residues1`/`residues2` hold
+`{index, name, chain, atoms}` entries and `exclude_self` skips same-residue
+diagonal cells.
 `hbond_pairs` detects explicit-hydrogen hydrogen bonds in
 one frame from topology bonds: donors are N/O/S bonded to H, acceptors are
 N/O/F/S, the H...acceptor distance must be at most `cutoff` (default 2.5 A),

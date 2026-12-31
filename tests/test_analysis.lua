@@ -837,6 +837,63 @@ test("cluster supports single and complete linkage", function()
   end, "boolean")
 end)
 
+test("residue_contact_map aggregates contacts by residue", function()
+  local system = chem.system({
+    { name = "C1", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+    { name = "C2", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+    { name = "C3", element = "C", residue_name = "GLY", chain = "A",
+      resseq = 2 },
+    { name = "C4", element = "C", residue_name = "GLY", chain = "A",
+      resseq = 2 },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 10, 0, 0 }, { 11, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 3, 0, 0 } })
+  local map = analysis.residue_contact_map(system, 2.0)
+  assert_equal(#map, 2)
+  assert_equal(#map[1], 2)
+  assert_near(map[1][1], 0, 1e-9)
+  assert_near(map[1][2], 0.5, 1e-9)
+  assert_near(map[2][1], 0.5, 1e-9)
+  assert_equal(map.residues1[1].name, "ALA")
+  assert_equal(map.residues1[2].name, "GLY")
+  assert_equal(#map.residues1[1].atoms, 2)
+  assert_equal(map.frames, 2)
+  assert_near(map.cutoff, 2.0, 1e-9)
+  assert_true(map.exclude_self)
+  assert_true(not map.minimum_image)
+
+  local with_self = analysis.residue_contact_map(system, 2.0,
+    { exclude_self = false })
+  assert_near(with_self[1][1], 1, 1e-9)
+  local selected = analysis.residue_contact_map(system, 2.0,
+    { selection1 = "resname ALA", selection2 = "resname GLY" })
+  assert_equal(#selected, 1)
+  assert_equal(#selected[1], 1)
+  assert_near(selected[1][1], 0.5, 1e-9)
+
+  local boxed = chem.system({
+    { name = "C1", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+    { name = "C2", element = "C", residue_name = "GLY", chain = "A",
+      resseq = 2 },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  boxed.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  assert_near(analysis.residue_contact_map(boxed, 2.5)[1][2], 0, 1e-9)
+  assert_near(analysis.residue_contact_map(boxed, 2.5,
+    { minimum_image = true })[1][2], 1, 1e-9)
+
+  assert_error(function()
+    analysis.residue_contact_map(system, "bad")
+  end, "cutoff")
+  assert_error(function()
+    analysis.residue_contact_map(system, 1, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.residue_contact_map(system, 1, { selection1 = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("contact_map reports per-pair frame occupancy", function()
   local path = chem.system({
     { name = "C1", element = "C" },
