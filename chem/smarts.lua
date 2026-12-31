@@ -77,6 +77,10 @@ local function primitive(text)
   local predicate = atom_expression(text)
   if text == "*" then
     predicate = function() return true end
+  elseif text == "a" then
+    predicate = function(atom) return atom.aromatic == true end
+  elseif text == "A" then
+    predicate = function(atom) return atom.aromatic ~= true end
   elseif text:match("^#%d+$") then
     local number = tonumber(text:sub(2))
     predicate = function(atom)
@@ -96,6 +100,7 @@ local function primitive(text)
   elseif text:match("^R%d*$") then
     local size = tonumber(text:sub(2))
     predicate = function(_, molecule, index)
+      if size == 0 then return not molecule:is_in_ring(index) end
       if size then
         return ring_size_of(molecule, index) == size
       end
@@ -104,6 +109,7 @@ local function primitive(text)
   elseif text:match("^r%d+$") then
     local size = tonumber(text:sub(2))
     predicate = function(_, molecule, index)
+      if size == 0 then return not molecule:is_in_ring(index) end
       return ring_size_of(molecule, index) == size
     end
   elseif text:match("^[%+%-]%d*$") then

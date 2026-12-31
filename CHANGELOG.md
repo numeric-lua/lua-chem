@@ -212,7 +212,9 @@ All notable changes to `lua-chem` are recorded here.
   frame comment, then the topology title;
 - `chem.analysis.rmsd_matrix` and `cluster` `opts.fit_indices`: separate
   superposition atoms from the reported RMSD set, with validation and
-  `fit_indices` metadata.
+  `fit_indices` metadata;
+- SMARTS broad primitives `a`/`A` (any aromatic/aliphatic atom) and
+  `R0`/`r0` for atoms outside rings.
 
 ### Fixed
 

@@ -399,10 +399,12 @@ chem.substructure.atoms(mol, "[R]")    -- matched target atoms, sorted
 chem.match(mol, "C(=O)O")              -- boolean convenience
 ```
 
-SMARTS support: element symbols (`C`) and aromatic symbols (`c`), `*`, `#n`,
-`Dn`, `Xn`, `Hn`, `Rn`, `rn`, `+`/`-`/`+n`/`-n`, `!` negation, `;` AND, `,`
-OR, combined expressions such as `[NH4+]` or `[CH2]`, and the bond operators
-`- = # : ~`.  Branches, ring closures and `.` behave as in SMILES.
+SMARTS support: element symbols (`C`) and aromatic symbols (`c`), broad
+aromatic/aliphatic primitives (`a`, `A`), `*`, `#n`, `Dn`, `Xn`, `Hn`, `Rn`,
+`rn` (with `R0`/`r0` matching non-ring atoms), `+`/`-`/`+n`/`-n`, `!`
+negation, `;` AND, `,` OR, combined expressions such as `[NH4+]` or `[CH2]`,
+and the bond operators `- = # : ~`.  Branches, ring closures and `.` behave as
+in SMILES.
 
 Matching is a non-induced subgraph isomorphism: every pattern bond must exist
 in the target, extra target bonds are allowed, and each target atom is used
