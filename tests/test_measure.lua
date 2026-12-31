@@ -30,6 +30,24 @@ test("raw rmsd ignores superposition", function()
   assert_near(measure.rmsd(a, b), 1, 1e-12)
 end)
 
+test("rmsd supports per-point weights", function()
+  local a = { { 0, 0, 0 }, { 0, 0, 0 } }
+  local b = { { 1, 0, 0 }, { 2, 0, 0 } }
+  assert_near(measure.rmsd(a, b), math.sqrt(5 / 2), 1e-12)
+  assert_near(measure.rmsd(a, b, nil, { 1, 3 }),
+    math.sqrt(13 / 4), 1e-12)
+  assert_near(measure.rmsd(a, b, { 1, 2 }, { 0, 1 }), 2, 1e-12)
+  assert_error(function()
+    measure.rmsd(a, b, nil, "bad")
+  end, "weights must be a table")
+  assert_error(function()
+    measure.rmsd(a, b, nil, { -1, 1 })
+  end, "non%-negative numbers")
+  assert_error(function()
+    measure.rmsd(a, b, { 1, 2 }, { 0, 0 })
+  end, "total weight")
+end)
+
 local function rotate_z(point, degrees)
   local radians = math.rad(degrees)
   local c, s = math.cos(radians), math.sin(radians)

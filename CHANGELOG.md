@@ -259,7 +259,9 @@ All notable changes to `lua-chem` are recorded here.
   fields, and `chem.surface.sas` reports `frame`;
 - force-field `opts.minimum_image = true`: Amber and GROMACS non-bonded
   interactions wrap pair distances through the frame box or topology unit
-  cell, with boolean option validation.
+  cell, with boolean option validation;
+- weighted RMSD: `Measure.rmsd(a, b, indices, weights)` accepts per-point
+  non-negative weights with validation and positive total-weight checks.
 
 ### Fixed
 

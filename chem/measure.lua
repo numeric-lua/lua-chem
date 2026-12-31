@@ -119,18 +119,27 @@ function Measure.radius_of_gyration(points, masses, indices)
   return sqrt(sum / total)
 end
 
--- Root-mean-square deviation without superposition.
-function Measure.rmsd(a, b, indices)
+-- Root-mean-square deviation without superposition.  Optional weights are
+-- keyed by 1-based point index (missing entries default to 1).
+function Measure.rmsd(a, b, indices, weights)
   if not indices and #a ~= #b then
     error(string.format(
       "chem.measure: rmsd needs points with the same count (%d and %d)",
       #a, #b), 3)
   end
-  local sum, count = 0, 0
+  if weights ~= nil and type(weights) ~= "table" then
+    error("chem.measure: rmsd weights must be a table", 3)
+  end
+  local sum, weight_total, count = 0, 0, 0
   local function add(index)
+    local weight = weights and weights[index] or 1
+    if type(weight) ~= "number" or weight ~= weight or weight < 0 then
+      error("chem.measure: rmsd weights must be non-negative numbers", 3)
+    end
     local dx, dy, dz = a[index][1] - b[index][1],
       a[index][2] - b[index][2], a[index][3] - b[index][3]
-    sum = sum + dx * dx + dy * dy + dz * dz
+    sum = sum + weight * (dx * dx + dy * dy + dz * dz)
+    weight_total = weight_total + weight
     count = count + 1
   end
   if indices then
@@ -141,7 +150,10 @@ function Measure.rmsd(a, b, indices)
   if count == 0 then
     error("chem.measure: rmsd of an empty selection", 3)
   end
-  return sqrt(sum / count)
+  if weight_total <= 0 then
+    error("chem.measure: rmsd total weight must be positive", 3)
+  end
+  return sqrt(sum / weight_total)
 end
 
 -- Jacobi eigenvalues of a symmetric n x n matrix.  Returns eigenvalues and
