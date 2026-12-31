@@ -76,7 +76,11 @@ rejects systems without atoms or frames.  `opts.title`, `opts.header` and
 `opts.remarks` override the topology metadata for that write; non-list
 `opts.remarks` raises a `chem.io.pdb:` error.  Long titles are wrapped across
 multiple `TITLE` records at word boundaries (70-column text width), so they
-round-trip through the reader instead of being truncated.  The XYZ writer keeps only element
+round-trip through the reader instead of being truncated.
+`chem.io.pdb.read_molecule(path [, opts])` converts the first frame to a
+`Molecule`; `chem.io.pdb.write_molecule(path, molecule [, coords, opts])`
+writes a single frame with `CONECT` bonds, default layout coordinates and
+implicit hydrogens unmaterialized.  The XYZ writer keeps only element
 symbols, per-frame comments and coordinates, one count/comment block per
 frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
 topology title, and raises `chem.io.xyz: system has no frames`

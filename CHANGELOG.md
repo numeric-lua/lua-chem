@@ -271,7 +271,9 @@ All notable changes to `lua-chem` are recorded here.
   Shrake-Rupley areas into residue entries with `index`, `name`, `atoms`,
   `total`, `mean` and `max`, plus SASA metadata;
 - mmCIF bond orders: `_struct_conn.pdbx_value_order` (`sing`/`doub`/`trip`/
-  `arom`) is written and read back into topology bond orders.
+  `arom`) is written and read back into topology bond orders;
+- PDB molecule helpers: `chem.io.pdb.read_molecule` and `write_molecule`
+  convert atoms/bonds/charges between the first frame and a `Molecule`.
 
 ### Fixed
 

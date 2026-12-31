@@ -255,6 +255,36 @@ test("PDB writer wraps long titles across TITLE records", function()
   assert_equal(copy.topology.title, long)
 end)
 
+test("PDB molecule helpers round-trip atoms, bonds and charges", function()
+  local molecule = chem.from_smiles("CCO")
+  molecule:atom(3).charge = -1
+  local path = os.tmpname() .. ".pdb"
+  local returned = chem.io.pdb.write_molecule(path, molecule, nil,
+    { title = "ethanol" })
+  assert_equal(returned, path)
+  local copy = chem.io.pdb.read_molecule(path)
+  local system = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.n_atoms, 3)
+  assert_equal(copy.name, "ethanol")
+  assert_equal(copy:atom(1).symbol, "C")
+  assert_equal(copy:atom(3).symbol, "O")
+  assert_equal(#copy.bonds, 2)
+  assert_near(copy:charge(), -1, 1e-9)
+  assert_equal(system:n_frames(), 1)
+  assert_true(system:distance(1, 2) > 0)
+
+  assert_error(function()
+    chem.io.pdb.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.pdb.write_molecule(path, molecule, "bad")
+  end, "coordinates must be a list")
+  assert_error(function()
+    chem.io.pdb.write_molecule(path, molecule, {})
+  end, "missing atom 1")
+end)
+
 test("Topology bond adjacency helpers", function()
   local topology = chem.Topology.new()
   for index = 1, 4 do
