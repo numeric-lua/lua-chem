@@ -111,6 +111,17 @@ test("scene errors are explicit", function()
   end, "unknown color_by")
 end)
 
+test("scene title falls back to the frame comment", function()
+  local source = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } },
+    { title = "topology title" })
+  source:add_frame({ { 1, 0, 0 } }, { comment = "frame comment" })
+  assert_equal(chem.scene.build(source).title, "topology title")
+  assert_equal(chem.scene.build(source, { frame = 2 }).title, "frame comment")
+  assert_equal(chem.scene.build(source, { frame = 2, title = "override" }).title,
+    "override")
+end)
+
 test("scene carries frame time and prefers the frame box", function()
   local source = chem.system(
     { { name = "C1", element = "C" } }, { { 0, 0, 0 } })

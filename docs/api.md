@@ -528,7 +528,8 @@ local scene = chem.scene.build(system, {
 chem.scene.cell(system)           -- { scene = ... } for a notebook cell
 ```
 
-Scene fields: `type = "molecule"`, `version`, `title`, `frame`, `time`
+Scene fields: `type = "molecule"`, `version`, `title` (`opts.title`, then
+`system.frame_comments[frame]`, then `topology.title`), `frame`, `time`
 (frame timestamp when present), `n_frames`, `n_atoms`, `atoms` (`x y z
 element name residue residue_index chain radius color`), `bonds` (`i j
 order`, only when both atoms are selected), `representations` (`kind`,

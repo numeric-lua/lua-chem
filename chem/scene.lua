@@ -353,10 +353,15 @@ function Scene.build(system, opts)
   end
 
   local time = system.times and system.times[frame] or nil
+  local title = opts.title
+  if title == nil and system.frame_comments then
+    title = system.frame_comments[frame]
+  end
+  if title == nil then title = system.topology.title end
   return {
     type = "molecule",
     version = 1,
-    title = opts.title or system.topology.title,
+    title = title,
     frame = frame,
     time = time,
     n_frames = system:n_frames(),

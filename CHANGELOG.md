@@ -242,7 +242,9 @@ All notable changes to `lua-chem` are recorded here.
   positive `scale` and non-negative `margin`;
 - `chem.analysis.rmsf` validates options, reference frame, selection,
   `fit_indices` list/range, boolean `align` and minimum fit atoms with
-  `chem.analysis:` errors.
+  `chem.analysis:` errors;
+- viewer scene title now prefers `opts.title`, then the frame's
+  `system.frame_comments[frame]`, then the topology title.
 
 ### Fixed
 
