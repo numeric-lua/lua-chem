@@ -528,6 +528,32 @@ test("hbond_pairs finds explicit-hydrogen hydrogen bonds", function()
   assert_equal(#analysis.hbond_pairs(covalent), 0)
 end)
 
+test("hbond_pairs can filter donor and acceptor atoms by selection", function()
+  local system = chem.system({
+    { name = "N1", element = "N" },
+    { name = "H1", element = "H" },
+    { name = "O1", element = "O" },
+    { name = "O2", element = "O" },
+  }, {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 2.5, 0, 0 }, { 2.4, 0, 0 },
+  })
+  system.topology:add_bond(1, 2)
+  assert_equal(#analysis.hbond_pairs(system), 2)
+  local filtered = analysis.hbond_pairs(system,
+    { selection = "name N1 or name O1" })
+  assert_equal(#filtered, 1)
+  assert_equal(filtered[1].acceptor, 3)
+  assert_equal(#analysis.hbond_pairs(system,
+    { selection = "name O1" }), 0)
+  local occupancy = analysis.hbond_occupancy(system,
+    { selection = "name N1 or name O1" })
+  assert_equal(#occupancy, 1)
+  assert_equal(occupancy[1].acceptor, 3)
+  assert_error(function()
+    analysis.hbond_pairs(system, { selection = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("hbond_pairs errors are explicit", function()
   local empty = chem.System.new(chem.Topology.new())
   assert_error(function() analysis.hbond_pairs(empty) end,

@@ -681,6 +681,7 @@ chem.analysis.contact_map(system, 4.0, {
 })
 chem.analysis.hbond_pairs(system, {
   frame = 1, cutoff = 2.5, min_angle_degrees = 120,
+  selection = "protein",
 })
 chem.analysis.hbond_occupancy(system, { cutoff = 2.5 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
@@ -745,7 +746,9 @@ non-empty selections.
 one frame from topology bonds: donors are N/O/S bonded to H, acceptors are
 N/O/F/S, the H...acceptor distance must be at most `cutoff` (default 2.5 A),
 the D-H...A angle at least `min_angle_degrees` (default 120), and covalent
-donor/acceptor or hydrogen/acceptor pairs are excluded; it returns
+donor/acceptor or hydrogen/acceptor pairs are excluded.  `opts.selection`
+restricts donor parent atoms and acceptors (the hydrogen follows its donor)
+and must be non-empty; `hbond_occupancy` forwards it.  It returns
 `{donor, hydrogen, acceptor, distance, angle}` entries (angle radians) with
 `frame`, `cutoff` and `min_angle_degrees` metadata.  `hbond_occupancy`
 evaluates every frame with the same geometry options and aggregates each

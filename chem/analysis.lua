@@ -410,6 +410,7 @@ end
 --   opts.frame              frame used (default 1)
 --   opts.cutoff             H...acceptor distance cutoff in Angstrom (default 2.5)
 --   opts.min_angle_degrees  minimum D-H...A angle in degrees (default 120)
+--   opts.selection          donor parent and acceptor atom filter
 --
 -- Donors are N/O/S atoms with an explicit H atom bonded in the topology;
 -- acceptors are N/O/F/S atoms.  Covalently bonded donor/acceptor and
@@ -440,6 +441,15 @@ function A.hbond_pairs(system, opts)
     error("chem.analysis: hbond_pairs min_angle_degrees must be between 0 and 180", 3)
   end
   local min_angle = min_angle_degrees * math.pi / 180
+  local allowed
+  if opts.selection ~= nil then
+    local selected = system:select(opts.selection)
+    if #selected == 0 then
+      error("chem.analysis: hbond_pairs selection is empty", 3)
+    end
+    allowed = {}
+    for _, index in ipairs(selected) do allowed[index] = true end
+  end
   local atoms = system.topology.atoms
   local donor_elements = { N = true, O = true, S = true }
   local acceptor_elements = { N = true, O = true, F = true, S = true }
@@ -449,11 +459,13 @@ function A.hbond_pairs(system, opts)
       for _, bond in ipairs(system.topology:bonds_of(index)) do
         local other = bond.i == index and bond.j or bond.i
         local parent = atoms[other]
-        if parent and donor_elements[parent.symbol] then
+        if parent and donor_elements[parent.symbol] and
+           (not allowed or allowed[other]) then
           donors[#donors + 1] = { donor = other, hydrogen = index }
         end
       end
-    elseif acceptor_elements[atom.symbol] then
+    elseif acceptor_elements[atom.symbol] and
+           (not allowed or allowed[index]) then
       acceptors[#acceptors + 1] = index
     end
   end

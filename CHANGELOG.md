@@ -252,7 +252,9 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:remove_bond` and `Molecule:set_bond_order`: copy-on-write bond
   editing helpers with atom, bond, order and aromatic-flag validation;
 - `chem.analysis.pca` `opts.fit_indices`: separate superposition atoms from
-  the PCA selection, with validation and `fit_indices` metadata.
+  the PCA selection, with validation and `fit_indices` metadata;
+- `chem.analysis.hbond_pairs`/`hbond_occupancy` `opts.selection`: restrict
+  donor parent atoms and acceptors with non-empty selection validation.
 
 ### Fixed
 
