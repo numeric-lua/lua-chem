@@ -237,7 +237,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.fingerprint.morgan` molecule/options/radius validation and
   `chem.fingerprint.symmetric_difference(a, b)` hash-set distance helper;
 - `chem.layout.compute` validates molecule, option table and non-negative
-  integer `iterations`.
+  integer `iterations`;
+- `chem.depict.svg` validates molecule, coordinate list, option table,
+  positive `scale` and non-negative `margin`.
 
 ### Fixed
 

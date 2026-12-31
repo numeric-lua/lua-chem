@@ -31,9 +31,28 @@ local function charge_label(charge)
 end
 
 function Depict.svg(molecule, coords, opts)
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.depict: svg needs a Molecule", 3)
+  end
+  local n_atoms = molecule.n_atoms or #molecule.atoms
+  if n_atoms == 0 then
+    error("chem.depict: molecule has no atoms", 3)
+  end
+  if type(coords) ~= "table" then
+    error("chem.depict: coordinates must be a list", 3)
+  end
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.depict: options must be a table", 3)
+  end
   opts = opts or {}
   local scale = opts.scale or 40
+  if type(scale) ~= "number" or scale ~= scale or scale <= 0 then
+    error("chem.depict: scale must be positive", 3)
+  end
   local margin = opts.margin or 40
+  if type(margin) ~= "number" or margin ~= margin or margin < 0 then
+    error("chem.depict: margin must be non-negative", 3)
+  end
   local title = opts.title
   local show_hydrogens = opts.show_hydrogens ~= false
   local show_carbons = opts.show_carbons == true
@@ -44,10 +63,18 @@ function Depict.svg(molecule, coords, opts)
     end
     for index in pairs(labels) do
       if type(index) ~= "number" or index ~= math.floor(index) or
-         index < 1 or index > molecule.n_atoms then
+         index < 1 or index > n_atoms then
         error(string.format("chem.depict: label index %s is out of range",
           tostring(index)), 3)
       end
+    end
+  end
+  for index = 1, n_atoms do
+    local point = coords[index]
+    if type(point) ~= "table" or type(point[1]) ~= "number" or
+       type(point[2]) ~= "number" then
+      error(string.format("chem.depict: coordinates are missing atom %d",
+        index), 3)
     end
   end
   local function visible(index)
@@ -57,7 +84,7 @@ function Depict.svg(molecule, coords, opts)
 
   local minx, miny = math.huge, math.huge
   local maxx, maxy = -math.huge, -math.huge
-  for index = 1, molecule.n_atoms do
+  for index = 1, n_atoms do
     if visible(index) then
       local point = coords[index]
       minx = math.min(minx, point[1]); maxx = math.max(maxx, point[1])
@@ -115,7 +142,7 @@ function Depict.svg(molecule, coords, opts)
     end
   end
 
-  for index = 1, molecule.n_atoms do
+  for index = 1, n_atoms do
     if visible(index) then
       local atom = molecule:atom(index)
       local charge = atom.charge or 0

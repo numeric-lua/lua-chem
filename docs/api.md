@@ -577,7 +577,9 @@ also labels neutral carbon atoms, and `opts.show_hydrogens = false` omits H
 atoms and all bonds incident to them (including from the bounding box).
 `opts.labels` maps 1-based atom indices to custom label text (escaped and
 drawn even for carbon), validating the table and index range with
-`chem.depict:` errors.
+`chem.depict:` errors.  `depict.svg` also validates the molecule, coordinate
+list (every atom needs numeric x/y coordinates), option table, positive
+`scale` and non-negative `margin` with `chem.depict:` errors.
 
 ## Topologies
 
