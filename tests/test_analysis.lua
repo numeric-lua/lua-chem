@@ -632,6 +632,32 @@ test("pca finds the dominant mode and preserves metadata", function()
   assert_equal(#result.mean, 9)
 end)
 
+test("pca supports separate fit indices", function()
+  local reference = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },
+  }
+  local mobile = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 2 },
+  }
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+    { name = "C4", element = "C" },
+  }, reference)
+  source:add_frame(mobile)
+  local result = analysis.pca(source, { fit_indices = { 1, 2, 3 } })
+  assert_equal(#result.fit_indices, 3)
+  assert_near(result.total_variance, 0.5, 1e-9)
+  assert_near(result.eigenvalues[1], 0.5, 1e-9)
+  assert_error(function()
+    analysis.pca(source, { fit_indices = { 1, 2 } })
+  end, "at least three fit")
+  assert_error(function()
+    analysis.pca(source, { fit_indices = { 1, 2, 99 } })
+  end, "out of range")
+end)
+
 test("pca alignment removes rigid translation and handles zero variance", function()
   local aligned = analysis.pca(trajectory)
   assert_equal(aligned.n_components, 1)

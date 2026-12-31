@@ -703,6 +703,7 @@ chem.analysis.radius_of_gyration(system, {
 })
 chem.analysis.pca(system, {
   selection = "name CA",
+  fit_indices = { 1, 2, 3 }, -- optional separate superposition atoms
   reference = 1,             -- reference frame for alignment
   align = true,              -- false uses raw coordinates
   components = 3,            -- capped to F-1 and 3*N
@@ -777,15 +778,16 @@ functions validate frame count, selection and reference range with
 `chem.analysis:` errors.
 
 `pca` aligns selected frames to `opts.reference` (unless `align = false`),
-builds the frame Gram matrix `D D^T/(F-1)` instead of the 3N x 3N covariance,
+building the frame Gram matrix `D D^T/(F-1)` instead of the 3N x 3N covariance,
 and eigensolves it with Jacobi; it needs at least two frames and, when
-aligning, at least three selected atoms.  It returns descending `eigenvalues`
-(variance in A^2), `eigenvectors` as flat 3*N displacement arrays,
-`projections[frame][component]` scores, flat `mean` coordinates,
-`variance_ratio` and `cumulative_variance_ratio` for the returned components,
-`total_variance` (trace of the frame Gram matrix), `n_components`, `reported`,
-`align` and `reference`; `opts.components` (default 3) is capped to `F-1` and
-`3*N`.  This Gram formulation is intended
+aligning, at least three selected or fit atoms.  `opts.fit_indices` selects
+separate superposition atoms, defaulting to the reported atoms.  It returns
+descending `eigenvalues` (variance in A^2), `eigenvectors` as flat 3*N
+displacement arrays, `projections[frame][component]` scores, flat `mean`
+coordinates, `variance_ratio` and `cumulative_variance_ratio` for the returned
+components, `total_variance` (trace of the frame Gram matrix), `n_components`,
+`reported`, `fit_indices`, `align` and `reference`; `opts.components`
+(default 3) is capped to `F-1` and `3*N`.  This Gram formulation is intended
 for modest frame counts.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition

@@ -752,13 +752,13 @@ end
 --
 -- The covariance is diagonalised through the frame Gram matrix
 -- D D^T/(F-1) (F <= 3*N normally), which keeps the eigensolve at F x F
--- instead of 3N x 3N.  opts.selection, opts.reference (default 1),
--- opts.align (default true, Horn superposition onto the reference) and
--- opts.components (default 3) control the analysis.
+-- instead of 3N x 3N.  opts.selection, opts.fit_indices (default reported),
+-- opts.reference (default 1), opts.align (default true, Horn superposition
+-- onto the reference) and opts.components (default 3) control the analysis.
 --
 -- Returns eigenvalues (variance in A^2, descending), flat 3*N eigenvectors,
 -- projections[frame][component], flat mean coordinates, n_components,
--- reported, align and reference.
+-- reported, fit_indices, align and reference.
 function A.pca(system, opts)
   opts = opts or {}
   local n_frames = system:n_frames()
@@ -769,9 +769,12 @@ function A.pca(system, opts)
   if #reported == 0 then
     error("chem.analysis: pca selection is empty", 3)
   end
+  local fit = resolve_fit_indices(system, opts, reported, "pca")
   local align = opts.align ~= false
-  if align and #reported < 3 then
-    error("chem.analysis: pca alignment needs at least three selected atoms", 3)
+  if align and #fit < 3 then
+    local role = opts.fit_indices and "fit" or "selected"
+    error("chem.analysis: pca alignment needs at least three " ..
+      role .. " atoms", 3)
   end
   local reference_index = opts.reference or 1
   if type(reference_index) ~= "number" or
@@ -794,6 +797,14 @@ function A.pca(system, opts)
     local point = reference_frame[atom_index]
     reference_points[position] = { point[1], point[2], point[3] }
   end
+  local fit_reference_points
+  if opts.fit_indices ~= nil then
+    fit_reference_points = {}
+    for position, atom_index in ipairs(fit) do
+      local point = reference_frame[atom_index]
+      fit_reference_points[position] = { point[1], point[2], point[3] }
+    end
+  end
   local data = {}
   for frame_index = 1, n_frames do
     local frame = system:frame(frame_index)
@@ -803,8 +814,18 @@ function A.pca(system, opts)
       points[position] = { point[1], point[2], point[3] }
     end
     if align and frame_index ~= reference_index then
-      local fit = Measure.superpose(points, reference_points)
-      points = Measure.transform(points, fit)
+      if opts.fit_indices ~= nil then
+        local fit_points = {}
+        for position, atom_index in ipairs(fit) do
+          local point = frame[atom_index]
+          fit_points[position] = { point[1], point[2], point[3] }
+        end
+        points = Measure.transform(points,
+          Measure.superpose(fit_points, fit_reference_points))
+      else
+        points = Measure.transform(points,
+          Measure.superpose(points, reference_points))
+      end
     end
     local flat = {}
     for position = 1, #points do
@@ -905,6 +926,7 @@ function A.pca(system, opts)
     total_variance = total_variance,
     n_components = count,
     reported = reported,
+    fit_indices = fit,
     align = align,
     reference = reference_index,
   }

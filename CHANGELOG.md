@@ -250,7 +250,9 @@ All notable changes to `lua-chem` are recorded here.
   single-frame System or Molecule, including blocks with different atom
   counts;
 - `Molecule:remove_bond` and `Molecule:set_bond_order`: copy-on-write bond
-  editing helpers with atom, bond, order and aromatic-flag validation.
+  editing helpers with atom, bond, order and aromatic-flag validation;
+- `chem.analysis.pca` `opts.fit_indices`: separate superposition atoms from
+  the PCA selection, with validation and `fit_indices` metadata.
 
 ### Fixed
 
