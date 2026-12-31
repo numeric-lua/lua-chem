@@ -28,6 +28,26 @@ test("selection values", function()
   assert_equal(count("segid NOPE"), 0)
 end)
 
+test("insertion and altloc filters", function()
+  local custom = chem.system({
+    { name = "N", element = "N", residue_name = "ALA", chain = "A",
+      resseq = 1, insertion = "A", altloc = "A" },
+    { name = "CA", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1, insertion = "A", altloc = "B" },
+    { name = "O", element = "O", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 } })
+  assert_equal(#custom:select("insertion A"), 2)
+  local both = custom:select("insertion A and altloc B")
+  assert_equal(#both, 1)
+  assert_equal(both[1], 2)
+  assert_equal(#custom:select("altloc A"), 1)
+  assert_equal(#custom:select("altloc B"), 1)
+  assert_equal(#custom:select("not altloc A"), 2)
+  assert_error(function() custom:select("insertion") end, "needs a value")
+  assert_error(function() custom:select("altloc") end, "needs a value")
+end)
+
 test("boolean operators and parentheses", function()
   assert_equal(count("protein and name CA"), 3)
   assert_equal(count("name CA or name CB"), 4)

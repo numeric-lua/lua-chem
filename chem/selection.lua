@@ -9,6 +9,8 @@
 --   chain A, chain A,B
 --   element C,N,O         (symbols, case-insensitive)
 --   segid PROA
+--   insertion A,B         (PDB insertion codes)
+--   altloc A,B            (PDB alternate-location identifiers)
 --   within 5 of (protein)
 --   byres (<selection>)   all atoms of residues touched by <selection>
 --   bychain (<selection>) all atoms of chains touched by <selection>
@@ -62,6 +64,7 @@ local KEYWORDS = {
   sidechain = true, water = true, ion = true, hetero = true, polymer = true,
   hydrogen = true, name = true, resname = true, resseq = true, resid = true,
   resindex = true, index = true, chain = true, element = true, segid = true,
+  insertion = true, altloc = true,
   within = true, byres = true, bychain = true, bonded = true,
   ["and"] = true, ["or"] = true, ["not"] = true,
 }
@@ -356,7 +359,7 @@ function Parser:parse_term()
   local value_keywords = {
     NAME = true, RESNAME = true, RESSEQ = true, RESID = true,
     RESINDEX = true, INDEX = true, CHAIN = true, ELEMENT = true,
-    SEGID = true,
+    SEGID = true, INSERTION = true, ALTLOC = true,
   }
   if not value_keywords[word] then
     error(string.format("chem.selection: unknown keyword '%s' in '%s'",
@@ -409,6 +412,14 @@ function Parser:parse_term()
     local set = {}
     for _, value in ipairs(values) do set[upper(value)] = true end
     return function(atom) return set[upper(atom.segid or "")] or false end
+  elseif word == "INSERTION" then
+    local set = {}
+    for _, value in ipairs(values) do set[value] = true end
+    return function(atom) return set[atom.insertion or ""] or false end
+  elseif word == "ALTLOC" then
+    local set = {}
+    for _, value in ipairs(values) do set[value] = true end
+    return function(atom) return set[atom.altloc or ""] or false end
   end
 
   error(string.format("chem.selection: unknown keyword '%s' in '%s'",

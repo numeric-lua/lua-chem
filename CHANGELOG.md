@@ -223,7 +223,9 @@ All notable changes to `lua-chem` are recorded here.
   remarks;
 - `chem.io.mol2.write_molecule(path, molecule [, coords, opts])`: serialize a
   `Molecule` as one MOL2 block with optional layout coordinates, charges,
-  aromatic bonds and SYBYL atom types.
+  aromatic bonds and SYBYL atom types;
+- selection keywords `insertion` and `altloc`: filter atoms by PDB insertion
+  code and alternate-location identifier.
 
 ### Fixed
 

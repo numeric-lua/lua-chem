@@ -157,6 +157,7 @@ all | none | protein | nucleic | water | ion | hetero | polymer
 backbone | sidechain | hydrogen
 name <list> | resname <list> | resseq <ranges> | resindex <ranges>
 index <ranges> | chain <list> | element <list> | segid <list>
+insertion <list> | altloc <list>
 within <distance> of (<selection>)
 byres (<selection>) | bychain (<selection>)
 bonded to (<selection>)
@@ -166,7 +167,7 @@ bonded to (<selection>)
 
 Lists are comma- or space-separated. Ranges are `1-10` or `1-10,15`; a
 descending range is accepted and normalised. Keyword matching is
-case-insensitive; atom names are exact.
+case-insensitive; atom names, insertion codes and altloc values are exact.
 
 `within` needs coordinates, so `system:select` uses the first frame.
 `byres <selection>` expands the matched atoms to every atom with the same
