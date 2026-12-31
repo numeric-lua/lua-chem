@@ -209,7 +209,10 @@ All notable changes to `lua-chem` are recorded here.
   metadata;
 - per-frame MOL2 titles: the reader stores each `MOLECULE` block title in
   `system.frame_comments`, and the writer prefers `opts.title`, then the
-  frame comment, then the topology title.
+  frame comment, then the topology title;
+- `chem.analysis.rmsd_matrix` and `cluster` `opts.fit_indices`: separate
+  superposition atoms from the reported RMSD set, with validation and
+  `fit_indices` metadata.
 
 ### Fixed
 

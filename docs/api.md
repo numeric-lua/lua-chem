@@ -654,7 +654,11 @@ chem.analysis.hbond_occupancy(system, { cutoff = 2.5 })
 chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
 chem.analysis.sasa_series(system, { points = 92, selection = "protein" })
-chem.analysis.rmsd_matrix(system, { selection = "name CA", align = true })
+chem.analysis.rmsd_matrix(system, {
+  selection = "name CA",
+  fit_indices = { 1, 2, 3 },
+  align = true,
+})
 chem.analysis.rmsd_series(system, {
   reference = 1,             -- frame the series is measured against
   selection = "name CA",     -- atoms reported in the RMSD
@@ -673,6 +677,7 @@ chem.analysis.pca(system, {
 })
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
+  fit_indices = { 1, 2, 3 }, -- optional separate superposition atoms
   align = true,              -- superpose each pair before RMSD
   linkage = "average",       -- average, single or complete
 })
@@ -717,9 +722,10 @@ indices are validated against the topology (1-based, integer, in range).
 or topology unit cell; non-table options raise `chem.analysis:` errors.
 
 `rmsd_matrix` returns the symmetric frame-by-frame RMSD matrix (diagonal 0)
-with `reported` and `align` fields; with `align = false` it uses raw
-coordinate RMSD instead of pairwise Horn superposition.  Alignment needs at
-least three selected atoms when there is more than one frame.
+with `reported`, `fit_indices` and `align` fields; with `align = false` it
+uses raw coordinate RMSD instead of pairwise Horn superposition.  Alignment
+needs at least three selected or fit atoms when there is more than one frame.
+`opts.fit_indices` selects separate superposition atoms for each pair.
 
 `rmsd_series` returns one RMSD value per frame relative to `opts.reference`
 (default frame 1, where the value is 0), with `mean`, `reference`, `reported`,
@@ -752,9 +758,9 @@ the linkage distance is at most `cutoff` (in Angstrom).  `opts.linkage` is
 indices ordered by first frame), `assignment` (frame -> 1-based cluster
 index), `representatives` (cluster -> medoid frame with lowest mean
 intra-cluster RMSD, ties broken by lowest frame index), `n_clusters`, `cutoff`,
-`linkage`, `reported` (selected atom indices) and `rmsd` (symmetric
-frame-by-frame matrix).  Alignment needs at least three
-selected atoms when there is more than one frame.
+`linkage`, `reported` (selected atom indices), `fit_indices` (superposition
+atoms) and `rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least
+three selected or `opts.fit_indices` atoms when there is more than one frame.
 
 ## Errors
 

@@ -289,6 +289,37 @@ test("rmsd_series measures each frame against the reference", function()
   assert_near(single[1], 0, 1e-12)
 end)
 
+test("rmsd_matrix and cluster support separate fit indices", function()
+  local reference = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },
+  }
+  local mobile = {
+    { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 2 },
+  }
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+    { name = "C4", element = "C" },
+  }, reference)
+  source:add_frame(mobile)
+  local matrix = analysis.rmsd_matrix(source, { fit_indices = { 1, 2, 3 } })
+  assert_near(matrix[1][2], 0.5, 1e-9)
+  assert_equal(#matrix.fit_indices, 3)
+
+  local clustered = analysis.cluster(source, 0.4,
+    { fit_indices = { 1, 2, 3 } })
+  assert_equal(clustered.n_clusters, 2)
+  assert_equal(#clustered.fit_indices, 3)
+
+  assert_error(function()
+    analysis.rmsd_matrix(source, { fit_indices = { 1, 2 } })
+  end, "at least three fit")
+  assert_error(function()
+    analysis.cluster(source, 1.0, { fit_indices = { 1, 2, 99 } })
+  end, "out of range")
+end)
+
 test("rmsd_series can fit on separate atoms from the reported set", function()
   local reference = {
     { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },

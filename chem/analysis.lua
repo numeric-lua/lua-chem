@@ -523,7 +523,28 @@ function A.minimum_image_distance(a, b, box)
   return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
-local function pairwise_rmsd(system, reported, align)
+local function resolve_fit_indices(system, opts, reported, name)
+  if opts.fit_indices == nil then return reported end
+  if type(opts.fit_indices) ~= "table" then
+    error("chem.analysis: " .. name .. " fit_indices must be a list", 3)
+  end
+  if #opts.fit_indices == 0 then
+    error("chem.analysis: " .. name .. " fit_indices is empty", 3)
+  end
+  local fit = {}
+  for _, index in ipairs(opts.fit_indices) do
+    if type(index) ~= "number" or index ~= math.floor(index) or
+       index < 1 or index > system:n_atoms() then
+      error(string.format(
+        "chem.analysis: %s fit atom index %s is out of range",
+        name, tostring(index)), 3)
+    end
+    fit[#fit + 1] = index
+  end
+  return fit
+end
+
+local function pairwise_rmsd(system, reported, align, fit)
   local n_frames = system:n_frames()
   local frames = {}
   for index = 1, n_frames do frames[index] = system:frame(index) end
@@ -536,7 +557,14 @@ local function pairwise_rmsd(system, reported, align)
     for j = i + 1, n_frames do
       local distance
       if align then
-        distance = Measure.superpose(frames[j], frames[i], reported).rmsd
+        if fit then
+          local mobile, reference = frames[j], frames[i]
+          local moved = Measure.transform(mobile,
+            Measure.superpose(mobile, reference, fit))
+          distance = Measure.rmsd(moved, reference, reported)
+        else
+          distance = Measure.superpose(frames[j], frames[i], reported).rmsd
+        end
       else
         distance = Measure.rmsd(frames[i], frames[j], reported)
       end
@@ -549,13 +577,15 @@ end
 
 -- Pairwise frame RMSD matrix.
 --
---   opts.selection  atoms used for the RMSD (default all)
---   opts.align      superpose each pair before RMSD (default true);
---                   alignment needs at least three selected atoms when there
---                   is more than one frame
+--   opts.selection    atoms reported for the RMSD (default all)
+--   opts.fit_indices  separate atoms used to superpose each pair (default
+--                     reported)
+--   opts.align        superpose each pair before RMSD (default true);
+--                     alignment needs at least three fit atoms when there
+--                     is more than one frame
 --
--- Returns an n_frames x n_frames symmetric matrix with `reported` and
--- `align` fields; diagonal entries are 0.
+-- Returns an n_frames x n_frames symmetric matrix with `reported`,
+-- `fit_indices` and `align` fields; diagonal entries are 0.
 function A.rmsd_matrix(system, opts)
   opts = opts or {}
   local n_frames = system:n_frames()
@@ -566,12 +596,17 @@ function A.rmsd_matrix(system, opts)
   if #reported == 0 then
     error("chem.analysis: rmsd_matrix selection is empty", 3)
   end
+  local fit = resolve_fit_indices(system, opts, reported, "rmsd_matrix")
   local align = opts.align ~= false
-  if align and n_frames > 1 and #reported < 3 then
-    error("chem.analysis: rmsd_matrix alignment needs at least three selected atoms", 3)
+  if align and n_frames > 1 and #fit < 3 then
+    local role = opts.fit_indices and "fit" or "selected"
+    error("chem.analysis: rmsd_matrix alignment needs at least three " ..
+      role .. " atoms", 3)
   end
-  local matrix = pairwise_rmsd(system, reported, align)
+  local matrix = pairwise_rmsd(system, reported, align,
+    opts.fit_indices and fit or nil)
   matrix.reported = reported
+  matrix.fit_indices = fit
   matrix.align = align
   return matrix
 end
@@ -605,25 +640,7 @@ function A.rmsd_series(system, opts)
   if #reported == 0 then
     error("chem.analysis: rmsd_series selection is empty", 3)
   end
-  local fit = reported
-  if opts.fit_indices ~= nil then
-    if type(opts.fit_indices) ~= "table" then
-      error("chem.analysis: rmsd_series fit_indices must be a list", 3)
-    end
-    if #opts.fit_indices == 0 then
-      error("chem.analysis: rmsd_series fit_indices is empty", 3)
-    end
-    fit = {}
-    for _, index in ipairs(opts.fit_indices) do
-      if type(index) ~= "number" or index ~= math.floor(index) or
-         index < 1 or index > system:n_atoms() then
-        error(string.format(
-          "chem.analysis: rmsd_series fit atom index %s is out of range",
-          tostring(index)), 3)
-      end
-      fit[#fit + 1] = index
-    end
-  end
+  local fit = resolve_fit_indices(system, opts, reported, "rmsd_series")
   local align = opts.align ~= false
   if align and n_frames > 1 and #fit < 3 then
     local role = opts.fit_indices and "fit" or "selected"
@@ -858,17 +875,20 @@ end
 -- Pairwise frame RMSD and hierarchical clustering.
 --
 --   cutoff            merge clusters while the linkage distance <= cutoff
---   opts.selection    atoms used for the RMSD (default all)
+--   opts.selection    atoms reported for the RMSD (default all)
+--   opts.fit_indices  separate atoms used to superpose pairs (default
+--                     reported)
 --   opts.align        superpose each pair before RMSD (default true);
---                     alignment needs at least three selected atoms when
---                     there is more than one frame
+--                     alignment needs at least three fit atoms when there
+--                     is more than one frame
 --   opts.linkage      "average" (UPGMA, default), "single" or "complete"
 --
 -- Returns { clusters, assignment, representatives, n_clusters, cutoff,
--- linkage, reported, rmsd }.  Clusters are sorted lists of 1-based frame
--- indices ordered by their first frame; `assignment[frame]` is the 1-based
--- cluster index and `representatives[cluster]` is the medoid frame (lowest
--- mean intra-cluster RMSD, ties broken by the lowest frame index).
+-- linkage, reported, fit_indices, rmsd }.  Clusters are sorted lists of
+-- 1-based frame indices ordered by their first frame; `assignment[frame]` is
+-- the 1-based cluster index and `representatives[cluster]` is the medoid
+-- frame (lowest mean intra-cluster RMSD, ties broken by the lowest frame
+-- index).
 function A.cluster(system, cutoff, opts)
   opts = opts or {}
   if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
@@ -882,9 +902,12 @@ function A.cluster(system, cutoff, opts)
   if #reported == 0 then
     error("chem.analysis: cluster selection is empty", 3)
   end
+  local fit = resolve_fit_indices(system, opts, reported, "cluster")
   local align = opts.align ~= false
-  if align and n_frames > 1 and #reported < 3 then
-    error("chem.analysis: cluster alignment needs at least three selected atoms", 3)
+  if align and n_frames > 1 and #fit < 3 then
+    local role = opts.fit_indices and "fit" or "selected"
+    error("chem.analysis: cluster alignment needs at least three " ..
+      role .. " atoms", 3)
   end
   local linkage = opts.linkage or "average"
   if linkage ~= "average" and linkage ~= "single" and
@@ -892,7 +915,8 @@ function A.cluster(system, cutoff, opts)
     error("chem.analysis: cluster linkage must be average, single or complete", 3)
   end
 
-  local matrix = pairwise_rmsd(system, reported, align)
+  local matrix = pairwise_rmsd(system, reported, align,
+    opts.fit_indices and fit or nil)
 
   local active = {}
   for frame_index = 1, n_frames do active[frame_index] = { frame_index } end
@@ -967,6 +991,7 @@ function A.cluster(system, cutoff, opts)
     cutoff = cutoff,
     linkage = linkage,
     reported = reported,
+    fit_indices = fit,
     rmsd = matrix,
   }
 end
