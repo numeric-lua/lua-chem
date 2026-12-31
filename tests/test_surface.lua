@@ -69,6 +69,22 @@ test("scene exposes the surface representation", function()
   assert_near(representation.color[3], 0.6, 1e-9)
 end)
 
+test("surface validates options and reports the selection", function()
+  local carbon = one_atom("C")
+  assert_error(function() Surface.sas(carbon, "bad") end, "options")
+  assert_error(function() Surface.sas(carbon, { step = 0 }) end, "step")
+  assert_error(function() Surface.sas(carbon, { step = -1 }) end, "step")
+  assert_error(function() Surface.sas(carbon, { probe = -0.1 }) end, "probe")
+  assert_error(function()
+    Surface.sas(carbon, { selection = "name ZZ" })
+  end, "selection is empty")
+  local result = Surface.sas(carbon,
+    { step = 1.5, selection = "all" })
+  assert_equal(#result.reported, 1)
+  assert_equal(result.reported[1], 1)
+  assert_near(result.probe, 1.4, 1e-9)
+end)
+
 test("a grid that is too large asks for a larger step", function()
   local pair = chem.system({
     { name = "C1", element = "C", residue_name = "MOL", chain = "A",

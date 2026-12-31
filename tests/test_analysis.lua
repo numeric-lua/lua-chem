@@ -557,6 +557,21 @@ test("hbond_occupancy aggregates hydrogen bonds across frames", function()
   end, "cutoff")
 end)
 
+test("sasa validates its options", function()
+  local carbon = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  assert_error(function() analysis.sasa(carbon, "bad") end, "options")
+  assert_error(function()
+    analysis.sasa(carbon, { probe = -1 })
+  end, "probe")
+  assert_error(function()
+    analysis.sasa(carbon, { points = 0 })
+  end, "points")
+  assert_error(function()
+    analysis.sasa(carbon, { selection = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("pca finds the dominant mode and preserves metadata", function()
   local motion = chem.system({
     { name = "C1", element = "C" },

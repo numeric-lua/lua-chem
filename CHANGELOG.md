@@ -214,7 +214,10 @@ All notable changes to `lua-chem` are recorded here.
   superposition atoms from the reported RMSD set, with validation and
   `fit_indices` metadata;
 - SMARTS broad primitives `a`/`A` (any aromatic/aliphatic atom) and
-  `R0`/`r0` for atoms outside rings.
+  `R0`/`r0` for atoms outside rings;
+- SASA option validation: `chem.analysis.sasa` and `chem.surface.sas` reject
+  non-table options, negative probe, invalid step/points and empty selections;
+  `surface.sas` reports the selected atom indices in `reported`.
 
 ### Fixed
 

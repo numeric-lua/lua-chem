@@ -1020,10 +1020,22 @@ end
 -- Returns an array of per-atom areas in A^2 with `total` and `reported`.
 function A.sasa(system, opts)
   opts = opts or {}
+  if type(opts) ~= "table" then
+    error("chem.analysis: sasa options must be a table", 3)
+  end
   local probe = opts.probe or 1.4
+  if type(probe) ~= "number" or probe ~= probe or probe < 0 then
+    error("chem.analysis: sasa probe must be non-negative", 3)
+  end
   local count = opts.points or 92
+  if type(count) ~= "number" or count ~= math.floor(count) or count < 1 then
+    error("chem.analysis: sasa points must be a positive integer", 3)
+  end
   local frame = system:frame(opts.frame or 1)
   local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: sasa selection is empty", 3)
+  end
   local atoms = system.topology.atoms
 
   local radii = {}

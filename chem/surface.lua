@@ -84,12 +84,24 @@ end
 -- opts: frame, selection, probe (1.4), step (1.0)
 function Surface.sas(system, opts)
   opts = opts or {}
-  local frame = opts.frame or 1
+  if type(opts) ~= "table" then
+    error("chem.surface: sasa options must be a table", 3)
+  end
+  local frame = system:frame(opts.frame or 1)
   local probe = opts.probe or 1.4
+  if type(probe) ~= "number" or probe ~= probe or probe < 0 then
+    error("chem.surface: sasa probe must be non-negative", 3)
+  end
   local step = opts.step or 1.0
+  if type(step) ~= "number" or step ~= step or step <= 0 then
+    error("chem.surface: sasa step must be positive", 3)
+  end
   local selection = opts.selection or "all"
 
   local indices = system:select(selection)
+  if #indices == 0 then
+    error("chem.surface: sasa selection is empty", 3)
+  end
   local centers, radii = {}, {}
   local minx, miny, minz = math.huge, math.huge, math.huge
   local maxx, maxy, maxz = -math.huge, -math.huge, -math.huge
@@ -97,15 +109,13 @@ function Surface.sas(system, opts)
     local atom = system.topology:atom(index)
     local element = Element.get(atom.element or atom.symbol or "C")
     local radius = (element and element.vdw_radius or 1.8) + probe
-    local x, y, z = system:position(frame, index)
+    local point = frame[index]
+    local x, y, z = point[1], point[2], point[3]
     centers[#centers + 1] = { x, y, z }
     radii[#radii + 1] = radius
     minx, maxx = math.min(minx, x - radius), math.max(maxx, x + radius)
     miny, maxy = math.min(miny, y - radius), math.max(maxy, y + radius)
     minz, maxz = math.min(minz, z - radius), math.max(maxz, z + radius)
-  end
-  if #centers == 0 then
-    return { triangles = {}, area = 0, cells = { 0, 0, 0 }, step = step }
   end
 
   minx, miny, minz = minx - step, miny - step, minz - step
@@ -201,6 +211,7 @@ function Surface.sas(system, opts)
     cells = { nx, ny, nz },
     step = step,
     probe = probe,
+    reported = indices,
   }
 end
 

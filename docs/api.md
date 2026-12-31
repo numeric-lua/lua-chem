@@ -464,13 +464,15 @@ local surface = chem.surface.sas(system, { frame = 1, step = 1.0,
 surface.triangles   -- flat nine-number triangles
 surface.area        -- A^2
 surface.cells       -- grid dimensions
+surface.reported    -- selected 1-based atom indices
 ```
 
 The solvent-accessible surface inflates each atom by the probe radius (1.4 A
 by default) and extracts the zero isosurface of the distance field with
 marching tetrahedra on a regular grid.  Smaller `step` values give a more
 accurate area and more triangles (default 1.0 A); the grid is capped at four
-million cells.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
+million cells.  Options, non-negative probe, positive step, frame and
+non-empty selection are validated with `chem.surface:` errors.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
 1U19 structure gives 54k triangles at 1.5 A and 30k at 2.0 A.  In a scene,
 `{ kind = "surface", step = 0.8 }` attaches the mesh as `triangles` plus
 `area` and a default colour.
@@ -687,6 +689,8 @@ chem.analysis.cluster(system, 2.0, {
 
 `sasa` is Shrake-Rupley; it returns per-atom areas in A^2 plus `total` and
 the reported indices, and every atom occludes even when it is not reported.
+It validates its options table, non-negative `probe`, positive-integer
+`points`, valid frame and non-empty selection with `chem.analysis:` errors.
 `sasa_series` evaluates the same Shrake-Rupley calculation on every frame and
 returns total areas per frame with `mean`, `reported`, `probe` and `points`
 metadata, validating frames, selection, probe and point count.
