@@ -73,6 +73,24 @@ test("mmCIF writer keeps title and quotes values", function()
   assert_near(copy:position(1, 2), 0, 1e-6)
 end)
 
+test("mmCIF writer and reader preserve bond orders", function()
+  local custom = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } })
+  custom.topology:add_bond(1, 2, 2)
+  custom.topology:add_bond(2, 3, 1.5)
+  local path = os.tmpname() .. ".cif"
+  chem.save(path, custom)
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_near(copy.topology:bond(1, 2).order, 2, 1e-9)
+  assert_near(copy.topology:bond(2, 3).order, 1.5, 1e-9)
+  local molecule = chem.from_system(copy)
+  assert_true(molecule:bond(2, 3).aromatic)
+end)
+
 test("mmCIF writer and reader preserve formal charges", function()
   local custom = chem.system({
     { name = "Fe", element = "Fe", residue_name = "FE", chain = "A",

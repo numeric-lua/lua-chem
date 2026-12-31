@@ -242,7 +242,16 @@ function CIF.parse(text, opts)
         local atom2 = pick(row, map, "ptnr2_label_atom_id")
         local i = chain1 and key_to_index[key(chain1, seq1, atom1)]
         local j = chain2 and key_to_index[key(chain2, seq2, atom2)]
-        if i and j then topology:add_bond(i, j) end
+        local order = 1
+        local order_text = pick(row, map, "pdbx_value_order", "value_order")
+        if order_text then
+          local lower = tostring(order_text):lower()
+          if lower == "doub" or lower == "2" then order = 2
+          elseif lower == "trip" or lower == "3" then order = 3
+          elseif lower == "arom" or lower == "1.5" then order = 1.5
+          end
+        end
+        if i and j then topology:add_bond(i, j, order) end
       end
     end
   end
@@ -301,6 +310,13 @@ end
 local function format_number(value, pattern)
   if value == nil then return "." end
   return string.format(pattern, value)
+end
+
+local function bond_order_name(order)
+  if order == 1.5 then return "arom" end
+  if order == 2 then return "doub" end
+  if order == 3 then return "trip" end
+  return "sing"
 end
 
 local ATOM_TAGS = {
@@ -411,6 +427,7 @@ function CIF.write(path, system, opts)
     handle:write("_struct_conn.ptnr2_label_asym_id\n")
     handle:write("_struct_conn.ptnr2_label_seq_id\n")
     handle:write("_struct_conn.ptnr2_label_atom_id\n")
+    handle:write("_struct_conn.pdbx_value_order\n")
     for _, bond in ipairs(topology.bonds) do
       local first = topology.atoms[bond.i]
       local second = topology.atoms[bond.j]
@@ -423,6 +440,7 @@ function CIF.write(path, system, opts)
           quote(second.chain or ""),
           tostring(second.resseq or second.residue_index or 1),
           quote(second.name or second.symbol or "X"),
+          bond_order_name(bond.order),
         }
         handle:write(table.concat(row, " "), "\n")
       end

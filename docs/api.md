@@ -95,8 +95,9 @@ nine-value GROMACS vector order.  The reader converts both forms into
 frame's title in `system.frame_comments`.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
 author and label identifiers, formal charges (`_atom_site.pdbx_formal_charge`)
-and `_struct_conn` covalent links, so models, unit cell, title, charges and
-bonds round-trip through the reader.  The MOL2 writer
+and `_struct_conn` covalent links with `pdbx_value_order` (`sing`, `doub`,
+`trip`, `arom`), so models, unit cell, title, charges and bond orders
+round-trip through the reader.  The MOL2 writer
 emits one complete `MOLECULE`/`ATOM`/`BOND` block per frame with SYBYL atom
 and bond types (including `.ar`/`ar` for aromatic bonds), charges and
 residue names; MOL2 has no chain or insertion column, so `residue_index` is

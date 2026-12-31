@@ -269,7 +269,9 @@ All notable changes to `lua-chem` are recorded here.
   reader restores atom charges when present;
 - `chem.analysis.sasa_by_residue(system, opts)`: groups reported per-atom
   Shrake-Rupley areas into residue entries with `index`, `name`, `atoms`,
-  `total`, `mean` and `max`, plus SASA metadata.
+  `total`, `mean` and `max`, plus SASA metadata;
+- mmCIF bond orders: `_struct_conn.pdbx_value_order` (`sing`/`doub`/`trip`/
+  `arom`) is written and read back into topology bond orders.
 
 ### Fixed
 
