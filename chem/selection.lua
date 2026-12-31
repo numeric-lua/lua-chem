@@ -12,6 +12,7 @@
 --   insertion A,B         (PDB insertion codes)
 --   altloc A,B            (PDB alternate-location identifiers)
 --   within 5 of (protein)
+--   within image 5 of (protein)  (minimum image through topology.unit_cell)
 --   byres (<selection>)   all atoms of residues touched by <selection>
 --   bychain (<selection>) all atoms of chains touched by <selection>
 --   bonded to (<selection>) atoms directly bonded to <selection>
@@ -128,6 +129,17 @@ end
 
 local function distance2(a, b)
   local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+  return dx * dx + dy * dy + dz * dz
+end
+
+local function image_distance2(a, b, box)
+  if not box or not box.a then return distance2(a, b) end
+  local function wrap(delta, length)
+    return delta - length * math.floor(delta / length + 0.5)
+  end
+  local dx = wrap(a[1] - b[1], box.a)
+  local dy = wrap(a[2] - b[2], box.b)
+  local dz = wrap(a[3] - b[3], box.c)
   return dx * dx + dy * dy + dz * dz
 end
 
@@ -308,7 +320,13 @@ function Parser:parse_term()
       return not PROTEIN_BACKBONE[atom.name]
     end
   elseif word == "WITHIN" then
-    local distance = tonumber(self:next())
+    local image = false
+    local token = upper(self:next())
+    if token == "IMAGE" then
+      image = true
+      token = self:next()
+    end
+    local distance = tonumber(token)
     if not distance then
       error("chem.selection: 'within' needs a distance", 3)
     end
@@ -323,10 +341,16 @@ function Parser:parse_term()
         error("chem.selection: 'within' needs coordinates", 3)
       end
       local here = coords[index]
+      local box = image and topology and topology.unit_cell or nil
       for other = 1, #coords do
-        if inner(atoms[other], other, coords, atoms, topology) and
-           distance2(here, coords[other]) <= cutoff then
-          return true
+        if inner(atoms[other], other, coords, atoms, topology) then
+          local d2
+          if image then
+            d2 = image_distance2(here, coords[other], box)
+          else
+            d2 = distance2(here, coords[other])
+          end
+          if d2 <= cutoff then return true end
         end
       end
       return false

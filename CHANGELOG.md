@@ -278,7 +278,9 @@ All notable changes to `lua-chem` are recorded here.
   convert the first frame with layout coordinates and optional `opts.box`;
 - `chem.analysis.radius_of_gyration_by_residue(system, opts)`: per-residue
   Rg series/mean/max entries, plus option/selection validation for both
-  radius-of-gyration helpers.
+  radius-of-gyration helpers;
+- selection syntax `within image <distance> of (<selection>)`: minimum-image
+  distance selection through `topology.unit_cell` when available.
 
 ### Fixed
 

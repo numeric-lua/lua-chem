@@ -176,7 +176,7 @@ backbone | sidechain | hydrogen
 name <list> | resname <list> | resseq <ranges> | resindex <ranges>
 index <ranges> | chain <list> | element <list> | segid <list>
 insertion <list> | altloc <list>
-within <distance> of (<selection>)
+within [image] <distance> of (<selection>)
 byres (<selection>) | bychain (<selection>)
 bonded to (<selection>)
 <selection> and <selection> | <selection> or <selection> | not <selection>
@@ -187,7 +187,9 @@ Lists are comma- or space-separated. Ranges are `1-10` or `1-10,15`; a
 descending range is accepted and normalised. Keyword matching is
 case-insensitive; atom names, insertion codes and altloc values are exact.
 
-`within` needs coordinates, so `system:select` uses the first frame.
+`within` needs coordinates, so `system:select` uses the first frame; the
+optional `image` keyword wraps orthorhombic distances through
+`topology.unit_cell` and falls back to raw distances when no cell is present.
 `byres <selection>` expands the matched atoms to every atom with the same
 `residue_index`; `bychain <selection>` expands to every atom of the matched
 chains.  `bonded to <selection>` selects atoms directly connected by a

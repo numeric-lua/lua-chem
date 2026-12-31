@@ -63,6 +63,23 @@ test("within selection uses coordinates", function()
   assert_equal(near[2], 14)
 end)
 
+test("within image wraps distances through the unit cell", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  source.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  assert_equal(#source:select("within 3 of (index 1)"), 1)
+  local image = source:select("within image 2.5 of (index 1)")
+  assert_equal(#image, 2)
+  assert_equal(image[1], 1)
+  assert_equal(image[2], 2)
+  assert_equal(#source:select("within image 1.5 of (index 1)"), 1)
+  assert_error(function()
+    source:select("within image of (index 1)")
+  end, "needs a distance")
+end)
+
 test("byres expands to whole residues", function()
   local ala = system:select("byres (name CA and resname ALA)")
   assert_equal(#ala, 5)
