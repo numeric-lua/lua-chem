@@ -208,6 +208,44 @@ test("energy options are validated", function()
   end, "options")
 end)
 
+test("minimum-image nonbonded energies wrap through the box", function()
+  local scaled = FF.load(ROOT .. "/tests/fixtures/scaled.prmtop")
+  local box = { a = 2.0, b = 2.0, c = 2.0, alpha = 90, beta = 90, gamma = 90 }
+  local system = chem.System.new(scaled.topology)
+  system:add_frame(bonded_coordinates, { box = box })
+  local raw = FF.energy(system, scaled)
+  local wrapped = FF.energy(system, scaled, { minimum_image = true })
+  local r = chem.analysis.minimum_image_distance(bonded_coordinates[1],
+    bonded_coordinates[4], box)
+  local a, b = 1000000.0, 1000.0
+  assert_near(wrapped.vdw, (a / r ^ 12 - b / r ^ 6) / 2.0, 1e-9)
+  assert_near(wrapped.electrostatic, 332.0716 * -1 / (r * 1.2), 1e-9)
+  assert_true(math.abs(wrapped.total - raw.total) > 1e-6)
+
+  local large = chem.System.new(scaled.topology)
+  large:add_frame(bonded_coordinates, {
+    box = { a = 100, b = 100, c = 100 },
+  })
+  assert_near(FF.energy(large, scaled, { minimum_image = true }).total,
+    FF.energy(large, scaled).total, 1e-9)
+
+  local gsmall = chem.System.new(gromacs.topology)
+  gsmall:add_frame(gromacs_coordinates, {
+    box = { a = 2, b = 2, c = 2, alpha = 90, beta = 90, gamma = 90 },
+  })
+  local wrapped_g = FF.energy(gsmall, gromacs,
+    { minimum_image = true, details = true })
+  assert_true(#wrapped_g.details.nonbonded > 0)
+  for _, entry in ipairs(wrapped_g.details.nonbonded) do
+    assert_true(entry.distance <= math.sqrt(3) + 1e-9)
+  end
+  assert_true(math.abs(wrapped_g.total - FF.energy(gromacs_system, gromacs).total)
+    > 1e-6)
+  assert_error(function()
+    FF.energy(system, scaled, { minimum_image = "yes" })
+  end, "minimum_image")
+end)
+
 test("energy_series evaluates each frame and averages terms", function()
   local trajectory = chem.System.new(bonded.topology)
   trajectory:add_frame(bonded_coordinates)

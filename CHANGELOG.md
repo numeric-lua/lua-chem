@@ -256,7 +256,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.hbond_pairs`/`hbond_occupancy` `opts.selection`: restrict
   donor parent atoms and acceptors with non-empty selection validation;
 - SASA metadata: `chem.analysis.sasa` adds `probe`, `points` and `frame`
-  fields, and `chem.surface.sas` reports `frame`.
+  fields, and `chem.surface.sas` reports `frame`;
+- force-field `opts.minimum_image = true`: Amber and GROMACS non-bonded
+  interactions wrap pair distances through the frame box or topology unit
+  cell, with boolean option validation.
 
 ### Fixed
 

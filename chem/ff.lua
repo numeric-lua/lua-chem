@@ -30,6 +30,17 @@ local function distance(a, b)
   return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+local function image_distance(a, b, box)
+  if not box or not box.a then return distance(a, b) end
+  local function wrap(delta, length)
+    return delta - length * math.floor(delta / length + 0.5)
+  end
+  local dx = wrap(a[1] - b[1], box.a)
+  local dy = wrap(a[2] - b[2], box.b)
+  local dz = wrap(a[3] - b[3], box.c)
+  return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
 function FF.load(path)
   local topology, sections = require("chem.io.prmtop").read_full(path)
   return { topology = topology, sections = sections, source = path }
@@ -75,13 +86,20 @@ local function energy_options(system, opts)
   if opts.details ~= nil and type(opts.details) ~= "boolean" then
     error("chem.ff: details must be a boolean", 3)
   end
-  return opts, frame, cutoff
+  if opts.minimum_image ~= nil and type(opts.minimum_image) ~= "boolean" then
+    error("chem.ff: minimum_image must be a boolean", 3)
+  end
+  local box
+  if opts.minimum_image then
+    box = system.boxes[frame] or system.topology.unit_cell
+  end
+  return opts, frame, cutoff, box
 end
 
 -- opts.frame (default 1), opts.cutoff (default infinite)
 local function amber_energy(system, ff, opts)
-  local frame, cutoff
-  opts, frame, cutoff = energy_options(system, opts)
+  local frame, cutoff, box
+  opts, frame, cutoff, box = energy_options(system, opts)
   local sections = ff.sections
   local atoms = system.topology.n_atoms
   if ff.topology.n_atoms ~= atoms then
@@ -189,14 +207,10 @@ local function amber_energy(system, ff, opts)
   local charges = sections.CHARGE or {}
 
   for i = 1, atoms - 1 do
-    local xi, yi, zi = coordinates[i][1], coordinates[i][2], coordinates[i][3]
     for j = i + 1, atoms do
       local key = i .. ":" .. j
       if not excluded[key] then
-        local xj, yj, zj = coordinates[j][1], coordinates[j][2],
-          coordinates[j][3]
-        local dx, dy, dz = xj - xi, yj - yi, zj - zi
-        local r = math.sqrt(dx * dx + dy * dy + dz * dz)
+        local r = image_distance(coordinates[i], coordinates[j], box)
         if r > 0 and r <= cutoff then
           local scale_electrostatic, scale_vdw = 1, 1
           local pair = pairs14[key]
@@ -247,8 +261,8 @@ end
 -- from the normal non-bonded loop; [ pairs ] re-add the 1-4 interactions with
 -- fudgeQQ.  Units are converted to kcal/mol and Angstrom.
 local function gromacs_energy(system, ff, opts)
-  local frame, cutoff
-  opts, frame, cutoff = energy_options(system, opts)
+  local frame, cutoff, box
+  opts, frame, cutoff, box = energy_options(system, opts)
   local params = ff.gromacs
   local atoms = system.topology.n_atoms
   if ff.topology.n_atoms ~= atoms then
@@ -444,14 +458,14 @@ local function gromacs_energy(system, ff, opts)
         sigma = math.sqrt(first.sigma * second.sigma) * 10
       end
     end
-    local r = distance(coordinates[i], coordinates[j])
+    local r = image_distance(coordinates[i], coordinates[j], box)
     if r == 0 then return 0 end
     return 4 * epsilon * ((sigma / r) ^ 12 - (sigma / r) ^ 6)
   end
 
   for pair_key, pair in pairs(pair_list) do
     if pair.funct == 1 then
-      local r = distance(coordinates[pair.i], coordinates[pair.j])
+      local r = image_distance(coordinates[pair.i], coordinates[pair.j], box)
       local vdw_energy = lennard_jones(pair.i, pair.j,
         pair.params[1], pair.params[2])
       local electrostatic_energy = COULOMB * (charges[pair.i] or 0) *
@@ -474,7 +488,7 @@ local function gromacs_energy(system, ff, opts)
     for j = i + 1, atoms do
       local pair_key = key(i, j)
       if not excluded[pair_key] then
-        local r = distance(coordinates[i], coordinates[j])
+        local r = image_distance(coordinates[i], coordinates[j], box)
         if r > 0 and r <= cutoff then
           local vdw_energy = lennard_jones(i, j)
           local electrostatic_energy = COULOMB * (charges[i] or 0) *

@@ -453,8 +453,9 @@ pairs come from the dihedrals and are divided by `SCEE_SCALE_FACTOR` and
 `SCNB_SCALE_FACTOR` (or use the `LENNARD_JONES_14_*` coefficients when
 present).  `opts.cutoff` skips non-bonded pairs beyond a distance and must be a
 non-negative number; `opts.frame` defaults to 1 and must be an in-range frame,
-`opts.details` must be boolean when present, and non-table options raise
-`chem.ff:` errors.
+`opts.details` must be boolean when present, `opts.minimum_image = true`
+wraps non-bonded Amber/GROMACS pair distances through the frame box or
+topology unit cell, and non-table options raise `chem.ff:` errors.
 `chem.ff.energy_series` (also `chem.energy_series`) evaluates every frame,
 forwarding non-frame options such as `cutoff`, and returns an array of energy
 tables plus `means` (per numeric term) and `n_frames` metadata; it raises
