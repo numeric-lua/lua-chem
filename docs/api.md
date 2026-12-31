@@ -96,7 +96,10 @@ rectangular cells use the three-value box line and triclinic cells use the
 nine-value GROMACS vector order.  The reader converts both forms into
 `{a, b, c, alpha, beta, gamma}` boxes, exposes the first box as
 `topology.unit_cell`, keeps every box in `system.boxes`, and stores each
-frame's title in `system.frame_comments`.
+frame's title in `system.frame_comments`.  `chem.io.gro.read_molecule` and
+`chem.io.gro.write_molecule(path, molecule [, coords, opts])` convert the
+first frame; writing uses layout coordinates by default, optional `opts.box`,
+and GRO carries no bond information.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
 author and label identifiers, formal charges (`_atom_site.pdbx_formal_charge`)
 and `_struct_conn` covalent links with `pdbx_value_order` (`sing`, `doub`,

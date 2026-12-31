@@ -273,7 +273,9 @@ All notable changes to `lua-chem` are recorded here.
 - mmCIF bond orders: `_struct_conn.pdbx_value_order` (`sing`/`doub`/`trip`/
   `arom`) is written and read back into topology bond orders;
 - PDB molecule helpers: `chem.io.pdb.read_molecule` and `write_molecule`
-  convert atoms/bonds/charges between the first frame and a `Molecule`.
+  convert atoms/bonds/charges between the first frame and a `Molecule`;
+- GRO molecule helpers: `chem.io.gro.read_molecule` and `write_molecule`
+  convert the first frame with layout coordinates and optional `opts.box`.
 
 ### Fixed
 
