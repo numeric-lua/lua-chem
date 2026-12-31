@@ -225,7 +225,10 @@ All notable changes to `lua-chem` are recorded here.
   `Molecule` as one MOL2 block with optional layout coordinates, charges,
   aromatic bonds and SYBYL atom types;
 - selection keywords `insertion` and `altloc`: filter atoms by PDB insertion
-  code and alternate-location identifier.
+  code and alternate-location identifier;
+- force-field option validation: `chem.ff.energy` and `energy_series` reject
+  non-table options, invalid frames/cutoffs and non-boolean `details` with
+  `chem.ff:` errors.
 
 ### Fixed
 

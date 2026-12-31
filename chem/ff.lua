@@ -54,10 +54,34 @@ local function exclusions(sections, atoms)
   return excluded
 end
 
+local function energy_options(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.ff: options must be a table", 3)
+  end
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  local frame = opts.frame or 1
+  if type(frame) ~= "number" or frame ~= math.floor(frame) or
+     frame < 1 or frame > n_frames then
+    error(string.format("chem.ff: frame %s is out of range (1..%d)",
+      tostring(frame), n_frames), 3)
+  end
+  local cutoff = opts.cutoff
+  if cutoff == nil then
+    cutoff = math.huge
+  elseif type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.ff: cutoff must be a non-negative number", 3)
+  end
+  if opts.details ~= nil and type(opts.details) ~= "boolean" then
+    error("chem.ff: details must be a boolean", 3)
+  end
+  return opts, frame, cutoff
+end
+
 -- opts.frame (default 1), opts.cutoff (default infinite)
 local function amber_energy(system, ff, opts)
-  opts = opts or {}
-  local frame = opts.frame or 1
+  local frame, cutoff
+  opts, frame, cutoff = energy_options(system, opts)
   local sections = ff.sections
   local atoms = system.topology.n_atoms
   if ff.topology.n_atoms ~= atoms then
@@ -65,7 +89,6 @@ local function amber_energy(system, ff, opts)
       "chem.ff: parameters have %d atoms but the system has %d",
       ff.topology.n_atoms, atoms), 3)
   end
-  local cutoff = opts.cutoff or math.huge
 
   local coordinates = {}
   for atom = 1, atoms do
@@ -224,8 +247,8 @@ end
 -- from the normal non-bonded loop; [ pairs ] re-add the 1-4 interactions with
 -- fudgeQQ.  Units are converted to kcal/mol and Angstrom.
 local function gromacs_energy(system, ff, opts)
-  opts = opts or {}
-  local frame = opts.frame or 1
+  local frame, cutoff
+  opts, frame, cutoff = energy_options(system, opts)
   local params = ff.gromacs
   local atoms = system.topology.n_atoms
   if ff.topology.n_atoms ~= atoms then
@@ -233,7 +256,6 @@ local function gromacs_energy(system, ff, opts)
       "chem.ff: parameters have %d atoms but the system has %d",
       ff.topology.n_atoms, atoms), 3)
   end
-  local cutoff = opts.cutoff or math.huge
 
   local coordinates = {}
   for atom = 1, atoms do
@@ -491,6 +513,9 @@ end
 -- cutoff) are forwarded to FF.energy for every frame.  Returns an array of
 -- energy tables with `means` (per numeric term) and `n_frames` metadata.
 function FF.energy_series(system, ff, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.ff: options must be a table", 3)
+  end
   opts = opts or {}
   local n_frames = system:n_frames()
   if n_frames == 0 then
