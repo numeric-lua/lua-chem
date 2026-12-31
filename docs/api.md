@@ -565,7 +565,9 @@ chem.io.sdf.write_molecule("aspirin.sdf", mol, coords)
 `layout.compute` seeds rings as regular polygons, extends the rest from placed
 neighbours, relaxes with Fruchterman-Reingold and normalises the mean bond
 length to 1.  Disconnected fragments are placed side by side with a 1.5-unit
-gap and the overall bounding box is centred; the result is deterministic.  `chem.io.sdf.write_molecule` writes the
+gap and the overall bounding box is centred; the result is deterministic.
+It validates the molecule, option table and non-negative integer `iterations`
+(default 300) with `chem.layout:` errors.  `chem.io.sdf.write_molecule` writes the
 third coordinate when present (2-D layout tables keep z = 0), and
 `chem.io.sdf.read_molecule`/`read_molecules` parse records back as
 `Molecule`s preserving charges, bond orders and aromaticity.  `depict.svg` draws labelled heteroatoms,

@@ -36,7 +36,7 @@ local function connected_components(molecule)
 end
 
 local function seed(molecule)
-  local n = molecule.n_atoms
+  local n = molecule.n_atoms or #molecule.atoms
   local coords, placed = {}, {}
   for i = 1, n do coords[i] = { 0, 0 } end
 
@@ -95,12 +95,22 @@ local function seed(molecule)
 end
 
 function Layout.compute(molecule, opts)
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.layout: compute needs a Molecule", 3)
+  end
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.layout: options must be a table", 3)
+  end
   opts = opts or {}
-  local n = molecule.n_atoms
+  local n = molecule.n_atoms or #molecule.atoms
   if n == 0 then
     error("chem.layout: molecule has no atoms", 3)
   end
   local iterations = opts.iterations or 300
+  if type(iterations) ~= "number" or iterations ~= math.floor(iterations) or
+     iterations < 0 then
+    error("chem.layout: iterations must be a non-negative integer", 3)
+  end
   local coords = seed(molecule)
   local area = math.max(n, 2)
   local k = math.sqrt(area / n)

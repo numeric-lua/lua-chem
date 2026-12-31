@@ -235,7 +235,9 @@ All notable changes to `lua-chem` are recorded here.
   per-atom areas in `values.atoms` (with atom-index keys and `total`) alongside
   total series values and metadata;
 - `chem.fingerprint.morgan` molecule/options/radius validation and
-  `chem.fingerprint.symmetric_difference(a, b)` hash-set distance helper.
+  `chem.fingerprint.symmetric_difference(a, b)` hash-set distance helper;
+- `chem.layout.compute` validates molecule, option table and non-negative
+  integer `iterations`.
 
 ### Fixed
 
