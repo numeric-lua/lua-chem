@@ -239,7 +239,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.layout.compute` validates molecule, option table and non-negative
   integer `iterations`;
 - `chem.depict.svg` validates molecule, coordinate list, option table,
-  positive `scale` and non-negative `margin`.
+  positive `scale` and non-negative `margin`;
+- `chem.analysis.rmsf` validates options, reference frame, selection,
+  `fit_indices` list/range, boolean `align` and minimum fit atoms with
+  `chem.analysis:` errors.
 
 ### Fixed
 

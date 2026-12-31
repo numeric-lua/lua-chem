@@ -717,7 +717,9 @@ areas keyed by 1-based atom index plus `total`, and `values.per_atom` is
 true.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
-indices.  `rmsf_by_residue` groups those reported atoms by `residue_index`
+indices; it validates options, reference range, non-empty selection,
+`fit_indices` list/range and boolean `align`, needing at least three fit atoms
+for alignment.  `rmsf_by_residue` groups those reported atoms by `residue_index`
 into `{ index, name, atoms, mean, max }` entries ordered by residue, plus
 `reported` atom indices and the mean of residue means; empty selections raise
 `chem.analysis:` errors.  `contact_pairs` returns `{i, j, min, max, frames}`

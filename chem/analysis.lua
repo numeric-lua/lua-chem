@@ -27,26 +27,64 @@ end
 --
 -- Returns an array of RMSF values with a `mean` field.
 function A.rmsf(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: rmsf options must be a table", 3)
+  end
   opts = opts or {}
   local n = system:n_atoms()
-  local reference = system:frame(opts.reference or 1)
+  local frames = system:n_frames()
+  if frames == 0 then
+    error("chem.analysis: rmsf needs at least one frame", 3)
+  end
+  local reference_index = opts.reference or 1
+  if type(reference_index) ~= "number" or
+     reference_index ~= math.floor(reference_index) or
+     reference_index < 1 or reference_index > frames then
+    error(string.format("chem.analysis: rmsf reference frame %s is out of range",
+      tostring(reference_index)), 3)
+  end
+  local reference = system:frame(reference_index)
   local reported = selection(system, opts.selection)
-  local fit = opts.fit_indices or all_indices(system)
+  if #reported == 0 then
+    error("chem.analysis: rmsf selection is empty", 3)
+  end
+  local fit = all_indices(system)
+  if opts.fit_indices ~= nil then
+    if type(opts.fit_indices) ~= "table" then
+      error("chem.analysis: rmsf fit_indices must be a list", 3)
+    end
+    if #opts.fit_indices == 0 then
+      error("chem.analysis: rmsf fit_indices is empty", 3)
+    end
+    fit = {}
+    for _, index in ipairs(opts.fit_indices) do
+      if type(index) ~= "number" or index ~= math.floor(index) or
+         index < 1 or index > n then
+        error(string.format(
+          "chem.analysis: rmsf fit atom index %s is out of range",
+          tostring(index)), 3)
+      end
+      fit[#fit + 1] = index
+    end
+  end
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: rmsf align must be a boolean", 3)
+  end
+  local align = opts.align ~= false
+  if align and #fit < 3 then
+    error("chem.analysis: rmsf alignment needs at least three fit atoms", 3)
+  end
 
   local sums, squares = {}, {}
   for atom = 1, n do
     sums[atom] = { 0, 0, 0 }
     squares[atom] = { 0, 0, 0 }
   end
-  local frames = system:n_frames()
-  if frames == 0 then
-    error("chem.analysis: rmsf needs at least one frame", 3)
-  end
 
   for frame_index = 1, frames do
     local mobile = system:frame(frame_index)
     local coords = mobile
-    if opts.align ~= false then
+    if align then
       local fit_result = Measure.superpose(mobile, reference, fit)
       coords = Measure.transform(mobile, fit_result)
     end
