@@ -248,7 +248,9 @@ All notable changes to `lua-chem` are recorded here.
 - MOL2 multi-block helpers `chem.io.mol2.parse_all`, `read_all` and
   `read_molecules`: every `MOLECULE` block becomes an independent
   single-frame System or Molecule, including blocks with different atom
-  counts.
+  counts;
+- `Molecule:remove_bond` and `Molecule:set_bond_order`: copy-on-write bond
+  editing helpers with atom, bond, order and aromatic-flag validation.
 
 ### Fixed
 

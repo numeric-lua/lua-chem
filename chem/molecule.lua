@@ -90,6 +90,58 @@ function Molecule:bond(i, j)
   return nil
 end
 
+local function same_bond(bond, target)
+  return (bond.i == target.i and bond.j == target.j) or
+    (bond.i == target.j and bond.j == target.i)
+end
+
+-- Copy with the bond between i and j removed; both atoms stay in the graph.
+function Molecule:remove_bond(i, j)
+  local target = self:bond(i, j)
+  if not target then
+    error(string.format("chem.molecule: no bond between %s and %s",
+      tostring(i), tostring(j)), 3)
+  end
+  local copy = self:clone()
+  for index, bond in ipairs(copy.bonds) do
+    if same_bond(bond, target) then
+      table.remove(copy.bonds, index)
+      break
+    end
+  end
+  return copy
+end
+
+-- Copy with the bond between i and j assigned a new order/aromatic flag.
+-- Omitting order with aromatic=true selects order 1.5; a 1.5 order defaults
+-- to aromatic unless aromatic is explicitly false.
+function Molecule:set_bond_order(i, j, order, aromatic)
+  local target = self:bond(i, j)
+  if not target then
+    error(string.format("chem.molecule: no bond between %s and %s",
+      tostring(i), tostring(j)), 3)
+  end
+  if aromatic ~= nil and type(aromatic) ~= "boolean" then
+    error("chem.molecule: bond aromatic flag must be a boolean", 3)
+  end
+  if order == nil then
+    order = (aromatic == true) and AROMATIC_ORDER or 1
+  end
+  if type(order) ~= "number" or order ~= order or order <= 0 then
+    error("chem.molecule: bond order must be positive", 3)
+  end
+  if aromatic == nil then aromatic = (order == AROMATIC_ORDER) end
+  local copy = self:clone()
+  for _, bond in ipairs(copy.bonds) do
+    if same_bond(bond, target) then
+      bond.order = order
+      bond.aromatic = aromatic
+      break
+    end
+  end
+  return copy
+end
+
 -- Copy with only the given atoms (1-based), remapping bonds to the new order
 -- and preserving aromaticity, charge, isotope, explicit hydrogens, chirality
 -- and wildcard state.  Bonds survive only when both endpoints are kept.

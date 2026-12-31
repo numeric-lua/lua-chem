@@ -314,6 +314,8 @@ mol:aromatic_rings(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
 mol:neighbors(atom), mol:degree(atom)
 mol:bond(i, j)                 -- bond between i and j, or nil
+mol:remove_bond(i, j)          -- new Molecule without that bond
+mol:set_bond_order(i, j, order [, aromatic]) -- new Molecule, edited bond
 mol:subset(indices)            -- new Molecule, atoms reindexed 1..n
 mol:remove_atoms(indices)      -- new Molecule without the given atoms
 mol:clone()                    -- independent copy
@@ -331,7 +333,11 @@ mol:to_smiles()
 `subset` keeps bond order and aromaticity, remaps kept bonds to the new
 1-based atom order, and preserves charge, isotope, explicit hydrogens,
 chirality, atom map, format atom type (`atom.type`) and wildcard state; bonds
-survive only when both endpoints are kept.
+survive only when both endpoints are kept.  `remove_bond` and `set_bond_order`
+leave the original molecule unchanged and return edited copies; both validate
+atom indices and require an existing bond.  `set_bond_order` validates a
+positive order and boolean `aromatic`, defaulting to order 1.5 when
+`aromatic = true` and to `aromatic = true` for order 1.5.
 
 `remove_atoms` returns a copy without the listed 1-based atoms, preserving
 the relative order and attributes of the survivors and remapping bonds via
