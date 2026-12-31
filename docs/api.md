@@ -80,7 +80,11 @@ round-trip through the reader instead of being truncated.  The XYZ writer keeps 
 symbols, per-frame comments and coordinates, one count/comment block per
 frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
 topology title, and raises `chem.io.xyz: system has no frames`
-or `... no atoms` instead of writing a file the reader cannot load.  The GRO writer emits
+or `... no atoms` instead of writing a file the reader cannot load.
+`chem.io.xyz.read_molecule(path [, opts])` converts the first frame to a
+`Molecule`; `chem.io.xyz.write_molecule(path, molecule [, coords, opts])`
+writes one block from the molecule's elements (implicit hydrogens are not
+materialized) using layout coordinates by default.  The GRO writer emits
 per-frame title (preferring `opts.title`, then `system.frame_comments[frame]`,
 then the topology title), count, fixed-width atom and box lines per frame,
 converts Angstrom to nm, and uses each frame's box or the topology unit cell;

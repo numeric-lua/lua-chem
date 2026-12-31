@@ -261,7 +261,10 @@ All notable changes to `lua-chem` are recorded here.
   interactions wrap pair distances through the frame box or topology unit
   cell, with boolean option validation;
 - weighted RMSD: `Measure.rmsd(a, b, indices, weights)` accepts per-point
-  non-negative weights with validation and positive total-weight checks.
+  non-negative weights with validation and positive total-weight checks;
+- XYZ molecule helpers: `chem.io.xyz.read_molecule` and `write_molecule`
+  convert between the first XYZ frame and a `Molecule` with layout-default
+  coordinates.
 
 ### Fixed
 
