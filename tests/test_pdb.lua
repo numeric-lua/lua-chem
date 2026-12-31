@@ -215,6 +215,30 @@ test("PDB header and remarks round-trip and clone independently", function()
   assert_equal(#subset.remarks, 2)
 end)
 
+test("PDB writer accepts title, header and remark overrides", function()
+  local custom = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  custom.topology.header = "OLD HEADER"
+  custom.topology.title = "OLD TITLE"
+  custom.topology.remarks = { "old remark" }
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, custom, {
+    title = "NEW TITLE",
+    header = "NEW HEADER",
+    remarks = { "1 first", "2 second" },
+  })
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.topology.title, "NEW TITLE")
+  assert_equal(copy.topology.header, "NEW HEADER")
+  assert_equal(#copy.topology.remarks, 2)
+  assert_equal(copy.topology.remarks[1], "1 first")
+  assert_equal(copy.topology.remarks[2], "2 second")
+  assert_error(function()
+    chem.io.pdb.write(path, custom, { remarks = "bad" })
+  end, "remarks")
+end)
+
 test("Topology bond adjacency helpers", function()
   local topology = chem.Topology.new()
   for index = 1, 4 do

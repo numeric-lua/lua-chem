@@ -72,7 +72,9 @@ chem.save("trajectory", system, { format = "xyz" })
 The PDB writer keeps atoms, bonds, the unit cell, the title, `HEADER` text and
 `REMARK` lines, preserves insertion code, altloc, occupancy, B-factor, segid,
 element and formal charge columns, emits `TER` records between chains and
-rejects systems without atoms or frames.  The XYZ writer keeps only element
+rejects systems without atoms or frames.  `opts.title`, `opts.header` and
+`opts.remarks` override the topology metadata for that write; non-list
+`opts.remarks` raises a `chem.io.pdb:` error.  The XYZ writer keeps only element
 symbols, per-frame comments and coordinates, one count/comment block per
 frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
 topology title, and raises `chem.io.xyz: system has no frames`

@@ -217,7 +217,10 @@ All notable changes to `lua-chem` are recorded here.
   `R0`/`r0` for atoms outside rings;
 - SASA option validation: `chem.analysis.sasa` and `chem.surface.sas` reject
   non-table options, negative probe, invalid step/points and empty selections;
-  `surface.sas` reports the selected atom indices in `reported`.
+  `surface.sas` reports the selected atom indices in `reported`;
+- PDB writer metadata overrides: `opts.title`, `opts.header` and
+  `opts.remarks` override topology metadata, with list validation for
+  remarks.
 
 ### Fixed
 

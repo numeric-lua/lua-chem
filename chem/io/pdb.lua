@@ -222,6 +222,9 @@ function PDB.write(path, system, opts)
   if system:n_atoms() == 0 then
     error("chem.io.pdb: system has no atoms", 3)
   end
+  if opts.remarks ~= nil and type(opts.remarks) ~= "table" then
+    error("chem.io.pdb: remarks must be a list", 3)
+  end
 
   local handle, open_error = io.open(path, "wb")
   if not handle then
@@ -229,15 +232,19 @@ function PDB.write(path, system, opts)
   end
 
   local topology = system.topology
-  if topology.header and topology.header ~= "" then
-    local header = tostring(topology.header):gsub("[\r\n]+", " ")
+  local header = opts.header or topology.header
+  if header and header ~= "" then
+    header = tostring(header):gsub("[\r\n]+", " ")
     handle:write(string.format("HEADER    %s\n", header:sub(1, 70)))
   end
-  if topology.title then
-    handle:write(string.format("TITLE     %s\n", topology.title:sub(1, 70)))
+  local title = opts.title or topology.title
+  if title then
+    title = tostring(title):gsub("[\r\n]+", " "):sub(1, 70)
+    handle:write(string.format("TITLE     %s\n", title))
   end
-  if topology.remarks then
-    for _, remark in ipairs(topology.remarks) do
+  local remarks = opts.remarks or topology.remarks
+  if remarks then
+    for _, remark in ipairs(remarks) do
       local text = tostring(remark):gsub("[\r\n]+", " ")
       handle:write("REMARK ", text, "\n")
     end
