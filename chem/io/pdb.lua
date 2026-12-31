@@ -207,6 +207,24 @@ local function charge_field(charge)
   return string.format("%1d%s", magnitude, charge > 0 and "+" or "-")
 end
 
+local function title_lines(text, width)
+  local lines = {}
+  text = tostring(text):gsub("[\r\n]+", " ")
+  while #text > width do
+    local prefix = text:sub(1, width + 1)
+    local cut = prefix:match("^.*()%s")
+    if cut and cut > 1 then
+      lines[#lines + 1] = text:sub(1, cut - 1):gsub("%s+$", "")
+      text = text:sub(cut + 1):gsub("^%s+", "")
+    else
+      lines[#lines + 1] = text:sub(1, width)
+      text = text:sub(width + 1)
+    end
+  end
+  if text ~= "" or #lines == 0 then lines[#lines + 1] = text end
+  return lines
+end
+
 -- Write a System as PDB.  One MODEL per frame when there is more than one,
 -- CONECT for each bond, CRYST1 when the topology carries a unit cell.  Atom
 -- lines preserve insertion code, altloc, occupancy, B-factor, segid, element
@@ -239,8 +257,9 @@ function PDB.write(path, system, opts)
   end
   local title = opts.title or topology.title
   if title then
-    title = tostring(title):gsub("[\r\n]+", " "):sub(1, 70)
-    handle:write(string.format("TITLE     %s\n", title))
+    for _, line in ipairs(title_lines(title, 70)) do
+      handle:write(string.format("TITLE     %s\n", line))
+    end
   end
   local remarks = opts.remarks or topology.remarks
   if remarks then

@@ -239,6 +239,22 @@ test("PDB writer accepts title, header and remark overrides", function()
   end, "remarks")
 end)
 
+test("PDB writer wraps long titles across TITLE records", function()
+  local custom = chem.system(
+    { { name = "C1", element = "C" } }, { { 0, 0, 0 } })
+  local long = string.rep("ABCDEFGHIJ ", 8):gsub("%s+$", "")
+  custom.topology.title = long
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, custom)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_true(select(2, text:gsub("TITLE", "")) >= 2)
+  assert_equal(copy.topology.title, long)
+end)
+
 test("Topology bond adjacency helpers", function()
   local topology = chem.Topology.new()
   for index = 1, 4 do

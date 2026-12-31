@@ -74,7 +74,9 @@ The PDB writer keeps atoms, bonds, the unit cell, the title, `HEADER` text and
 element and formal charge columns, emits `TER` records between chains and
 rejects systems without atoms or frames.  `opts.title`, `opts.header` and
 `opts.remarks` override the topology metadata for that write; non-list
-`opts.remarks` raises a `chem.io.pdb:` error.  The XYZ writer keeps only element
+`opts.remarks` raises a `chem.io.pdb:` error.  Long titles are wrapped across
+multiple `TITLE` records at word boundaries (70-column text width), so they
+round-trip through the reader instead of being truncated.  The XYZ writer keeps only element
 symbols, per-frame comments and coordinates, one count/comment block per
 frame; it prefers `opts.title` over `system.frame_comments[frame]` and the
 topology title, and raises `chem.io.xyz: system has no frames`

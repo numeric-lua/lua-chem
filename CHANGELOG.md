@@ -228,7 +228,9 @@ All notable changes to `lua-chem` are recorded here.
   code and alternate-location identifier;
 - force-field option validation: `chem.ff.energy` and `energy_series` reject
   non-table options, invalid frames/cutoffs and non-boolean `details` with
-  `chem.ff:` errors.
+  `chem.ff:` errors;
+- PDB long titles wrap across multiple `TITLE` records at word boundaries
+  instead of being truncated at 70 characters.
 
 ### Fixed
 
