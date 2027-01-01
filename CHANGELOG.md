@@ -341,7 +341,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.surface.sas_series(system, opts)`: per-frame SAS areas/triangle
   counts with mean and metadata without retaining meshes;
 - mmCIF multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
-  `write_molecules` for independent `data_` blocks.
+  `write_molecules` for independent `data_` blocks;
+- `chem.analysis.sasa_series_by_residue(system, opts)`: per-residue per-frame
+  SASA totals, means and maxima.
 
 ### Fixed
 

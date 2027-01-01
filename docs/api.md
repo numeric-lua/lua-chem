@@ -791,6 +791,7 @@ chem.analysis.minimum_image_distance(a, b, { a = 20, b = 20, c = 20 })
 chem.analysis.sasa(system, { probe = 1.4, points = 92, selection = "protein" })
 chem.analysis.sasa_by_residue(system, { points = 92, selection = "protein" })
 chem.analysis.sasa_series(system, { points = 92, selection = "protein" })
+chem.analysis.sasa_series_by_residue(system, { points = 92 })
 chem.analysis.rmsd_matrix(system, {
   selection = "name CA",
   fit_indices = { 1, 2, 3 },
@@ -835,7 +836,10 @@ returns total areas per frame with `mean`, `reported`, `probe` and `points`
 metadata, validating options, frames, selection, probe and point count.
 With `opts.per_atom = true`, `values.atoms[frame]` holds the reported atom
 areas keyed by 1-based atom index plus `total`, and `values.per_atom` is
-true.
+true.  `sasa_series_by_residue` groups those frame areas by `residue_index`
+into `{ index, name, atoms, values, mean, max }` entries ordered by residue,
+with `frames`, `mean` (mean total area per frame), `reported`, `probe` and
+`points` metadata.
 
 `rmsf` returns an array of per-atom values plus `mean` and the reported
 indices; it validates options, reference range, non-empty selection,

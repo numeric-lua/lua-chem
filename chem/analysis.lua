@@ -1803,4 +1803,64 @@ function A.sasa_series(system, opts)
   return values
 end
 
+-- Per-residue SASA series: each entry carries `values[frame]` (residue total
+-- area), `mean` and `max`, ordered by residue index.  Metadata includes
+-- `frames`, `mean` (mean total area per frame), `reported`, `probe` and
+-- `points`.
+function A.sasa_series_by_residue(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: sasa_series_by_residue options must be a table", 3)
+  end
+  opts = opts or {}
+  local series = A.sasa_series(system, {
+    probe = opts.probe,
+    points = opts.points,
+    selection = opts.selection,
+    per_atom = true,
+  })
+  local n_frames = system:n_frames()
+  local entries, order = {}, {}
+  for _, atom_index in ipairs(series.reported) do
+    local atom = system.topology:atom(atom_index)
+    local residue_index = atom.residue_index
+    local entry = entries[residue_index]
+    if not entry then
+      entry = {
+        index = residue_index,
+        name = atom.residue_name or "UNK",
+        atoms = {},
+        values = {},
+        max = 0,
+      }
+      entries[residue_index] = entry
+      order[#order + 1] = residue_index
+    end
+    entry.atoms[#entry.atoms + 1] = atom_index
+  end
+  table.sort(order)
+  local result = {}
+  for position, residue_index in ipairs(order) do
+    local entry = entries[residue_index]
+    local total = 0
+    for frame_index = 1, n_frames do
+      local frame_values = series.atoms[frame_index]
+      local frame_total = 0
+      for _, atom_index in ipairs(entry.atoms) do
+        frame_total = frame_total + frame_values[atom_index]
+      end
+      entry.values[frame_index] = frame_total
+      total = total + frame_total
+      if frame_total > entry.max then entry.max = frame_total end
+    end
+    entry.mean = total / n_frames
+    result[position] = entry
+  end
+  result.mean = series.mean
+  result.frames = n_frames
+  result.reported = series.reported
+  result.probe = series.probe
+  result.points = series.points
+  return result
+end
+
 return A

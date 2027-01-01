@@ -1182,6 +1182,33 @@ test("sasa_series reports per-frame totals and metadata", function()
   end, "points")
 end)
 
+test("sasa_series_by_residue groups frame areas", function()
+  local series = analysis.sasa_series_by_residue(water, { points = 24 })
+  local first = analysis.sasa_by_residue(water, { frame = 1, points = 24 })
+  assert_equal(series.frames, 2)
+  assert_equal(#series, #first)
+  assert_equal(series[1].index, first[1].index)
+  assert_equal(#series[1].values, 2)
+  assert_near(series[1].values[1], first[1].total, 1e-9)
+  assert_near(series[1].mean, series[1].values[1], 1e-9)
+  assert_near(series.mean, analysis.sasa_series(water,
+    { points = 24 }).mean, 1e-9)
+  assert_equal(series.probe, 1.4)
+  assert_equal(series.points, 24)
+
+  assert_error(function()
+    analysis.sasa_series_by_residue(water, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.sasa_series_by_residue(
+      chem.System.new(chem.Topology.new()))
+  end, "at least one frame")
+  assert_error(function()
+    analysis.sasa_series_by_residue(water,
+      { selection = "name ZZ", points = 24 })
+  end, "selection is empty")
+end)
+
 test("rmsf_by_residue groups atom RMSF per residue", function()
   local by_residue = analysis.rmsf_by_residue(trajectory,
     { align = false })
