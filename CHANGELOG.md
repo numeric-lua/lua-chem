@@ -300,7 +300,10 @@ All notable changes to `lua-chem` are recorded here.
 - inpcrd molecule helpers: `chem.io.inpcrd.write_molecule` and `read_molecule`
   write/read single-frame coordinates, requiring `opts.topology` on read;
 - writer box overrides: `opts.box` overrides the unit cell in PDB/mmCIF
-  writers and all frame boxes in GRO, with table validation.
+  writers and all frame boxes in GRO, with table validation;
+- `chem.analysis.distance_histogram(system, opts)`: pair-distance histogram
+  across frames with selection, bin/cutoff, self-exclusion and minimum-image
+  options.
 
 ### Fixed
 

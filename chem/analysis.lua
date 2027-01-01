@@ -502,6 +502,86 @@ function A.residue_contact_map(system, cutoff, opts)
   return matrix
 end
 
+-- Pairwise distance histogram over every frame.
+--
+--   opts.selection1 / opts.selection2  atom groups (default all)
+--   opts.cutoff                       upper distance bound (default 10 A)
+--   opts.bins                         positive integer bin count (default 20)
+--   opts.exclude_self                 skip i == j (default true)
+--   opts.minimum_image                wrap orthorhombic distances
+--
+-- Returns an array of `bins` counts plus `edges`, `frames`, `cutoff`, `bins`,
+-- `first`, `second`, `exclude_self`, `minimum_image` and `pairs` metadata.
+function A.distance_histogram(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: distance_histogram options must be a table", 3)
+  end
+  opts = opts or {}
+  local cutoff = opts.cutoff or 10
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff <= 0 then
+    error("chem.analysis: distance_histogram cutoff must be positive", 3)
+  end
+  local bins = opts.bins or 20
+  if type(bins) ~= "number" or bins ~= math.floor(bins) or bins < 1 then
+    error("chem.analysis: distance_histogram bins must be a positive integer",
+      3)
+  end
+  if opts.minimum_image ~= nil and type(opts.minimum_image) ~= "boolean" then
+    error("chem.analysis: distance_histogram minimum_image must be a boolean",
+      3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: distance_histogram needs at least one frame", 3)
+  end
+  local first = selection(system, opts.selection1)
+  local second = selection(system, opts.selection2)
+  if #first == 0 or #second == 0 then
+    error("chem.analysis: distance_histogram selection is empty", 3)
+  end
+  local exclude_self = opts.exclude_self ~= false
+  local width = cutoff / bins
+  local counts = {}
+  for bin = 1, bins do counts[bin] = 0 end
+  local pairs_count = 0
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local box = system.boxes[frame_index] or system.topology.unit_cell
+    for _, i in ipairs(first) do
+      local a = coords[i]
+      for _, j in ipairs(second) do
+        if not (exclude_self and i == j) then
+          local distance
+          if opts.minimum_image then
+            distance = A.minimum_image_distance(a, coords[j], box)
+          else
+            local b = coords[j]
+            local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+            distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          end
+          if distance <= cutoff then
+            local bin = math.floor(distance / width) + 1
+            if bin < 1 then bin = 1 elseif bin > bins then bin = bins end
+            counts[bin] = counts[bin] + 1
+            pairs_count = pairs_count + 1
+          end
+        end
+      end
+    end
+  end
+  counts.frames = n_frames
+  counts.cutoff = cutoff
+  counts.bins = bins
+  counts.first = first
+  counts.second = second
+  counts.exclude_self = exclude_self
+  counts.minimum_image = opts.minimum_image == true
+  counts.pairs = pairs_count
+  counts.edges = {}
+  for edge = 0, bins do counts.edges[edge + 1] = edge * width end
+  return counts
+end
+
 -- Explicit-hydrogen hydrogen-bond geometry in one frame.
 --
 --   opts.frame              frame used (default 1)

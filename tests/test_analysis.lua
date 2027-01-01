@@ -837,6 +837,67 @@ test("cluster supports single and complete linkage", function()
   end, "boolean")
 end)
 
+test("distance_histogram bins pair distances across frames", function()
+  local system = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 3, 0, 0 } })
+  local histogram = analysis.distance_histogram(system, {
+    cutoff = 4, bins = 4,
+    selection1 = "name C1", selection2 = "name C2",
+  })
+  assert_equal(#histogram, 4)
+  assert_equal(histogram[1], 0)
+  assert_equal(histogram[2], 1)
+  assert_equal(histogram[3], 0)
+  assert_equal(histogram[4], 1)
+  assert_equal(histogram.pairs, 2)
+  assert_equal(histogram.frames, 2)
+  assert_equal(histogram.bins, 4)
+  assert_near(histogram.cutoff, 4, 1e-9)
+  assert_near(histogram.edges[2], 1, 1e-9)
+  assert_near(histogram.edges[5], 4, 1e-9)
+
+  local all = analysis.distance_histogram(system, { cutoff = 4, bins = 4 })
+  assert_equal(all.pairs, 4)
+  assert_equal(all[2], 2)
+  assert_equal(all[4], 2)
+
+  local boxed = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  boxed.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  local raw = analysis.distance_histogram(boxed, {
+    cutoff = 5, bins = 5,
+    selection1 = "name C1", selection2 = "name C2",
+  })
+  assert_equal(raw.pairs, 0)
+  local wrapped = analysis.distance_histogram(boxed, {
+    cutoff = 5, bins = 5, minimum_image = true,
+    selection1 = "name C1", selection2 = "name C2",
+  })
+  assert_equal(wrapped.pairs, 1)
+  assert_equal(wrapped[3], 1)
+
+  assert_error(function()
+    analysis.distance_histogram(system, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.distance_histogram(system, { cutoff = 0 })
+  end, "cutoff")
+  assert_error(function()
+    analysis.distance_histogram(system, { bins = 0 })
+  end, "bins")
+  assert_error(function()
+    analysis.distance_histogram(system, { minimum_image = "yes" })
+  end, "boolean")
+  assert_error(function()
+    analysis.distance_histogram(system, { selection1 = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("residue_contact_map aggregates contacts by residue", function()
   local system = chem.system({
     { name = "C1", element = "C", residue_name = "ALA", chain = "A",

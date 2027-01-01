@@ -724,6 +724,10 @@ chem.analysis.residue_contact_map(system, 4.0, {
   selection2 = "resname LIG",
   minimum_image = true,
 })
+chem.analysis.distance_histogram(system, {
+  cutoff = 10, bins = 50,
+  selection1 = "protein", selection2 = "resname LIG",
+})
 chem.analysis.hbond_pairs(system, {
   frame = 1, cutoff = 2.5, min_angle_degrees = 120,
   selection = "protein",
@@ -796,7 +800,10 @@ non-empty selections.  `residue_contact_map` uses the same options but groups
 atoms by `residue_index`, counting a contact when any atom pair between two
 residues is within cutoff; metadata `residues1`/`residues2` hold
 `{index, name, chain, atoms}` entries and `exclude_self` skips same-residue
-diagonal cells.
+diagonal cells.  `distance_histogram` accumulates all selected pair distances
+up to `cutoff` (default 10 A) into `bins` equal intervals (default 20), with
+`edges`, `pairs`, `frames`, `first`, `second`, `exclude_self` and
+`minimum_image` metadata; options, cutoff, bins and selection are validated.
 `hbond_pairs` detects explicit-hydrogen hydrogen bonds in
 one frame from topology bonds: donors are N/O/S bonded to H, acceptors are
 N/O/F/S, the H...acceptor distance must be at most `cutoff` (default 2.5 A),
