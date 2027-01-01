@@ -325,7 +325,10 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.ss.assign_series(system, opts)`: per-frame secondary-structure
   assignments with shared threshold and `n_frames` metadata;
 - `Measure.bounding_box(points [, indices])`: axis-aligned extents with
-  `min`, `max`, `center` and `size` fields plus input/selection validation.
+  `min`, `max`, `center` and `size` fields plus input/selection validation;
+- XYZ multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
+  `write_molecules`, independent of differing atom counts, plus numeric
+  coordinate validation.
 
 ### Fixed
 

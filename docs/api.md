@@ -88,7 +88,13 @@ or `... no atoms` instead of writing a file the reader cannot load.
 `chem.io.xyz.read_molecule(path [, opts])` converts the first frame to a
 `Molecule`; `chem.io.xyz.write_molecule(path, molecule [, coords, opts])`
 writes one block from the molecule's elements (implicit hydrogens are not
-materialized) using layout coordinates by default.  The GRO writer emits
+materialized) using layout coordinates by default.
+`chem.io.xyz.parse_all(text [, opts])`/`read_all(path [, opts])` return one
+single-frame `System` per block even when atom counts differ,
+`read_molecules` converts each block to a `Molecule`, and
+`write_molecules(path, records [, opts])` appends multiple
+`Molecule`/`{ molecule, coords, title }` blocks; non-numeric XYZ coordinates
+raise `chem.io.xyz:` errors.  The GRO writer emits
 per-frame title (preferring `opts.title`, then `system.frame_comments[frame]`,
 then the topology title), count, fixed-width atom and box lines per frame,
 converts Angstrom to nm, and uses each frame's box or the topology unit cell;

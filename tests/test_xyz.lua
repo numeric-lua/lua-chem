@@ -79,6 +79,44 @@ test("XYZ preserves per-frame comments", function()
   assert_equal(moved.frame_comments[1], "first comment")
 end)
 
+test("XYZ multi-block helpers handle differing atom counts", function()
+  local text = "1\nfirst\nO 0 0 0\n\n2\nsecond\nC 0 0 0\nH 1 0 0\n"
+  local systems = chem.io.xyz.parse_all(text)
+  assert_equal(#systems, 2)
+  assert_equal(systems[1]:n_atoms(), 1)
+  assert_equal(systems[2]:n_atoms(), 2)
+  assert_equal(systems[1].frame_comments[1], "first")
+  assert_equal(systems[2].topology:atom(2).symbol, "H")
+
+  local path = os.tmpname() .. ".xyz"
+  local returned = chem.io.xyz.write_molecules(path, {
+    { molecule = chem.from_smiles("CCO"), title = "ethanol" },
+    chem.from_smiles("c1ccccc1"),
+  })
+  assert_equal(returned, path)
+  local all = chem.io.xyz.read_all(path)
+  local molecules = chem.io.xyz.read_molecules(path)
+  os.remove(path)
+  assert_equal(#all, 2)
+  assert_equal(all[1]:n_atoms(), 3)
+  assert_equal(all[2]:n_atoms(), 6)
+  assert_equal(all[1].frame_comments[1], "ethanol")
+  assert_equal(molecules[1].n_atoms, 3)
+  assert_equal(molecules[1]:atom(3).symbol, "O")
+  assert_equal(molecules[2].n_atoms, 6)
+
+  assert_error(function() chem.io.xyz.parse_all("") end, "no atoms")
+  assert_error(function()
+    chem.io.xyz.parse("1\nx\nO 0 nope 0\n")
+  end, "non%-numeric coordinates")
+  assert_error(function()
+    chem.io.xyz.write_molecules(path, {})
+  end, "non%-empty")
+  assert_error(function()
+    chem.io.xyz.write_molecules(path, { chem.from_smiles("C"), {} })
+  end, "record 2")
+end)
+
 test("XYZ molecule helpers round-trip elements and coordinates", function()
   local molecule = chem.from_smiles("CCO")
   local path = os.tmpname() .. ".xyz"
