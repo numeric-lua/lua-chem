@@ -314,7 +314,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.rmsd_by_residue(system, opts)`: per-residue RMSD series,
   mean/max entries and reference/fit metadata;
 - SMARTS `xn` ring-bond connectivity primitive (distinct from total degree
-  `Xn`), counting unique ring neighbors per atom.
+  `Xn`), counting unique ring neighbors per atom;
+- `System:select`/`selected` `opts.frame`: choose the coordinate/box frame
+  used by `within` predicates and `within image`.
 
 ### Fixed
 

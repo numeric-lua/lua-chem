@@ -92,16 +92,30 @@ chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
 
 local System = Structure.System
 
--- Selected atom indices (1-based) for the first frame, so "within" works;
--- the first frame's box is passed for `within image`.
-function System:select(expr)
-  local box = self.boxes and self.boxes[1] or self.topology.unit_cell
-  return Selection.select(self.topology, expr, self.frames[1], box)
+-- Selected atom indices (1-based) for the first frame by default; opts.frame
+-- chooses another frame for coordinate-based predicates, with that frame's
+-- box passed to `within image`.
+function System:select(expr, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem: select options must be a table", 3)
+  end
+  opts = opts or {}
+  local frame_index = opts.frame
+  if frame_index == nil then
+    frame_index = 1
+  elseif type(frame_index) ~= "number" or
+         frame_index ~= math.floor(frame_index) or
+         frame_index < 1 or frame_index > self:n_frames() then
+    error(string.format("chem: select frame %s is out of range",
+      tostring(frame_index)), 3)
+  end
+  local box = self.boxes and self.boxes[frame_index] or self.topology.unit_cell
+  return Selection.select(self.topology, expr, self.frames[frame_index], box)
 end
 
 -- A new System with only the selected atoms.
-function System:selected(expr)
-  return self:subset(self:select(expr))
+function System:selected(expr, opts)
+  return self:subset(self:select(expr, opts))
 end
 
 -- Coordinates only, as an array of {x, y, z} tables.

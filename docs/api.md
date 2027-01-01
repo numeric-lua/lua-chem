@@ -177,7 +177,9 @@ System unchanged.  `subset` also carries those per-frame fields.
 
 ```lua
 system:select("protein and name CA")   -- array of 1-based atom indices
+system:select("within 5 of (index 1)", { frame = 2 })
 system:selected("hetero")              -- new System
+system:selected("within 5 of (index 1)", { frame = 2 })
 ```
 
 Grammar:
@@ -199,9 +201,10 @@ Lists are comma- or space-separated. Ranges are `1-10` or `1-10,15`; a
 descending range is accepted and normalised. Keyword matching is
 case-insensitive; atom names, insertion codes and altloc values are exact.
 
-`within` needs coordinates, so `system:select` uses the first frame; the
-optional `image` keyword wraps orthorhombic distances through the first
-frame's box (`system.boxes[1]`), falling back to `topology.unit_cell` and
+`within` needs coordinates, so `system:select(expr, opts)` uses the first
+frame by default or `opts.frame` when given; `system:selected` forwards the
+same options.  The optional `image` keyword wraps orthorhombic distances
+through the selected frame's box, falling back to `topology.unit_cell` and
 then raw distances.  `chem.selection.select(topology, expr, coords [, box])`
 accepts the same optional box override explicitly.
 `byres <selection>` expands the matched atoms to every atom with the same
