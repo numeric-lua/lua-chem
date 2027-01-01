@@ -187,4 +187,56 @@ function INPCRD.write(path, system, opts)
   return path
 end
 
+function INPCRD.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_system(INPCRD.read(path, opts), opts)
+end
+
+-- Write a Molecule as one inpcrd frame.  inpcrd stores no topology, so
+-- reading a Molecule back requires opts.topology as usual.
+function INPCRD.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.io.inpcrd: write_molecule needs a Molecule", 3)
+  end
+  if (molecule.n_atoms or 0) == 0 then
+    error("chem.io.inpcrd: molecule has no atoms", 3)
+  end
+  if coords == nil then
+    coords = require("chem.layout").compute(molecule)
+  end
+  if type(coords) ~= "table" then
+    error("chem.io.inpcrd: coordinates must be a list", 3)
+  end
+  local topology = Structure.Topology.new({
+    title = opts.title or molecule.name or "lua-chem",
+    unit_cell = opts.box,
+  })
+  local frame = {}
+  for index = 1, molecule.n_atoms do
+    local atom = molecule:atom(index)
+    local point = coords[index]
+    if type(point) ~= "table" or type(point[1]) ~= "number" or
+       type(point[2]) ~= "number" then
+      error(string.format(
+        "chem.io.inpcrd: coordinates are missing atom %d", index), 3)
+    end
+    topology:add_atom({
+      name = atom.symbol .. index,
+      element = atom.element,
+      residue_name = "MOL",
+      chain = "A",
+      resseq = 1,
+      charge = atom.charge,
+      type = atom.type,
+      hetero = true,
+    })
+    frame[index] = { point[1], point[2], point[3] or 0 }
+  end
+  local system = Structure.System.new(topology)
+  system:add_frame(frame, { box = opts.box })
+  return INPCRD.write(path, system, opts)
+end
+
 return INPCRD

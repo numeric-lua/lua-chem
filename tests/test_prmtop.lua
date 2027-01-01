@@ -127,6 +127,40 @@ test("inpcrd writer handles triclinic boxes, time and frame selection", function
   assert_near(parsed:position(1, 1), 1, 1e-7)
 end)
 
+test("inpcrd molecule helpers write and read with a topology", function()
+  local molecule = chem.from_smiles("CCO")
+  local path = os.tmpname() .. ".inpcrd"
+  local returned = chem.io.inpcrd.write_molecule(path, molecule, nil, {
+    title = "ethanol", box = { a = 20, b = 20, c = 20 },
+  })
+  assert_equal(returned, path)
+  local topology = chem.Topology.new({ title = "ethanol" })
+  topology:add_atom({ name = "C1", element = "C" })
+  topology:add_atom({ name = "C2", element = "C" })
+  topology:add_atom({ name = "O3", element = "O" })
+  local system = chem.load(path, { topology = topology })
+  assert_near(system.boxes[1].a, 20, 1e-6)
+  assert_error(function()
+    chem.io.inpcrd.read_molecule(path, {})
+  end, "pass opts.topology")
+  local copy = chem.io.inpcrd.read_molecule(path, { topology = topology })
+  os.remove(path)
+  assert_equal(copy.n_atoms, 3)
+  assert_equal(copy.name, "ethanol")
+  assert_equal(copy:atom(1).symbol, "C")
+  assert_equal(copy:atom(3).symbol, "O")
+
+  assert_error(function()
+    chem.io.inpcrd.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.inpcrd.write_molecule(path, molecule, "bad")
+  end, "coordinates must be a list")
+  assert_error(function()
+    chem.io.inpcrd.write_molecule(path, molecule, {})
+  end, "missing atom 1")
+end)
+
 test("inpcrd writer rejects empty systems", function()
   local path = os.tmpname() .. ".inpcrd"
   local empty = chem.System.new(chem.Topology.new())

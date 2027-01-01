@@ -128,7 +128,10 @@ The existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
 inpcrd writer emits a title, NATOM (plus optional time from
 `system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
 6-value box; it stores a single frame and requires `opts.frame` when the
-system has more than one frame.  The PSF writer (`chem.io.psf.write`, also
+system has more than one frame.  `chem.io.inpcrd.write_molecule` writes one
+molecule frame with layout coordinates/optional `opts.box`, and
+`read_molecule` requires `opts.topology` just like the system reader because
+inpcrd stores no atom names or bonds.  The PSF writer (`chem.io.psf.write`, also
 via `chem.save`) accepts a `Topology` or a `System` and writes `!NTITLE`,
 `!NATOM` and `!NBOND` sections with 4-character segid/residue/name/type
 fields, charge/mass columns and empty angle/dihedral sections; coordinates are
