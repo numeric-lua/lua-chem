@@ -337,7 +337,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.contact_series(system, cutoff, opts)`: per-frame count of
   unique contacting atom pairs with mean/metadata and validated flags;
 - `chem.analysis.distance_histogram` `opts.normalize = true`: adds
-  `probability` and `density` arrays.
+  `probability` and `density` arrays;
+- `chem.surface.sas_series(system, opts)`: per-frame SAS areas/triangle
+  counts with mean and metadata without retaining meshes.
 
 ### Fixed
 

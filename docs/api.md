@@ -559,6 +559,8 @@ surface.area        -- A^2
 surface.cells       -- grid dimensions
 surface.reported    -- selected 1-based atom indices
 surface.frame       -- frame evaluated
+local series = chem.surface.sas_series(system, { step = 1.0 })
+-- series[frame] = { frame, area, triangle_count, cells, reported }
 ```
 
 The solvent-accessible surface inflates each atom by the probe radius (1.4 A
@@ -566,7 +568,11 @@ by default) and extracts the zero isosurface of the distance field with
 marching tetrahedra on a regular grid.  Smaller `step` values give a more
 accurate area and more triangles (default 1.0 A); the grid is capped at four
 million cells.  Options, non-negative probe, positive step, frame and
-non-empty selection are validated with `chem.surface:` errors.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
+non-empty selection are validated with `chem.surface:` errors.
+`chem.surface.sas_series(system, opts)` evaluates every frame and returns
+`{ frame, area, triangle_count, cells, reported }` entries plus `frames`,
+`mean_area`, `probe`, `step`, `selection` and `reported` metadata without
+retaining meshes.  For large proteins prefer `step` 1.5-2.0 A: the 5,547-atom
 1U19 structure gives 54k triangles at 1.5 A and 30k at 2.0 A.  In a scene,
 `{ kind = "surface", step = 0.8 }` attaches the mesh as `triangles` plus
 `area` and a default colour.

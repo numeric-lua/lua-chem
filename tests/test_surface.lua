@@ -86,6 +86,31 @@ test("surface validates options and reports the selection", function()
   assert_equal(result.frame, 1)
 end)
 
+test("sas_series summarises every frame", function()
+  local system = one_atom("C")
+  system:add_frame({ { 1, 0, 0 } })
+  local series = Surface.sas_series(system, { step = 1.0 })
+  assert_equal(#series, 2)
+  assert_equal(series.frames, 2)
+  assert_near(series.mean_area, (series[1].area + series[2].area) / 2,
+    1e-9)
+  assert_equal(series[1].frame, 1)
+  assert_equal(series[2].frame, 2)
+  assert_true(series[1].triangle_count > 0)
+  assert_equal(series.reported[1], 1)
+  assert_near(series.probe, 1.4, 1e-9)
+  assert_near(series.step, 1.0, 1e-9)
+  assert_near(series[1].cells[1], series[2].cells[1], 1e-12)
+
+  assert_error(function()
+    Surface.sas_series(chem.System.new(chem.Topology.new()))
+  end, "at least one frame")
+  assert_error(function() Surface.sas_series(system, "bad") end, "options")
+  assert_error(function()
+    Surface.sas_series(system, { step = 0 })
+  end, "step")
+end)
+
 test("a grid that is too large asks for a larger step", function()
   local pair = chem.system({
     { name = "C1", element = "C", residue_name = "MOL", chain = "A",

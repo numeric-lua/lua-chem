@@ -217,4 +217,43 @@ function Surface.sas(system, opts)
   }
 end
 
+-- Per-frame SAS summaries without retaining full meshes.  Returns
+-- { frame, area, triangle_count, cells, reported } entries plus `frames`,
+-- `mean_area`, `probe`, `step`, `selection` and `reported` metadata.
+function Surface.sas_series(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.surface: sasa_series options must be a table", 3)
+  end
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.surface: sasa_series needs at least one frame", 3)
+  end
+  local results = {}
+  local total = 0
+  for frame_index = 1, n_frames do
+    local frame_opts = {}
+    for key, value in pairs(opts) do
+      if key ~= "frame" then frame_opts[key] = value end
+    end
+    frame_opts.frame = frame_index
+    local surface = Surface.sas(system, frame_opts)
+    results[frame_index] = {
+      frame = frame_index,
+      area = surface.area,
+      triangle_count = #surface.triangles,
+      cells = surface.cells,
+      reported = surface.reported,
+    }
+    total = total + surface.area
+  end
+  results.frames = n_frames
+  results.mean_area = total / n_frames
+  results.probe = opts.probe or 1.4
+  results.step = opts.step or 1.0
+  results.selection = opts.selection or "all"
+  results.reported = results[1].reported
+  return results
+end
+
 return Surface
