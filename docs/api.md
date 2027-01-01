@@ -118,7 +118,11 @@ and `_struct_conn` covalent links with `pdbx_value_order` (`sing`, `doub`,
 `trip`, `arom`), so models, unit cell, title, charges and bond orders
 round-trip through the reader.  `chem.io.mmcif.read_molecule` and
 `write_molecule(path, molecule [, coords, opts])` convert the first frame and
-preserve charges/bond orders, using layout coordinates by default.  The MOL2 writer
+preserve charges/bond orders, using layout coordinates by default.
+`chem.io.mmcif.parse_all`/`read_all` parse independent `data_` blocks into
+separate Systems, `read_molecules` converts each block, and
+`write_molecules(path, records [, opts])` writes multiple
+`Molecule`/`{ molecule, coords, title, box }` data blocks.  The MOL2 writer
 emits one complete `MOLECULE`/`ATOM`/`BOND` block per frame with SYBYL atom
 and bond types (including `.ar`/`ar` for aromatic bonds), charges and
 residue names; MOL2 has no chain or insertion column, so `residue_index` is

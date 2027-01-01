@@ -146,6 +146,34 @@ local function number(value)
   return tonumber(value)
 end
 
+local function split_blocks(text)
+  local blocks, current, started = {}, {}, false
+  local in_text = false
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    if in_text then
+      current[#current + 1] = line
+      if line:sub(1, 1) == ";" then in_text = false end
+    elseif line:sub(1, 1) == ";" then
+      in_text = true
+      current[#current + 1] = line
+    elseif line:match("^%s*data_") then
+      if started and #current > 0 then
+        blocks[#blocks + 1] = table.concat(current, "\n")
+      end
+      current = { line }
+      started = true
+    elseif started then
+      current[#current + 1] = line
+    end
+  end
+  if started then
+    if #current > 0 then blocks[#blocks + 1] = table.concat(current, "\n") end
+  else
+    blocks[1] = text
+  end
+  return blocks
+end
+
 function CIF.parse(text, opts)
   opts = opts or {}
   local keep_altloc = opts.altloc or "A"
@@ -293,10 +321,45 @@ function CIF.read(path, opts)
   return CIF.parse(text, opts)
 end
 
+function CIF.parse_all(text, opts)
+  opts = opts or {}
+  local blocks = split_blocks(text)
+  if #blocks == 0 then
+    error("chem.io.mmcif: no _atom_site records found", 3)
+  end
+  local systems = {}
+  for index, block in ipairs(blocks) do
+    systems[index] = CIF.parse(block, opts)
+  end
+  return systems
+end
+
+function CIF.read_all(path, opts)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.mmcif: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  opts = opts or {}
+  opts.source = opts.source or path
+  return CIF.parse_all(text, opts)
+end
+
 function CIF.read_molecule(path, opts)
   opts = opts or {}
   local Molecule = require("chem.molecule")
   return Molecule.from_system(CIF.read(path, opts), opts)
+end
+
+function CIF.read_molecules(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  local result = {}
+  for index, system in ipairs(CIF.read_all(path, opts)) do
+    result[index] = Molecule.from_system(system, opts)
+  end
+  return result
 end
 
 local function quote(value)
@@ -349,31 +412,9 @@ local ATOM_TAGS = {
   "_atom_site.pdbx_formal_charge",
 }
 
--- Write a System as mmCIF: one `_atom_site` loop with one model per frame,
--- plus `_cell`, `_struct.title` and `_struct_conn` covalent links when
--- present.  Coordinates stay in Angstrom, matching the reader.
-function CIF.write(path, system, opts)
-  opts = opts or {}
-  if not system or not system.topology then
-    error("chem.io.mmcif: write needs a System", 3)
-  end
-  if system:n_frames() == 0 then
-    error("chem.io.mmcif: system has no frames", 3)
-  end
-  if system:n_atoms() == 0 then
-    error("chem.io.mmcif: system has no atoms", 3)
-  end
-  if opts.box ~= nil and type(opts.box) ~= "table" then
-    error("chem.io.mmcif: box must be a table", 3)
-  end
-
-  local handle, open_error = io.open(path, "wb")
-  if not handle then
-    error("chem.io.mmcif: cannot write " .. path .. ": " .. tostring(open_error), 3)
-  end
-
+local function write_system(handle, system, opts, block_name)
   local topology = system.topology
-  handle:write("data_lua_chem\n#\n")
+  handle:write("data_" .. (block_name or "lua_chem") .. "\n#\n")
   local title = opts.title or topology.title
   if title and title ~= "" then
     title = tostring(title):gsub("[\r\n]+", " ")
@@ -456,19 +497,44 @@ function CIF.write(path, system, opts)
     end
   end
   handle:write("#\n")
+end
+
+-- Write a System as mmCIF: one `_atom_site` loop with one model per frame,
+-- plus `_cell`, `_struct.title` and `_struct_conn` covalent links when
+-- present.  Coordinates stay in Angstrom, matching the reader.
+function CIF.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.mmcif: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.mmcif: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.mmcif: system has no atoms", 3)
+  end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.mmcif: box must be a table", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mmcif: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  write_system(handle, system, opts, "lua_chem")
   handle:close()
   return path
 end
 
--- Write a Molecule as one single-frame mmCIF model, preserving bond orders
--- and formal charges; coordinates default to chem.layout.compute(molecule).
-function CIF.write_molecule(path, molecule, coords, opts)
-  opts = opts or {}
+local function molecule_system(molecule, coords, opts)
   if type(molecule) ~= "table" or not molecule.atoms then
     error("chem.io.mmcif: write_molecule needs a Molecule", 3)
   end
   if (molecule.n_atoms or 0) == 0 then
     error("chem.io.mmcif: molecule has no atoms", 3)
+  end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.mmcif: box must be a table", 3)
   end
   if coords == nil then
     coords = require("chem.layout").compute(molecule)
@@ -478,6 +544,7 @@ function CIF.write_molecule(path, molecule, coords, opts)
   end
   local topology = Structure.Topology.new({
     title = opts.title or molecule.name,
+    unit_cell = opts.box,
   })
   local frame = {}
   for index = 1, molecule.n_atoms do
@@ -505,7 +572,58 @@ function CIF.write_molecule(path, molecule, coords, opts)
   end
   local system = Structure.System.new(topology)
   system:add_frame(frame)
+  return system
+end
+
+-- Write a Molecule as one single-frame mmCIF model, preserving bond orders
+-- and formal charges; coordinates default to chem.layout.compute(molecule).
+function CIF.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  local system = molecule_system(molecule, coords, opts)
   return CIF.write(path, system, opts)
+end
+
+local function record_molecule(item)
+  if type(item) ~= "table" then return nil end
+  if type(item.molecule) == "table" then return item.molecule end
+  if type(item.atoms) == "table" then return item end
+  return nil
+end
+
+-- Write multiple Molecules (or { molecule, coords, title, box } records) as
+-- independent mmCIF data blocks.
+function CIF.write_molecules(path, records, opts)
+  opts = opts or {}
+  if type(records) ~= "table" then
+    error("chem.io.mmcif: write_molecules needs a list", 3)
+  end
+  if #records == 0 then
+    error("chem.io.mmcif: write_molecules needs a non-empty list", 3)
+  end
+  for index, item in ipairs(records) do
+    if not record_molecule(item) then
+      error(string.format(
+        "chem.io.mmcif: record %d needs a Molecule", index), 3)
+    end
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mmcif: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  for index, item in ipairs(records) do
+    local molecule = record_molecule(item)
+    local coords, record_opts = nil, {}
+    for key, value in pairs(opts) do record_opts[key] = value end
+    if type(item.molecule) == "table" then
+      coords = item.coords
+      if item.title ~= nil then record_opts.title = item.title end
+      if item.box ~= nil then record_opts.box = item.box end
+    end
+    local system = molecule_system(molecule, coords, record_opts)
+    write_system(handle, system, record_opts, "lua_chem_" .. index)
+  end
+  handle:close()
+  return path
 end
 
 return CIF

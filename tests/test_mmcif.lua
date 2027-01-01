@@ -152,6 +152,34 @@ test("mmCIF writer rejects empty systems", function()
   assert_error(function() chem.save(path, empty) end, "no atoms")
 end)
 
+test("mmCIF multi-block helpers preserve independent molecules", function()
+  local path = os.tmpname() .. ".cif"
+  local returned = chem.io.mmcif.write_molecules(path, {
+    { molecule = chem.from_smiles("c1ccccc1"), title = "benzene" },
+    chem.from_smiles("CCO"),
+  })
+  assert_equal(returned, path)
+  local all = chem.io.mmcif.read_all(path)
+  local molecules = chem.io.mmcif.read_molecules(path)
+  os.remove(path)
+  assert_equal(#all, 2)
+  assert_equal(all[1]:n_atoms(), 6)
+  assert_equal(all[2]:n_atoms(), 3)
+  assert_equal(all[1].topology.title, "benzene")
+  assert_equal(#all[1].topology.bonds, 6)
+  assert_equal(molecules[1]:formula(), "C6H6")
+  assert_equal(molecules[1]:aromatic_atoms(), 6)
+  assert_equal(molecules[2]:formula(), "C2H6O")
+
+  assert_error(function() chem.io.mmcif.parse_all("") end, "no _atom_site")
+  assert_error(function()
+    chem.io.mmcif.write_molecules(path, {})
+  end, "non%-empty")
+  assert_error(function()
+    chem.io.mmcif.write_molecules(path, { chem.from_smiles("C"), {} })
+  end, "record 2")
+end)
+
 test("mmCIF altloc option selects the kept conformer", function()
   local custom = chem.system({
     { name = "N", element = "N", residue_name = "ALA", chain = "A",
