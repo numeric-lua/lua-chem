@@ -192,6 +192,35 @@ test("MOL2 write_molecule round-trips molecule attributes", function()
   end, "missing atom 1")
 end)
 
+test("MOL2 write_molecules writes multiple blocks with titles", function()
+  local benzene = chem.from_smiles("c1ccccc1")
+  local ethanol = chem.from_smiles("CCO")
+  local path = os.tmpname() .. ".mol2"
+  local returned = chem.io.mol2.write_molecules(path, {
+    { molecule = benzene, title = "benzene" },
+    ethanol,
+  })
+  assert_equal(returned, path)
+  local systems = chem.io.mol2.read_all(path)
+  local molecules = chem.io.mol2.read_molecules(path)
+  os.remove(path)
+  assert_equal(#systems, 2)
+  assert_equal(systems[1].frame_comments[1], "benzene")
+  assert_equal(#molecules, 2)
+  assert_equal(molecules[1]:formula(), "C6H6")
+  assert_equal(molecules[2]:formula(), "C2H6O")
+
+  assert_error(function()
+    chem.io.mol2.write_molecules(path, {})
+  end, "non%-empty")
+  assert_error(function()
+    chem.io.mol2.write_molecules(path, "bad")
+  end, "list")
+  assert_error(function()
+    chem.io.mol2.write_molecules(path, { benzene, {} })
+  end, "record 2")
+end)
+
 test("MOL2 writer rejects empty systems", function()
   local path = os.tmpname() .. ".mol2"
   local empty = chem.System.new(chem.Topology.new())

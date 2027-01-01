@@ -264,28 +264,8 @@ local function bond_type(bond)
   return "1"
 end
 
--- Write a System as MOL2.  Every frame becomes a MOLECULE block with the
--- same atom/bond topology; coordinates stay in Angstrom.  MOL2 has no chain
--- or insertion column, so the writer uses residue_index as subst_id.
-function MOL2.write(path, system, opts)
-  opts = opts or {}
-  if not system or not system.topology then
-    error("chem.io.mol2: write needs a System", 3)
-  end
-  if system:n_frames() == 0 then
-    error("chem.io.mol2: system has no frames", 3)
-  end
-  if system:n_atoms() == 0 then
-    error("chem.io.mol2: system has no atoms", 3)
-  end
-
-  local handle, open_error = io.open(path, "wb")
-  if not handle then
-    error("chem.io.mol2: cannot write " .. path .. ": " .. tostring(open_error), 3)
-  end
-
+local function write_system_blocks(handle, system, opts)
   local topology = system.topology
-
   for frame_index = 1, system:n_frames() do
     local title = opts.title
     if title == nil and system.frame_comments then
@@ -317,15 +297,33 @@ function MOL2.write(path, system, opts)
       end
     end
   end
+end
+
+-- Write a System as MOL2.  Every frame becomes a MOLECULE block with the
+-- same atom/bond topology; coordinates stay in Angstrom.  MOL2 has no chain
+-- or insertion column, so the writer uses residue_index as subst_id.
+function MOL2.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.mol2: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.mol2: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.mol2: system has no atoms", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mol2: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  write_system_blocks(handle, system, opts)
   handle:close()
   return path
 end
 
--- Write a Molecule (not a System) as one MOL2 block.  Coordinates default to
--- chem.layout.compute(molecule); a missing z coordinate defaults to 0, and
--- atom.type values are preserved in the SYBYL type column.
-function MOL2.write_molecule(path, molecule, coords, opts)
-  opts = opts or {}
+local function molecule_system(molecule, coords, opts)
   if type(molecule) ~= "table" or not molecule.atoms then
     error("chem.io.mol2: write_molecule needs a Molecule", 3)
   end
@@ -370,7 +368,58 @@ function MOL2.write_molecule(path, molecule, coords, opts)
     frame[index] = { point[1], point[2], point[3] or 0 }
   end
   system:add_frame(frame)
+  return system
+end
+
+-- Write a Molecule (not a System) as one MOL2 block.  Coordinates default to
+-- chem.layout.compute(molecule); a missing z coordinate defaults to 0, and
+-- atom.type values are preserved in the SYBYL type column.
+function MOL2.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  local system = molecule_system(molecule, coords, opts)
   return MOL2.write(path, system, opts)
+end
+
+local function record_molecule(item)
+  if type(item) ~= "table" then return nil end
+  if type(item.molecule) == "table" then return item.molecule end
+  if type(item.atoms) == "table" then return item end
+  return nil
+end
+
+-- Write a list of Molecules (or { molecule, coords, title } records) as
+-- appended MOL2 blocks.
+function MOL2.write_molecules(path, records, opts)
+  opts = opts or {}
+  if type(records) ~= "table" then
+    error("chem.io.mol2: write_molecules needs a list", 3)
+  end
+  if #records == 0 then
+    error("chem.io.mol2: write_molecules needs a non-empty list", 3)
+  end
+  for index, item in ipairs(records) do
+    if not record_molecule(item) then
+      error(string.format(
+        "chem.io.mol2: record %d needs a Molecule", index), 3)
+    end
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.mol2: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  for _, item in ipairs(records) do
+    local molecule = record_molecule(item)
+    local coords, record_opts = nil, {}
+    for key, value in pairs(opts) do record_opts[key] = value end
+    if type(item.molecule) == "table" then
+      coords = item.coords
+      if item.title ~= nil then record_opts.title = item.title end
+    end
+    local system = molecule_system(molecule, coords, record_opts)
+    write_system_blocks(handle, system, record_opts)
+  end
+  handle:close()
+  return path
 end
 
 return MOL2

@@ -119,6 +119,8 @@ converts the first MOL2 frame into a `Molecule`, preserving SYBYL `atom.type`
 values; `chem.io.mol2.write_molecule(path, molecule [, coords, opts])`
 serializes a `Molecule` as one MOL2 block, defaulting to `chem.layout.compute`
 coordinates and preserving charges, aromatic bonds and `atom.type`.
+`chem.io.mol2.write_molecules(path, records [, opts])` appends multiple
+blocks from `Molecule` or `{ molecule, coords, title }` entries.
 `parse_all(text [, opts])`/`read_all(path [, opts])` return one single-frame
 `System` per `MOLECULE` block regardless of atom count, and
 `read_molecules(path [, opts])` converts each block to a `Molecule`.  The SDF System writer emits one V2000 record per

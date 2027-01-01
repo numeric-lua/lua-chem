@@ -319,7 +319,9 @@ All notable changes to `lua-chem` are recorded here.
   used by `within` predicates and `within image`;
 - `Measure.inertia_tensor` and `Measure.principal_moments`: center-of-mass
   inertia tensor and deterministic principal moments/axes with mass and
-  selection validation.
+  selection validation;
+- `chem.io.mol2.write_molecules(path, records [, opts])`: multi-block MOL2
+  writer for molecules or `{ molecule, coords, title }` entries.
 
 ### Fixed
 
