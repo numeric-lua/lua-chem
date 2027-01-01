@@ -330,7 +330,10 @@ All notable changes to `lua-chem` are recorded here.
   `write_molecules`, independent of differing atom counts, plus numeric
   coordinate validation;
 - GRO multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
-  `write_molecules` for independent blocks with per-block boxes/titles.
+  `write_molecules` for independent blocks with per-block boxes/titles;
+- `chem.analysis.residue_distance_matrix(system, opts)`: minimum
+  residue-to-residue distances in one frame with selection and minimum-image
+  support.
 
 ### Fixed
 

@@ -582,6 +582,96 @@ function A.distance_histogram(system, opts)
   return counts
 end
 
+-- Minimum atom-pair distance between residues in one frame.
+--
+--   opts.frame          frame used (default 1)
+--   opts.selection1/2   atom groups (default all)
+--   opts.minimum_image  wrap orthorhombic distances
+--
+-- Returns a residues1 x residues2 matrix in Angstrom with `residues1`,
+-- `residues2`, `frame` and `minimum_image` metadata.
+function A.residue_distance_matrix(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: residue_distance_matrix options must be a table", 3)
+  end
+  opts = opts or {}
+  if opts.minimum_image ~= nil and type(opts.minimum_image) ~= "boolean" then
+    error("chem.analysis: residue_distance_matrix minimum_image must be a boolean",
+      3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: residue_distance_matrix needs at least one frame", 3)
+  end
+  local frame_index = opts.frame or 1
+  if type(frame_index) ~= "number" or
+     frame_index ~= math.floor(frame_index) or
+     frame_index < 1 or frame_index > n_frames then
+    error(string.format(
+      "chem.analysis: residue_distance_matrix frame %s is out of range",
+      tostring(frame_index)), 3)
+  end
+  local first = selection(system, opts.selection1)
+  local second = selection(system, opts.selection2)
+  if #first == 0 or #second == 0 then
+    error("chem.analysis: residue_distance_matrix selection is empty", 3)
+  end
+  local function groups(indices)
+    local map, list = {}, {}
+    for _, atom_index in ipairs(indices) do
+      local atom = system.topology:atom(atom_index)
+      local residue_index = atom.residue_index
+      local group = map[residue_index]
+      if not group then
+        group = {
+          index = residue_index,
+          name = atom.residue_name or "UNK",
+          chain = atom.chain or "",
+          atoms = {},
+        }
+        map[residue_index] = group
+        list[#list + 1] = group
+      end
+      group.atoms[#group.atoms + 1] = atom_index
+    end
+    table.sort(list, function(a, b) return a.index < b.index end)
+    return list
+  end
+  local rows, cols = groups(first), groups(second)
+  local matrix = {}
+  for i = 1, #rows do
+    matrix[i] = {}
+    for j = 1, #cols do matrix[i][j] = math.huge end
+  end
+  local coords = system:frame(frame_index)
+  local box = system.boxes[frame_index] or system.topology.unit_cell
+  for i, row in ipairs(rows) do
+    for j, col in ipairs(cols) do
+      local best = math.huge
+      for _, atom_i in ipairs(row.atoms) do
+        local a = coords[atom_i]
+        for _, atom_j in ipairs(col.atoms) do
+          local b = coords[atom_j]
+          local distance
+          if opts.minimum_image then
+            distance = A.minimum_image_distance(a, b, box)
+          else
+            local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+            distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          end
+          if distance < best then best = distance end
+        end
+      end
+      matrix[i][j] = best
+    end
+  end
+  matrix.residues1 = rows
+  matrix.residues2 = cols
+  matrix.frame = frame_index
+  matrix.minimum_image = opts.minimum_image == true
+  return matrix
+end
+
 -- Explicit-hydrogen hydrogen-bond geometry in one frame.
 --
 --   opts.frame              frame used (default 1)

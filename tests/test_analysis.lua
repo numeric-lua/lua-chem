@@ -875,6 +875,51 @@ test("cluster supports single and complete linkage", function()
   end, "boolean")
 end)
 
+test("residue_distance_matrix finds minimum residue distances", function()
+  local system = chem.system({
+    { name = "C1", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+    { name = "C2", element = "C", residue_name = "GLY", chain = "A",
+      resseq = 2 },
+  }, { { 0, 0, 0 }, { 3, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 5, 0, 0 } })
+  local matrix = analysis.residue_distance_matrix(system)
+  assert_near(matrix[1][1], 0, 1e-9)
+  assert_near(matrix[1][2], 3, 1e-9)
+  assert_near(matrix[2][1], 3, 1e-9)
+  assert_equal(matrix.frame, 1)
+  assert_equal(#matrix.residues1, 2)
+  assert_equal(matrix.residues2[2].name, "GLY")
+  assert_true(not matrix.minimum_image)
+  local second = analysis.residue_distance_matrix(system, { frame = 2 })
+  assert_near(second[1][2], 5, 1e-9)
+  assert_equal(second.frame, 2)
+
+  local boxed = chem.system({
+    { name = "C1", element = "C", residue_name = "ALA", chain = "A",
+      resseq = 1 },
+    { name = "C2", element = "C", residue_name = "GLY", chain = "A",
+      resseq = 2 },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  boxed.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  assert_near(analysis.residue_distance_matrix(boxed)[1][2], 8, 1e-9)
+  assert_near(analysis.residue_distance_matrix(boxed,
+    { minimum_image = true })[1][2], 2, 1e-9)
+
+  assert_error(function()
+    analysis.residue_distance_matrix(system, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.residue_distance_matrix(system, { frame = 3 })
+  end, "out of range")
+  assert_error(function()
+    analysis.residue_distance_matrix(system, { selection1 = "name ZZ" })
+  end, "selection is empty")
+  assert_error(function()
+    analysis.residue_distance_matrix(system, { minimum_image = "yes" })
+  end, "boolean")
+end)
+
 test("distance_histogram bins pair distances across frames", function()
   local system = chem.system({
     { name = "C1", element = "C" },
