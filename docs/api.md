@@ -105,7 +105,11 @@ nine-value GROMACS vector order.  The reader converts both forms into
 frame's title in `system.frame_comments`.  `chem.io.gro.read_molecule` and
 `chem.io.gro.write_molecule(path, molecule [, coords, opts])` convert the
 first frame; writing uses layout coordinates by default, optional `opts.box`,
-and GRO carries no bond information.  `opts.box` also overrides the written
+and GRO carries no bond information.  `parse_all`/`read_all` return one
+single-frame System per block even with differing atom counts,
+`read_molecules` converts each block, and
+`write_molecules(path, records [, opts])` appends multiple
+`Molecule`/`{ molecule, coords, title, box }` blocks.  `opts.box` also overrides the written
 cell for all GRO frames and the PDB/mmCIF system writers; a non-table box
 raises `chem.io.<format>:` validation errors.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with

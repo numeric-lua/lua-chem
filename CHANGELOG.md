@@ -328,7 +328,9 @@ All notable changes to `lua-chem` are recorded here.
   `min`, `max`, `center` and `size` fields plus input/selection validation;
 - XYZ multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
   `write_molecules`, independent of differing atom counts, plus numeric
-  coordinate validation.
+  coordinate validation;
+- GRO multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
+  `write_molecules` for independent blocks with per-block boxes/titles.
 
 ### Fixed
 

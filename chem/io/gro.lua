@@ -89,85 +89,113 @@ local function box_fields(box)
   }
 end
 
-function GRO.parse(text, opts)
-  opts = opts or {}
+local function parse_blocks(text)
   local lines = {}
   for line in (text .. "\n"):gmatch("([^\n]*)\n") do
     lines[#lines + 1] = line
   end
-
-  local topology, frames, boxes, titles = nil, {}, {}, {}
+  local blocks = {}
   local position = 1
-  while position <= #lines and lines[position]:gsub("%s", "") ~= "" do
-    local title = lines[position]:gsub("%s+$", "")
-    local count = tonumber(lines[position + 1])
-    if not count then
-      error("chem.io.gro: expected an atom count after '" .. title .. "'", 3)
-    end
-    position = position + 2
-    local frame = {}
-    for atom = 1, count do
-      local line = lines[position + atom - 1]
-      if not line then
-        error("chem.io.gro: truncated frame", 3)
-      end
-      local resseq = tonumber(line:sub(1, 5))
-      local resname = line:sub(6, 10):gsub("%s+$", ""):gsub("^%s+", "")
-      local name = line:sub(11, 15):gsub("%s+$", ""):gsub("^%s+", "")
-      local x = tonumber(line:sub(21, 28))
-      local y = tonumber(line:sub(29, 36))
-      local z = tonumber(line:sub(37, 44))
-      if not x or not y or not z then
-        error("chem.io.gro: malformed atom line '" .. line .. "'", 3)
-      end
-      if not topology then
-        topology = Structure.Topology.new({ format = "gro", source = opts.source })
-        topology.title = title
-      end
-      if #frames == 0 then
-        topology:add_atom({
-          name = name,
-          element = Element.from_md_name(name, resname),
-          residue_name = resname ~= "" and resname or "MOL",
-          chain = "A",
-          resseq = resseq,
-          hetero = false,
-        })
-      end
-      -- nm -> Angstrom
-      frame[atom] = { x * 10, y * 10, z * 10 }
-    end
-    position = position + count
-    frames[#frames + 1] = frame
-    titles[#frames] = title
-    local box
-    if position <= #lines and lines[position]:match("^%s*[-%d%.]+%s+[-%d%.]+") then
-      box = parse_box(lines[position])
+  while position <= #lines do
+    if lines[position]:gsub("%s", "") == "" then
       position = position + 1
+    else
+      local title = lines[position]:gsub("%s+$", "")
+      local count = tonumber(lines[position + 1])
+      if not count then
+        error("chem.io.gro: expected an atom count after '" .. title .. "'", 3)
+      end
+      if count < 0 or count ~= math.floor(count) then
+        error("chem.io.gro: atom count must be a non-negative integer", 3)
+      end
+      position = position + 2
+      if count > 0 then
+        local entries, frame = {}, {}
+        for atom = 1, count do
+          local line = lines[position + atom - 1]
+          if not line then
+            error("chem.io.gro: truncated frame", 3)
+          end
+          local resseq = tonumber(line:sub(1, 5))
+          local resname = line:sub(6, 10):gsub("%s+$", ""):gsub("^%s+", "")
+          local name = line:sub(11, 15):gsub("%s+$", ""):gsub("^%s+", "")
+          local x = tonumber(line:sub(21, 28))
+          local y = tonumber(line:sub(29, 36))
+          local z = tonumber(line:sub(37, 44))
+          if not x or not y or not z then
+            error("chem.io.gro: malformed atom line '" .. line .. "'", 3)
+          end
+          entries[atom] = {
+            name = name,
+            element = Element.from_md_name(name, resname),
+            residue_name = resname ~= "" and resname or "MOL",
+            chain = "A",
+            resseq = resseq,
+            hetero = false,
+          }
+          -- nm -> Angstrom
+          frame[atom] = { x * 10, y * 10, z * 10 }
+        end
+        position = position + count
+        local box
+        if position <= #lines and
+           lines[position]:match("^%s*[-%d%.]+%s+[-%d%.]+") then
+          box = parse_box(lines[position])
+          position = position + 1
+        end
+        blocks[#blocks + 1] = {
+          title = title, entries = entries, frame = frame, box = box,
+        }
+      end
     end
-    boxes[#frames] = box
   end
+  return blocks
+end
 
-  if not topology or #frames == 0 then
+local function block_topology(block, opts)
+  local topology = Structure.Topology.new({
+    format = "gro", source = opts.source,
+  })
+  topology.title = block.title
+  if block.box then topology.unit_cell = block.box end
+  for _, entry in ipairs(block.entries) do topology:add_atom(entry) end
+  return topology
+end
+
+function GRO.parse(text, opts)
+  opts = opts or {}
+  local blocks = parse_blocks(text)
+  if #blocks == 0 then
     error("chem.io.gro: no atoms found", 3)
   end
-
-  -- GRO carries one box per frame; expose the first one as the topology cell
-  -- the same way PDB/mmCIF do, while keeping every frame's box in System.boxes.
-  if boxes[1] then
-    topology.unit_cell = boxes[1]
-  end
-
+  local topology = block_topology(blocks[1], opts)
   local system = Structure.System.new(topology)
-  for index, frame in ipairs(frames) do
-    if #frame ~= topology.n_atoms then
+  for index, block in ipairs(blocks) do
+    if #block.frame ~= topology.n_atoms then
       error(string.format(
         "chem.io.gro: frame %d has %d coordinates for %d atoms",
-        index, #frame, topology.n_atoms), 3)
+        index, #block.frame, topology.n_atoms), 3)
     end
-    system:add_frame(frame, { box = boxes[index], comment = titles[index] })
+    system:add_frame(block.frame,
+      { box = block.box, comment = block.title })
   end
   return system
+end
+
+function GRO.parse_all(text, opts)
+  opts = opts or {}
+  local blocks = parse_blocks(text)
+  if #blocks == 0 then
+    error("chem.io.gro: no atoms found", 3)
+  end
+  local systems = {}
+  for index, block in ipairs(blocks) do
+    local system = Structure.System.new(block_topology(block, opts))
+    system:add_frame(block.frame,
+      { box = block.box, comment = block.title })
+    systems[index] = system
+  end
+  return systems
 end
 
 function GRO.read(path, opts)
@@ -180,6 +208,28 @@ function GRO.read(path, opts)
   opts = opts or {}
   opts.source = opts.source or path
   return GRO.parse(text, opts)
+end
+
+function GRO.read_all(path, opts)
+  local handle, open_error = io.open(path, "rb")
+  if not handle then
+    error("chem.io.gro: cannot open " .. path .. ": " .. tostring(open_error), 3)
+  end
+  local text = handle:read("*a")
+  handle:close()
+  opts = opts or {}
+  opts.source = opts.source or path
+  return GRO.parse_all(text, opts)
+end
+
+function GRO.read_molecules(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  local result = {}
+  for index, system in ipairs(GRO.read_all(path, opts)) do
+    result[index] = Molecule.from_system(system, opts)
+  end
+  return result
 end
 
 local function clean_field(value, fallback, width)
@@ -195,25 +245,7 @@ end
 -- the frame's own box, falling back to the topology unit cell.  Orthorhombic
 -- cells use the three-value box line; triclinic cells use the nine-value
 -- GROMACS vector order.
-function GRO.write(path, system, opts)
-  opts = opts or {}
-  if not system or not system.topology then
-    error("chem.io.gro: write needs a System", 3)
-  end
-  if system:n_frames() == 0 then
-    error("chem.io.gro: system has no frames", 3)
-  end
-  if system:n_atoms() == 0 then
-    error("chem.io.gro: system has no atoms", 3)
-  end
-  if opts.box ~= nil and type(opts.box) ~= "table" then
-    error("chem.io.gro: box must be a table", 3)
-  end
-
-  local handle, open_error = io.open(path, "wb")
-  if not handle then
-    error("chem.io.gro: cannot write " .. path .. ": " .. tostring(open_error), 3)
-  end
+local function write_system_blocks(handle, system, opts)
   for frame_index = 1, system:n_frames() do
     local title = opts.title
     if title == nil and system.frame_comments then
@@ -239,6 +271,28 @@ function GRO.write(path, system, opts)
     end
     handle:write("\n")
   end
+end
+
+function GRO.write(path, system, opts)
+  opts = opts or {}
+  if not system or not system.topology then
+    error("chem.io.gro: write needs a System", 3)
+  end
+  if system:n_frames() == 0 then
+    error("chem.io.gro: system has no frames", 3)
+  end
+  if system:n_atoms() == 0 then
+    error("chem.io.gro: system has no atoms", 3)
+  end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.gro: box must be a table", 3)
+  end
+
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.gro: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  write_system_blocks(handle, system, opts)
   handle:close()
   return path
 end
@@ -249,16 +303,15 @@ function GRO.read_molecule(path, opts)
   return Molecule.from_system(GRO.read(path, opts), opts)
 end
 
--- Write a Molecule as one GRO frame.  Coordinates default to
--- chem.layout.compute(molecule); GRO carries no bonds, and opts.box supplies
--- an optional unit cell.
-function GRO.write_molecule(path, molecule, coords, opts)
-  opts = opts or {}
+local function molecule_system(molecule, coords, opts)
   if type(molecule) ~= "table" or not molecule.atoms then
     error("chem.io.gro: write_molecule needs a Molecule", 3)
   end
   if (molecule.n_atoms or 0) == 0 then
     error("chem.io.gro: molecule has no atoms", 3)
+  end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.gro: box must be a table", 3)
   end
   if coords == nil then
     coords = require("chem.layout").compute(molecule)
@@ -293,7 +346,59 @@ function GRO.write_molecule(path, molecule, coords, opts)
   end
   local system = Structure.System.new(topology)
   system:add_frame(frame, { box = opts.box })
+  return system
+end
+
+-- Write a Molecule as one GRO frame.  Coordinates default to
+-- chem.layout.compute(molecule); GRO carries no bonds, and opts.box supplies
+-- an optional unit cell.
+function GRO.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  local system = molecule_system(molecule, coords, opts)
   return GRO.write(path, system, opts)
+end
+
+local function record_molecule(item)
+  if type(item) ~= "table" then return nil end
+  if type(item.molecule) == "table" then return item.molecule end
+  if type(item.atoms) == "table" then return item end
+  return nil
+end
+
+-- Write multiple Molecules (or { molecule, coords, title, box } records) as
+-- appended GRO blocks.
+function GRO.write_molecules(path, records, opts)
+  opts = opts or {}
+  if type(records) ~= "table" then
+    error("chem.io.gro: write_molecules needs a list", 3)
+  end
+  if #records == 0 then
+    error("chem.io.gro: write_molecules needs a non-empty list", 3)
+  end
+  for index, item in ipairs(records) do
+    if not record_molecule(item) then
+      error(string.format(
+        "chem.io.gro: record %d needs a Molecule", index), 3)
+    end
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.gro: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  for _, item in ipairs(records) do
+    local molecule = record_molecule(item)
+    local coords, record_opts = nil, {}
+    for key, value in pairs(opts) do record_opts[key] = value end
+    if type(item.molecule) == "table" then
+      coords = item.coords
+      if item.title ~= nil then record_opts.title = item.title end
+      if item.box ~= nil then record_opts.box = item.box end
+    end
+    local system = molecule_system(molecule, coords, record_opts)
+    write_system_blocks(handle, system, record_opts)
+  end
+  handle:close()
+  return path
 end
 
 return GRO

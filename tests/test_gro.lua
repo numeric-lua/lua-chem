@@ -95,6 +95,34 @@ test("GRO molecule helpers round-trip elements and coordinates", function()
   end, "missing atom 1")
 end)
 
+test("GRO multi-block helpers handle differing atom counts", function()
+  local path = os.tmpname() .. ".gro"
+  local returned = chem.io.gro.write_molecules(path, {
+    { molecule = chem.from_smiles("CCO"), title = "ethanol",
+      box = { a = 20, b = 20, c = 20 } },
+    chem.from_smiles("c1ccccc1"),
+  })
+  assert_equal(returned, path)
+  local systems = chem.io.gro.read_all(path)
+  local molecules = chem.io.gro.read_molecules(path)
+  os.remove(path)
+  assert_equal(#systems, 2)
+  assert_equal(systems[1]:n_atoms(), 3)
+  assert_equal(systems[2]:n_atoms(), 6)
+  assert_equal(systems[1].frame_comments[1], "ethanol")
+  assert_near(systems[1].boxes[1].a, 20, 1e-4)
+  assert_equal(molecules[1].n_atoms, 3)
+  assert_equal(molecules[2].n_atoms, 6)
+
+  assert_error(function() chem.io.gro.parse_all("") end, "no atoms")
+  assert_error(function()
+    chem.io.gro.write_molecules(path, {})
+  end, "non%-empty")
+  assert_error(function()
+    chem.io.gro.write_molecules(path, { chem.from_smiles("C"), {} })
+  end, "record 2")
+end)
+
 test("GRO writer rejects empty systems and supports explicit format", function()
   local path = os.tmpname()
   local empty = chem.System.new(chem.Topology.new())
