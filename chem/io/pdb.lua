@@ -243,6 +243,9 @@ function PDB.write(path, system, opts)
   if opts.remarks ~= nil and type(opts.remarks) ~= "table" then
     error("chem.io.pdb: remarks must be a list", 3)
   end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.pdb: box must be a table", 3)
+  end
 
   local handle, open_error = io.open(path, "wb")
   if not handle then
@@ -268,7 +271,7 @@ function PDB.write(path, system, opts)
       handle:write("REMARK ", text, "\n")
     end
   end
-  local cell = topology.unit_cell
+  local cell = opts.box or topology.unit_cell
   if cell and cell.a then
     handle:write(string.format(
       "CRYST1%9.3f%9.3f%9.3f%7.2f%7.2f%7.2f P 1           1\n",

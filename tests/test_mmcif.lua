@@ -63,14 +63,22 @@ test("mmCIF writer keeps title and quotes values", function()
   local path = os.tmpname() .. ".cif"
   local source = chem.load(ROOT .. "/tests/fixtures/alanine.pdb")
   source.topology.title = "O'Brien test"
-  chem.save(path, source, { format = "mmcif" })
+  chem.save(path, source, {
+    format = "mmcif",
+    box = { a = 30, b = 31, c = 32, alpha = 90, beta = 90, gamma = 90 },
+  })
   local copy = chem.load(path, { format = "mmcif" })
+  assert_error(function()
+    chem.io.mmcif.write(path, source, { format = "mmcif", box = "bad" })
+  end, "box")
   os.remove(path)
   assert_equal(copy.topology.title, "O'Brien test")
   assert_equal(copy:n_atoms(), source:n_atoms())
   assert_equal(#copy.topology.bonds, #source.topology.bonds)
   assert_equal(copy.topology:atom(15).chain, "W")
   assert_near(copy:position(1, 2), 0, 1e-6)
+  assert_near(copy.topology.unit_cell.a, 30, 1e-9)
+  assert_near(copy.topology.unit_cell.c, 32, 1e-9)
 end)
 
 test("mmCIF writer and reader preserve bond orders", function()

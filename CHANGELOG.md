@@ -298,7 +298,9 @@ All notable changes to `lua-chem` are recorded here.
 - PSF molecule helpers: `chem.io.psf.read_molecule` and `write_molecule`
   convert topology-only PSF data, preserving types, charges and bonds;
 - inpcrd molecule helpers: `chem.io.inpcrd.write_molecule` and `read_molecule`
-  write/read single-frame coordinates, requiring `opts.topology` on read.
+  write/read single-frame coordinates, requiring `opts.topology` on read;
+- writer box overrides: `opts.box` overrides the unit cell in PDB/mmCIF
+  writers and all frame boxes in GRO, with table validation.
 
 ### Fixed
 

@@ -226,6 +226,7 @@ test("PDB writer accepts title, header and remark overrides", function()
     title = "NEW TITLE",
     header = "NEW HEADER",
     remarks = { "1 first", "2 second" },
+    box = { a = 25, b = 26, c = 27, alpha = 90, beta = 90, gamma = 90 },
   })
   local copy = chem.load(path)
   os.remove(path)
@@ -234,9 +235,14 @@ test("PDB writer accepts title, header and remark overrides", function()
   assert_equal(#copy.topology.remarks, 2)
   assert_equal(copy.topology.remarks[1], "1 first")
   assert_equal(copy.topology.remarks[2], "2 second")
+  assert_near(copy.topology.unit_cell.a, 25, 1e-9)
+  assert_near(copy.topology.unit_cell.c, 27, 1e-9)
   assert_error(function()
     chem.io.pdb.write(path, custom, { remarks = "bad" })
   end, "remarks")
+  assert_error(function()
+    chem.io.pdb.write(path, custom, { box = "bad" })
+  end, "box")
 end)
 
 test("PDB writer wraps long titles across TITLE records", function()

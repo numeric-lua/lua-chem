@@ -103,10 +103,17 @@ test("GRO writer rejects empty systems and supports explicit format", function()
   empty:add_frame({})
   assert_error(function() chem.save(path, empty, { format = "gro" }) end,
     "no atoms")
-  chem.save(path, system, { format = "gro" })
+  chem.save(path, system, {
+    format = "gro", box = { a = 30, b = 30, c = 30 },
+  })
   local copy = chem.load(path, { format = "gro" })
   os.remove(path)
   assert_equal(copy:n_frames(), 2)
+  assert_near(copy.boxes[1].a, 30, 1e-4)
+  assert_near(copy.boxes[2].c, 30, 1e-4)
+  assert_error(function()
+    chem.io.gro.write(path, system, { box = "bad" })
+  end, "box")
 end)
 
 test("GRO parses nine-value triclinic boxes into cell angles", function()

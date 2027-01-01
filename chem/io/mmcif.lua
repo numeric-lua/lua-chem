@@ -363,6 +363,9 @@ function CIF.write(path, system, opts)
   if system:n_atoms() == 0 then
     error("chem.io.mmcif: system has no atoms", 3)
   end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.mmcif: box must be a table", 3)
+  end
 
   local handle, open_error = io.open(path, "wb")
   if not handle then
@@ -376,7 +379,7 @@ function CIF.write(path, system, opts)
     title = tostring(title):gsub("[\r\n]+", " ")
     handle:write("_struct.title ", quote(title), "\n")
   end
-  local cell = topology.unit_cell
+  local cell = opts.box or topology.unit_cell
   if cell and cell.a then
     handle:write(string.format("_cell.length_a %.3f\n", cell.a))
     handle:write(string.format("_cell.length_b %.3f\n", cell.b))

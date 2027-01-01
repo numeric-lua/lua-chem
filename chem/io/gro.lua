@@ -206,6 +206,9 @@ function GRO.write(path, system, opts)
   if system:n_atoms() == 0 then
     error("chem.io.gro: system has no atoms", 3)
   end
+  if opts.box ~= nil and type(opts.box) ~= "table" then
+    error("chem.io.gro: box must be a table", 3)
+  end
 
   local handle, open_error = io.open(path, "wb")
   if not handle then
@@ -228,7 +231,7 @@ function GRO.write(path, system, opts)
       handle:write(string.format("%5d%-5s%-5s%5d%8.3f%8.3f%8.3f\n",
         resseq, resname, name, index, x / 10, y / 10, z / 10))
     end
-    local box = system.boxes and system.boxes[frame_index] or
+    local box = opts.box or (system.boxes and system.boxes[frame_index]) or
       system.topology.unit_cell
     local fields = box_fields(box)
     for _, value in ipairs(fields) do
