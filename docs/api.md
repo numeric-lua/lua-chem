@@ -967,6 +967,9 @@ intra-cluster RMSD, ties broken by lowest frame index), `n_clusters`, `cutoff`,
 `linkage`, `reported` (selected atom indices), `fit_indices` (superposition
 atoms) and `rmsd` (symmetric frame-by-frame matrix).  Alignment needs at least
 three selected or `opts.fit_indices` atoms when there is more than one frame.
+`chem.analysis.cluster_silhouette(cluster_result)` returns per-frame silhouette
+scores in [-1, 1] (singleton or single-cluster cases score 0) plus `mean`,
+`n_frames` and `n_clusters` metadata.
 
 ## Errors
 

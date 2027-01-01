@@ -354,7 +354,9 @@ All notable changes to `lua-chem` are recorded here.
 - PDB `CONECT` repeated records encode/read integer bond orders 2 and 3,
   counting the larger directed multiplicity per pair;
 - `Molecule:ring_bonds()` and `Molecule:is_bond_in_ring(i, j)` expose unique
-  ring-edge queries.
+  ring-edge queries;
+- `chem.analysis.cluster_silhouette(result)`: per-frame silhouette scores
+  with mean/frame/cluster metadata.
 
 ### Fixed
 

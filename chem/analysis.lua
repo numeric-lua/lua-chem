@@ -1768,6 +1768,58 @@ function A.cluster(system, cutoff, opts)
   }
 end
 
+-- Silhouette score per frame from a cluster result; singleton and single-
+-- cluster cases score 0.  Returns an array of values plus `mean`, `n_frames`
+-- and `n_clusters` metadata.
+function A.cluster_silhouette(result)
+  if type(result) ~= "table" or type(result.clusters) ~= "table" or
+     type(result.assignment) ~= "table" or type(result.rmsd) ~= "table" then
+    error("chem.analysis: cluster_silhouette needs a cluster result", 3)
+  end
+  local n_frames = #result.assignment
+  if n_frames == 0 then
+    error("chem.analysis: cluster_silhouette needs at least one frame", 3)
+  end
+  local values, total = {}, 0
+  for frame_index = 1, n_frames do
+    local cluster_index = result.assignment[frame_index]
+    local cluster = result.clusters[cluster_index]
+    if not cluster then
+      error("chem.analysis: cluster_silhouette result has invalid assignments",
+        3)
+    end
+    local own_total, own_count = 0, 0
+    for _, other in ipairs(cluster) do
+      if other ~= frame_index then
+        own_total = own_total + result.rmsd[frame_index][other]
+        own_count = own_count + 1
+      end
+    end
+    local a = own_count > 0 and own_total / own_count or 0
+    local b = math.huge
+    for other_index, other_cluster in ipairs(result.clusters) do
+      if other_index ~= cluster_index then
+        local sum = 0
+        for _, other in ipairs(other_cluster) do
+          sum = sum + result.rmsd[frame_index][other]
+        end
+        local average = #other_cluster > 0 and sum / #other_cluster or 0
+        if average < b then b = average end
+      end
+    end
+    local score = 0
+    if own_count > 0 and b ~= math.huge then
+      local denominator = math.max(a, b)
+      if denominator > 0 then score = (b - a) / denominator end
+    end
+    values[frame_index] = score
+    total = total + score
+  end
+  values.mean = total / n_frames
+  values.n_frames = n_frames
+  values.n_clusters = result.n_clusters or #result.clusters
+  return values
+end
 
 -- Deterministic Fibonacci sphere points, used by the SASA calculation.
 local function sphere_points(count)

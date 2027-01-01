@@ -975,6 +975,36 @@ test("residue_distance_matrix finds minimum residue distances", function()
   end, "boolean")
 end)
 
+test("cluster_silhouette scores cluster separation", function()
+  local path = chem.system({ { name = "C1", element = "C" } },
+    { { 0, 0, 0 } })
+  path:add_frame({ { 1, 0, 0 } })
+  path:add_frame({ { 10, 0, 0 } })
+  local result = analysis.cluster(path, 1.0,
+    { align = false, linkage = "complete" })
+  local silhouette = analysis.cluster_silhouette(result)
+  assert_equal(#silhouette, 3)
+  assert_near(silhouette[1], 0.9, 1e-9)
+  assert_near(silhouette[2], 8 / 9, 1e-9)
+  assert_near(silhouette[3], 0, 1e-9)
+  assert_near(silhouette.mean, (0.9 + 8 / 9) / 3, 1e-9)
+  assert_equal(silhouette.n_frames, 3)
+  assert_equal(silhouette.n_clusters, 2)
+
+  local clustered = chem.system({ { name = "C1", element = "C" } },
+    { { 0, 0, 0 } })
+  clustered:add_frame({ { 1, 0, 0 } })
+  local single = analysis.cluster(clustered, 5.0, { align = false })
+  local single_silhouette = analysis.cluster_silhouette(single)
+  assert_near(single_silhouette[1], 0, 1e-9)
+  assert_near(single_silhouette.mean, 0, 1e-9)
+
+  assert_error(function() analysis.cluster_silhouette(nil) end,
+    "needs a cluster result")
+  assert_error(function() analysis.cluster_silhouette({}) end,
+    "needs a cluster result")
+end)
+
 test("distance_histogram bins pair distances across frames", function()
   local system = chem.system({
     { name = "C1", element = "C" },
