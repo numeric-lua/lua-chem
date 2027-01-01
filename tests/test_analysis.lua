@@ -981,6 +981,55 @@ test("distance_histogram bins pair distances across frames", function()
   end, "selection is empty")
 end)
 
+test("contact_series counts contacting pairs per frame", function()
+  local system = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 } })
+  system:add_frame({ { 0, 0, 0 }, { 3, 0, 0 } })
+  local series = analysis.contact_series(system, 2.0, {
+    selection1 = "name C1", selection2 = "name C2",
+  })
+  assert_equal(#series, 2)
+  assert_equal(series[1], 1)
+  assert_equal(series[2], 0)
+  assert_near(series.mean, 0.5, 1e-9)
+  assert_equal(series.frames, 2)
+  assert_near(series.cutoff, 2.0, 1e-9)
+  assert_true(series.exclude_self)
+  assert_true(not series.minimum_image)
+
+  local all = analysis.contact_series(system, 2.0)
+  assert_equal(all[1], 1)
+  assert_equal(all[2], 0)
+  local with_self = analysis.contact_series(system, 2.0,
+    { exclude_self = false })
+  assert_equal(with_self[1], 3)
+  assert_equal(with_self[2], 2)
+
+  local boxed = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 1, 0, 0 }, { 9, 0, 0 } })
+  boxed.topology.unit_cell = { a = 10, b = 10, c = 10 }
+  assert_equal(analysis.contact_series(boxed, 2.5)[1], 0)
+  assert_equal(analysis.contact_series(boxed, 2.5,
+    { minimum_image = true })[1], 1)
+
+  assert_error(function()
+    analysis.contact_series(system, 2, "bad")
+  end, "options")
+  assert_error(function()
+    analysis.contact_series(system, -1)
+  end, "cutoff")
+  assert_error(function()
+    analysis.contact_series(system, 2, { minimum_image = "yes" })
+  end, "boolean")
+  assert_error(function()
+    analysis.contact_series(system, 2, { selection1 = "name ZZ" })
+  end, "selection is empty")
+end)
+
 test("residue_contact_map aggregates contacts by residue", function()
   local system = chem.system({
     { name = "C1", element = "C", residue_name = "ALA", chain = "A",

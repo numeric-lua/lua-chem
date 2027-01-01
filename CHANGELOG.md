@@ -333,7 +333,9 @@ All notable changes to `lua-chem` are recorded here.
   `write_molecules` for independent blocks with per-block boxes/titles;
 - `chem.analysis.residue_distance_matrix(system, opts)`: minimum
   residue-to-residue distances in one frame with selection and minimum-image
-  support.
+  support;
+- `chem.analysis.contact_series(system, cutoff, opts)`: per-frame count of
+  unique contacting atom pairs with mean/metadata and validated flags.
 
 ### Fixed
 

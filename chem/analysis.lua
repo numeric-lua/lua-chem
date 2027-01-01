@@ -339,6 +339,81 @@ function A.contact_pairs(system, cutoff, opts)
   return order
 end
 
+-- Number of unique contacting atom pairs per frame.
+--
+--   opts.selection1 / opts.selection2  atom groups (default all)
+--   opts.exclude_self                  skip i == j (default true)
+--   opts.minimum_image                 wrap orthorhombic distances
+--
+-- Returns an array of per-frame counts with `mean`, `frames`, `cutoff`,
+-- `first`, `second`, `exclude_self` and `minimum_image` metadata.
+function A.contact_series(system, cutoff, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: contact_series options must be a table", 3)
+  end
+  opts = opts or {}
+  if type(cutoff) ~= "number" or cutoff ~= cutoff or cutoff < 0 then
+    error("chem.analysis: contact_series cutoff must be a non-negative number",
+      3)
+  end
+  if opts.exclude_self ~= nil and type(opts.exclude_self) ~= "boolean" then
+    error("chem.analysis: contact_series exclude_self must be a boolean", 3)
+  end
+  if opts.minimum_image ~= nil and type(opts.minimum_image) ~= "boolean" then
+    error("chem.analysis: contact_series minimum_image must be a boolean", 3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: contact_series needs at least one frame", 3)
+  end
+  local first = selection(system, opts.selection1)
+  local second = selection(system, opts.selection2)
+  if #first == 0 or #second == 0 then
+    error("chem.analysis: contact_series selection is empty", 3)
+  end
+  local exclude_self = opts.exclude_self ~= false
+  local values, total = {}, 0
+  for frame_index = 1, n_frames do
+    local coords = system:frame(frame_index)
+    local box = system.boxes[frame_index] or system.topology.unit_cell
+    local seen, count = {}, 0
+    for _, i in ipairs(first) do
+      local a = coords[i]
+      for _, j in ipairs(second) do
+        if not (exclude_self and i == j) then
+          local b = coords[j]
+          local distance
+          if opts.minimum_image then
+            distance = A.minimum_image_distance(a, b, box)
+          else
+            local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+            distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+          end
+          if distance <= cutoff then
+            local low, high = i, j
+            if low > high then low, high = high, low end
+            local key = low .. ":" .. high
+            if not seen[key] then
+              seen[key] = true
+              count = count + 1
+            end
+          end
+        end
+      end
+    end
+    values[frame_index] = count
+    total = total + count
+  end
+  values.mean = total / n_frames
+  values.frames = n_frames
+  values.cutoff = cutoff
+  values.first = first
+  values.second = second
+  values.exclude_self = exclude_self
+  values.minimum_image = opts.minimum_image == true
+  return values
+end
+
 -- Pairwise contact occupancy matrix across frames.
 --
 --   opts.selection1 / opts.selection2  atom groups (default all)

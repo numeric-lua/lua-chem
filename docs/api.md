@@ -751,6 +751,9 @@ chem.analysis.contact_pairs(system, 4.0, {
   exclude_self = true,
   minimum_image = true,
 })
+chem.analysis.contact_series(system, 4.0, {
+  selection1 = "protein", selection2 = "resname LIG",
+})
 chem.analysis.contact_map(system, 4.0, {
   selection1 = "protein",
   selection2 = "resname LIG",
@@ -831,7 +834,9 @@ for alignment.  `rmsf_by_residue` groups those reported atoms by `residue_index`
 into `{ index, name, atoms, mean, max }` entries ordered by residue, plus
 `reported` atom indices and the mean of residue means; empty selections raise
 `chem.analysis:` errors.  `contact_pairs` returns `{i, j, min, max, frames}`
-entries, one per unordered pair.  `contact_map` returns a rows x columns matrix of fractions
+entries, one per unordered pair.  `contact_series` returns the number of
+unique contacting pairs per frame with `mean`, `frames`, `cutoff`, `first`,
+`second`, `exclude_self` and `minimum_image` metadata.  `contact_map` returns a rows x columns matrix of fractions
 of frames in which each selected pair is within `cutoff` Angstrom, with
 `first`, `second`, `frames`, `cutoff`, `exclude_self` and `minimum_image`
 metadata; both contact helpers accept `opts.minimum_image = true` to wrap
