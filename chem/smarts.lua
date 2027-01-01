@@ -1,8 +1,9 @@
 -- SMARTS parser producing a pattern graph for substructure search.
 --
--- Supported atom primitives: element symbols (`C`, `c`), `*`, `#n`, `Dn`,
--- `Xn`, `Hn`, `Rn`, `rn`, `+`/`-`/`+n`/`-n`, `@` (ignored), with `;` as AND,
--- `,` as OR and a leading `!` for negation, plus `[...]` lists.
+-- Supported atom primitives: element symbols (`C`, `c`), `a`/`A`, `*`, `#n`,
+-- `Dn`/`Xn` degree, `xn` ring connectivity, `Hn`, `Rn`, `rn`, `+`/`-`/`+n`/
+-- `-n`, `@` (ignored), with `;` as AND, `,` as OR and a leading `!` for
+-- negation, plus `[...]` lists.
 --
 -- Bonds: `-` single, `=` double, `#` triple, `:` aromatic, `~` any, `/` and
 -- `\` as single.  Branches, ring closures and `.` work as in SMILES.
@@ -32,6 +33,24 @@ local function ring_size_of(molecule, index)
     end
   end
   return smallest
+end
+
+local function ring_connectivity(molecule, index)
+  local neighbors = {}
+  for _, ring in ipairs(molecule:rings()) do
+    local count = #ring
+    for position = 1, count do
+      if ring[position] == index then
+        local previous = position == 1 and count or position - 1
+        local following = position == count and 1 or position + 1
+        neighbors[ring[previous]] = true
+        neighbors[ring[following]] = true
+      end
+    end
+  end
+  local total = 0
+  for _ in pairs(neighbors) do total = total + 1 end
+  return total
 end
 
 -- An atom expression such as C, c, N+, NH4+, CH3 or O-.
@@ -89,9 +108,14 @@ local function primitive(text)
   elseif text:match("^D%d+$") then
     local degree = tonumber(text:sub(2))
     predicate = function(_, molecule, index) return molecule:degree(index) == degree end
-  elseif text:match("^X%d+$") or text:match("^x%d+$") then
+  elseif text:match("^X%d+$") then
     local degree = tonumber(text:sub(2))
     predicate = function(_, molecule, index) return molecule:degree(index) == degree end
+  elseif text:match("^x%d+$") then
+    local count = tonumber(text:sub(2))
+    predicate = function(_, molecule, index)
+      return ring_connectivity(molecule, index) == count
+    end
   elseif text:match("^H%d*$") then
     local count = tonumber(text:sub(2)) or 1
     predicate = function(_, molecule, index)

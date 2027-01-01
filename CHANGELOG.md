@@ -312,7 +312,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.sdf.write_molecules(path, records [, opts])`: multi-record SDF
   writer for molecules or `{ molecule, coords, title, properties }` entries;
 - `chem.analysis.rmsd_by_residue(system, opts)`: per-residue RMSD series,
-  mean/max entries and reference/fit metadata.
+  mean/max entries and reference/fit metadata;
+- SMARTS `xn` ring-bond connectivity primitive (distinct from total degree
+  `Xn`), counting unique ring neighbors per atom.
 
 ### Fixed
 
