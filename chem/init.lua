@@ -92,9 +92,11 @@ chem.io = { pdb = PDB, xyz = XYZ, mmcif = CIF, mol2 = MOL2, sdf = SDF,
 
 local System = Structure.System
 
--- Selected atom indices (1-based) for the first frame, so "within" works.
+-- Selected atom indices (1-based) for the first frame, so "within" works;
+-- the first frame's box is passed for `within image`.
 function System:select(expr)
-  return Selection.select(self.topology, expr, self.frames[1])
+  local box = self.boxes and self.boxes[1] or self.topology.unit_cell
+  return Selection.select(self.topology, expr, self.frames[1], box)
 end
 
 -- A new System with only the selected atoms.

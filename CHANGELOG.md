@@ -306,7 +306,9 @@ All notable changes to `lua-chem` are recorded here.
   options;
 - topology reader molecule helpers: `chem.io.prmtop.read_molecule` and
   `chem.io.top.read_molecule` convert topology-only files into `Molecule`s,
-  accepting `opts.selection`.
+  accepting `opts.selection`;
+- selection box context: `System:select` passes the first frame's box to
+  `within image`, and `chem.selection.select` accepts an optional box argument.
 
 ### Fixed
 

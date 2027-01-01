@@ -336,14 +336,15 @@ function Parser:parse_term()
     end
     local inner = self:parse_primary()
     local cutoff = distance * distance
-    return function(atom, index, coords, atoms, topology)
+    return function(atom, index, coords, atoms, topology, box_override)
       if not coords or not atoms then
         error("chem.selection: 'within' needs coordinates", 3)
       end
       local here = coords[index]
-      local box = image and topology and topology.unit_cell or nil
+      local box = image and
+        (box_override or (topology and topology.unit_cell)) or nil
       for other = 1, #coords do
-        if inner(atoms[other], other, coords, atoms, topology) then
+        if inner(atoms[other], other, coords, atoms, topology, box_override) then
           local d2
           if image then
             d2 = image_distance2(here, coords[other], box)
@@ -458,12 +459,13 @@ function Selection.compile(expr)
   return new_parser(expr):parse()
 end
 
--- Returns the 1-based atom indices selected by expr.
-function Selection.select(topology, expr, coords)
+-- Returns the 1-based atom indices selected by expr.  Optional box overrides
+-- topology.unit_cell for `within image`; coords/box are used by System:select.
+function Selection.select(topology, expr, coords, box)
   local predicate = Selection.compile(expr)
   local result = {}
   for index, atom in ipairs(topology.atoms) do
-    if predicate(atom, index, coords, topology.atoms, topology) then
+    if predicate(atom, index, coords, topology.atoms, topology, box) then
       result[#result + 1] = index
     end
   end

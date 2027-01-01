@@ -197,8 +197,10 @@ descending range is accepted and normalised. Keyword matching is
 case-insensitive; atom names, insertion codes and altloc values are exact.
 
 `within` needs coordinates, so `system:select` uses the first frame; the
-optional `image` keyword wraps orthorhombic distances through
-`topology.unit_cell` and falls back to raw distances when no cell is present.
+optional `image` keyword wraps orthorhombic distances through the first
+frame's box (`system.boxes[1]`), falling back to `topology.unit_cell` and
+then raw distances.  `chem.selection.select(topology, expr, coords [, box])`
+accepts the same optional box override explicitly.
 `byres <selection>` expands the matched atoms to every atom with the same
 `residue_index`; `bychain <selection>` expands to every atom of the matched
 chains.  `bonded to <selection>` selects atoms directly connected by a

@@ -78,6 +78,17 @@ test("within image wraps distances through the unit cell", function()
   assert_error(function()
     source:select("within image of (index 1)")
   end, "needs a distance")
+
+  source.topology.unit_cell = { a = 20, b = 20, c = 20 }
+  source.boxes[1] = { a = 10, b = 10, c = 10 }
+  assert_equal(#source:select("within image 2.5 of (index 1)"), 2)
+  local frame = source:frame(1)
+  local topology_box = chem.selection.select(source.topology,
+    "within image 2.5 of (index 1)", frame)
+  assert_equal(#topology_box, 1)
+  local explicit = chem.selection.select(source.topology,
+    "within image 2.5 of (index 1)", frame, source.boxes[1])
+  assert_equal(#explicit, 2)
 end)
 
 test("byres expands to whole residues", function()
