@@ -515,6 +515,52 @@ function Molecule:ring_atoms()
   return result
 end
 
+local function ring_key(i, j)
+  if i > j then i, j = j, i end
+  return i .. ":" .. j
+end
+
+-- Bonds that belong to at least one ring, unique and sorted by atom pair.
+function Molecule:ring_bonds()
+  local keys = {}
+  for _, ring in ipairs(self:rings()) do
+    local count = #ring
+    for position = 1, count do
+      local following = position == count and 1 or position + 1
+      keys[ring_key(ring[position], ring[following])] = true
+    end
+  end
+  local result = {}
+  for _, bond in ipairs(self.bonds) do
+    if keys[ring_key(bond.i, bond.j)] then
+      result[#result + 1] = bond
+    end
+  end
+  table.sort(result, function(a, b)
+    local ai, aj = a.i, a.j
+    if ai > aj then ai, aj = aj, ai end
+    local bi, bj = b.i, b.j
+    if bi > bj then bi, bj = bj, bi end
+    if ai ~= bi then return ai < bi end
+    return aj < bj
+  end)
+  return result
+end
+
+function Molecule:is_bond_in_ring(i, j)
+  local target = self:bond(i, j)
+  if not target then return false end
+  for _, ring in ipairs(self:rings()) do
+    local count = #ring
+    for position = 1, count do
+      local following = position == count and 1 or position + 1
+      local a, b = ring[position], ring[following]
+      if (a == i and b == j) or (a == j and b == i) then return true end
+    end
+  end
+  return false
+end
+
 -- Ring atom-index lists containing the given atom (1-based).
 function Molecule:atom_rings(atom_index)
   if not self.atoms[atom_index] then

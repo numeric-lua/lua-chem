@@ -529,6 +529,24 @@ test("Molecule ring helpers report sizes, atoms and per-atom rings", function()
   assert_error(function() benzene:atom_rings(99) end, "out of range")
 end)
 
+test("Molecule ring bonds report unique ring edges", function()
+  local benzene = molecule("c1ccccc1")
+  local bonds = benzene:ring_bonds()
+  assert_equal(#bonds, 6)
+  for _, bond in ipairs(bonds) do
+    assert_true(benzene:is_bond_in_ring(bond.i, bond.j))
+    assert_true(benzene:is_bond_in_ring(bond.j, bond.i))
+  end
+  local ethanol = molecule("CCO")
+  assert_equal(#ethanol:ring_bonds(), 0)
+  assert_true(not ethanol:is_bond_in_ring(1, 2))
+  assert_true(not ethanol:is_bond_in_ring(1, 3))
+  local naphthalene = molecule("c1ccc2ccccc2c1")
+  assert_equal(#naphthalene:ring_bonds(), 11)
+  assert_error(function() ethanol:is_bond_in_ring(1, 99) end,
+    "missing atom")
+end)
+
 test("Molecule add_hydrogens materialises implicit hydrogens", function()
   local ethanol = molecule("CCO")
   local explicit = ethanol:add_hydrogens()

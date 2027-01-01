@@ -352,7 +352,9 @@ All notable changes to `lua-chem` are recorded here.
   `chem.analysis.pca_reconstruct(pca, opts)`: project/reconstruct coordinates
   from a stored PCA basis, with `fit_reference` metadata on `pca` results;
 - PDB `CONECT` repeated records encode/read integer bond orders 2 and 3,
-  counting the larger directed multiplicity per pair.
+  counting the larger directed multiplicity per pair;
+- `Molecule:ring_bonds()` and `Molecule:is_bond_in_ring(i, j)` expose unique
+  ring-edge queries.
 
 ### Fixed
 

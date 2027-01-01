@@ -377,6 +377,8 @@ mol:ring_atoms()               -- sorted unique atoms belonging to rings
 mol:atom_rings(atom)           -- rings containing atom
 mol:aromatic_rings(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
+mol:ring_bonds()               -- unique bond entries belonging to rings
+mol:is_bond_in_ring(i, j)      -- boolean; validates atom indices
 mol:neighbors(atom), mol:degree(atom)
 mol:shortest_path(from, to)    -- inclusive 1-based atom indices, or nil
 mol:topological_distance(from, to) -- bond count, or nil when disconnected
@@ -424,7 +426,10 @@ internal bonds.  `merge` returns a new molecule with both graphs concatenated
 both inputs unchanged and preserving atom/bond attributes.  `ring_sizes`
 returns ascending ring sizes, `ring_atoms` sorted unique ring-membership atom
 indices, and `atom_rings(atom)` the ring lists containing a validated 1-based
-atom (raising `chem.molecule:` errors for out-of-range atoms).
+atom (raising `chem.molecule:` errors for out-of-range atoms).  `ring_bonds`
+returns unique bond entries belonging to at least one ring ordered by atom
+pair, and `is_bond_in_ring(i, j)` checks an existing bond through validated
+atom indices.
 
 `chem.from_system(system, [opts])` (also `chem.molecule.from_system`) builds
 a `Molecule` from a `System` topology, optionally restricted by
