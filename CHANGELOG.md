@@ -310,7 +310,9 @@ All notable changes to `lua-chem` are recorded here.
 - selection box context: `System:select` passes the first frame's box to
   `within image`, and `chem.selection.select` accepts an optional box argument;
 - `chem.io.sdf.write_molecules(path, records [, opts])`: multi-record SDF
-  writer for molecules or `{ molecule, coords, title, properties }` entries.
+  writer for molecules or `{ molecule, coords, title, properties }` entries;
+- `chem.analysis.rmsd_by_residue(system, opts)`: per-residue RMSD series,
+  mean/max entries and reference/fit metadata.
 
 ### Fixed
 

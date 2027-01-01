@@ -852,7 +852,10 @@ frame in Angstrom, with `mean`, `reported` and `mass_weighted` fields; masses
 come from the topology unless `mass_weighted = false` (unit masses).
 `radius_of_gyration_by_residue` groups the reported atoms by `residue_index`
 into `{ index, name, atoms, values, mean, max }` entries ordered by residue,
-with `frames`, `reported` and `mass_weighted` metadata.  These functions
+with `frames`, `reported` and `mass_weighted` metadata.  `rmsd_by_residue`
+uses the same grouping for per-residue RMSD against `opts.reference` after
+global `opts.fit_indices` superposition (unless `align = false`), returning
+`frames`, `reference`, `reported`, `fit_indices` and `align` metadata.  These functions
 validate options, frame count, non-empty selection, boolean `mass_weighted`
 and reference range with `chem.analysis:` errors.
 

@@ -912,6 +912,93 @@ function A.rmsd_series(system, opts)
   return values
 end
 
+-- Per-residue RMSD against a reference frame after global superposition.
+-- Returns { index, name, atoms, values, mean, max } entries ordered by
+-- residue index, plus frames, reference, reported, fit_indices and align.
+function A.rmsd_by_residue(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: rmsd_by_residue options must be a table", 3)
+  end
+  opts = opts or {}
+  if opts.align ~= nil and type(opts.align) ~= "boolean" then
+    error("chem.analysis: rmsd_by_residue align must be a boolean", 3)
+  end
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: rmsd_by_residue needs at least one frame", 3)
+  end
+  local reference_index = opts.reference or 1
+  if type(reference_index) ~= "number" or
+     reference_index ~= math.floor(reference_index) or
+     reference_index < 1 or reference_index > n_frames then
+    error(string.format(
+      "chem.analysis: rmsd_by_residue reference frame %s is out of range",
+      tostring(reference_index)), 3)
+  end
+  local reported = selection(system, opts.selection)
+  if #reported == 0 then
+    error("chem.analysis: rmsd_by_residue selection is empty", 3)
+  end
+  local fit = resolve_fit_indices(system, opts, reported, "rmsd_by_residue")
+  local align = opts.align ~= false
+  if align and n_frames > 1 and #fit < 3 then
+    local role = opts.fit_indices and "fit" or "selected"
+    error("chem.analysis: rmsd_by_residue alignment needs at least three " ..
+      role .. " atoms", 3)
+  end
+  local reference = system:frame(reference_index)
+  local groups, order = {}, {}
+  for _, atom_index in ipairs(reported) do
+    local atom = system.topology:atom(atom_index)
+    local residue_index = atom.residue_index
+    local group = groups[residue_index]
+    if not group then
+      group = {
+        index = residue_index,
+        name = atom.residue_name or "UNK",
+        atoms = {},
+        values = {},
+        max = 0,
+      }
+      groups[residue_index] = group
+      order[#order + 1] = residue_index
+    end
+    group.atoms[#group.atoms + 1] = atom_index
+  end
+  table.sort(order)
+  local result = {}
+  for position, residue_index in ipairs(order) do
+    local group = groups[residue_index]
+    local total = 0
+    for frame_index = 1, n_frames do
+      local value
+      if frame_index == reference_index then
+        value = 0
+      else
+        local frame = system:frame(frame_index)
+        if align then
+          local fitted = Measure.transform(frame,
+            Measure.superpose(frame, reference, fit))
+          value = Measure.rmsd(fitted, reference, group.atoms)
+        else
+          value = Measure.rmsd(frame, reference, group.atoms)
+        end
+      end
+      group.values[frame_index] = value
+      total = total + value
+      if value > group.max then group.max = value end
+    end
+    group.mean = total / n_frames
+    result[position] = group
+  end
+  result.frames = n_frames
+  result.reference = reference_index
+  result.reported = reported
+  result.fit_indices = fit
+  result.align = align
+  return result
+end
+
 -- Per-frame radius of gyration for a selection.
 --
 --   opts.selection      atoms included (default all)
