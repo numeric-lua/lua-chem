@@ -693,27 +693,7 @@ function Molecule:remove_hydrogens()
   return result
 end
 
--- Build a Molecule from a System's topology (and optional selection).  Bond
--- order/aromaticity and formal charges are preserved; atoms incident to an
--- aromatic/order-1.5 bond inherit the aromatic flag, because Topology atoms
--- do not carry one.  Coordinates are deliberately not part of Molecule.
-function Molecule.from_system(system, opts)
-  opts = opts or {}
-  if not system or not system.topology or not system.topology.atoms then
-    error("chem.molecule: from_system needs a System", 3)
-  end
-  local topology = system.topology
-  if opts.selection then
-    local indices = system:select(opts.selection)
-    if #indices == 0 then
-      error("chem.molecule: from_system selection is empty", 3)
-    end
-    topology = topology:subset(indices)
-  end
-  if #topology.atoms == 0 then
-    error("chem.molecule: from_system system has no atoms", 3)
-  end
-
+local function build_molecule(topology, opts)
   local aromatic_atoms = {}
   for _, bond in ipairs(topology.bonds) do
     if bond.aromatic or bond.order == 1.5 then
@@ -740,6 +720,49 @@ function Molecule.from_system(system, opts)
     molecule:add_bond(bond.i, bond.j, bond.order, bond.aromatic)
   end
   return molecule
+end
+
+-- Build a Molecule directly from a Topology (and optional selection).
+function Molecule.from_topology(topology, opts)
+  opts = opts or {}
+  if type(topology) ~= "table" or not topology.atoms then
+    error("chem.molecule: from_topology needs a Topology", 3)
+  end
+  if opts.selection then
+    local Selection = require("chem.selection")
+    local indices = Selection.select(topology, opts.selection)
+    if #indices == 0 then
+      error("chem.molecule: from_topology selection is empty", 3)
+    end
+    topology = topology:subset(indices)
+  end
+  if #topology.atoms == 0 then
+    error("chem.molecule: from_topology topology has no atoms", 3)
+  end
+  return build_molecule(topology, opts)
+end
+
+-- Build a Molecule from a System's topology (and optional selection).  Bond
+-- order/aromaticity and formal charges are preserved; atoms incident to an
+-- aromatic/order-1.5 bond inherit the aromatic flag, because Topology atoms
+-- do not carry one.  Coordinates are deliberately not part of Molecule.
+function Molecule.from_system(system, opts)
+  opts = opts or {}
+  if not system or not system.topology or not system.topology.atoms then
+    error("chem.molecule: from_system needs a System", 3)
+  end
+  local topology = system.topology
+  if opts.selection then
+    local indices = system:select(opts.selection)
+    if #indices == 0 then
+      error("chem.molecule: from_system selection is empty", 3)
+    end
+    topology = topology:subset(indices)
+  end
+  if #topology.atoms == 0 then
+    error("chem.molecule: from_system system has no atoms", 3)
+  end
+  return build_molecule(topology, opts)
 end
 
 return Molecule

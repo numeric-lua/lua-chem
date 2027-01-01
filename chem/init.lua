@@ -78,6 +78,10 @@ function chem.from_system(system, opts)
   return Molecule.from_system(system, opts)
 end
 
+function chem.from_topology(topology, opts)
+  return Molecule.from_topology(topology, opts)
+end
+
 -- Substructure test with an SMARTS pattern.
 function chem.match(molecule, pattern)
   return Substructure.contains(molecule, pattern)

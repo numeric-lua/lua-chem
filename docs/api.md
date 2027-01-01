@@ -307,6 +307,7 @@ local text = chem.smiles.write(mol)   -- deterministic, non-canonical SMILES
 local same = mol:to_smiles()          -- same serialization
 local from_pdb = chem.from_system(system)  -- topology -> Molecule
 local selected = chem.from_system(system, { selection = "protein" })
+local from_top = chem.from_topology(topology) -- Topology -> Molecule
 ```
 
 The parser understands the organic subset, aromatic lowercase atoms, branches,
@@ -383,7 +384,9 @@ atom (raising `chem.molecule:` errors for out-of-range atoms).
 
 `chem.from_system(system, [opts])` (also `chem.molecule.from_system`) builds
 a `Molecule` from a `System` topology, optionally restricted by
-`opts.selection`; it preserves formal charges and bond orders, infers
+`opts.selection`; `chem.from_topology(topology, [opts])` (also
+`chem.molecule.from_topology`) does the same directly from a `Topology`
+without coordinates.  Both preserve formal charges and bond orders, infer
 aromatic atoms from aromatic/order-1.5 bonds, copies `topology.properties`
 onto `molecule.properties`, uses `opts.name` or the topology title as the
 molecule name, and validates the system/selection with `chem.molecule:`

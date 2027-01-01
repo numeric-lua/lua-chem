@@ -292,7 +292,9 @@ All notable changes to `lua-chem` are recorded here.
   `chem.analysis:` errors;
 - `chem.analysis.residue_contact_map(system, cutoff, opts)`: residue-level
   frame contact occupancy matrix with selection, self-exclusion and
-  minimum-image options.
+  minimum-image options;
+- `chem.from_topology(topology, opts)`/`chem.molecule.from_topology`: convert
+  a Topology directly to a Molecule with optional selection.
 
 ### Fixed
 
