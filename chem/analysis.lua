@@ -605,6 +605,9 @@ function A.distance_histogram(system, opts)
     error("chem.analysis: distance_histogram minimum_image must be a boolean",
       3)
   end
+  if opts.normalize ~= nil and type(opts.normalize) ~= "boolean" then
+    error("chem.analysis: distance_histogram normalize must be a boolean", 3)
+  end
   local n_frames = system:n_frames()
   if n_frames == 0 then
     error("chem.analysis: distance_histogram needs at least one frame", 3)
@@ -654,6 +657,18 @@ function A.distance_histogram(system, opts)
   counts.pairs = pairs_count
   counts.edges = {}
   for edge = 0, bins do counts.edges[edge + 1] = edge * width end
+  counts.normalize = opts.normalize == true
+  if counts.normalize then
+    counts.probability = {}
+    counts.density = {}
+    for bin = 1, bins do
+      local count = counts[bin]
+      counts.probability[bin] =
+        pairs_count > 0 and count / pairs_count or 0
+      counts.density[bin] =
+        pairs_count > 0 and count / (pairs_count * width) or 0
+    end
+  end
   return counts
 end
 

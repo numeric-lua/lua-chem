@@ -848,8 +848,10 @@ residues is within cutoff; metadata `residues1`/`residues2` hold
 `{index, name, chain, atoms}` entries and `exclude_self` skips same-residue
 diagonal cells.  `distance_histogram` accumulates all selected pair distances
 up to `cutoff` (default 10 A) into `bins` equal intervals (default 20), with
-`edges`, `pairs`, `frames`, `first`, `second`, `exclude_self` and
-`minimum_image` metadata; options, cutoff, bins and selection are validated.
+`edges`, `pairs`, `frames`, `first`, `second`, `exclude_self`,
+`minimum_image` and `normalize` metadata; options, cutoff, bins and selection
+are validated.  With `normalize = true`, `probability` (counts divided by
+`pairs`) and `density` (probability divided by bin width) arrays are added.
 `residue_distance_matrix` returns minimum atom-pair distances in Angstrom
 between residue groups in one frame, with `residues1`/`residues2`, `frame`
 and `minimum_image` metadata and validation of options, frame and selections.

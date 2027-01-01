@@ -946,6 +946,16 @@ test("distance_histogram bins pair distances across frames", function()
   assert_equal(all.pairs, 4)
   assert_equal(all[2], 2)
   assert_equal(all[4], 2)
+  assert_true(histogram.probability == nil)
+  local normalized = analysis.distance_histogram(system, {
+    cutoff = 4, bins = 2, normalize = true,
+    selection1 = "name C1", selection2 = "name C2",
+  })
+  assert_true(normalized.normalize)
+  assert_near(normalized.probability[1], 0.5, 1e-9)
+  assert_near(normalized.probability[2], 0.5, 1e-9)
+  assert_near(normalized.density[1], 0.25, 1e-9)
+  assert_near(normalized.density[2], 0.25, 1e-9)
 
   local boxed = chem.system({
     { name = "C1", element = "C" },
@@ -975,6 +985,9 @@ test("distance_histogram bins pair distances across frames", function()
   end, "bins")
   assert_error(function()
     analysis.distance_histogram(system, { minimum_image = "yes" })
+  end, "boolean")
+  assert_error(function()
+    analysis.distance_histogram(system, { normalize = "yes" })
   end, "boolean")
   assert_error(function()
     analysis.distance_histogram(system, { selection1 = "name ZZ" })

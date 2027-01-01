@@ -335,7 +335,9 @@ All notable changes to `lua-chem` are recorded here.
   residue-to-residue distances in one frame with selection and minimum-image
   support;
 - `chem.analysis.contact_series(system, cutoff, opts)`: per-frame count of
-  unique contacting atom pairs with mean/metadata and validated flags.
+  unique contacting atom pairs with mean/metadata and validated flags;
+- `chem.analysis.distance_histogram` `opts.normalize = true`: adds
+  `probability` and `density` arrays.
 
 ### Fixed
 
