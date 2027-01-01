@@ -344,7 +344,10 @@ All notable changes to `lua-chem` are recorded here.
   `write_molecules` for independent `data_` blocks;
 - `chem.analysis.sasa_series_by_residue(system, opts)`: per-residue per-frame
   SASA totals, means and maxima;
-- SMARTS `vn` total-valence primitive including implicit hydrogens.
+- SMARTS `vn` total-valence primitive including implicit hydrogens;
+- descriptor graph fractions: `ring_atom_fraction`,
+  `aromatic_atom_fraction` and `heteroatom_fraction`, included in
+  `chem.descriptors.calculate`.
 
 ### Fixed
 

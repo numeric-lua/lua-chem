@@ -51,6 +51,41 @@ function Descriptors.bond_counts(molecule)
   return counts
 end
 
+local function validate(molecule, name)
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.descriptors: " .. name .. " needs a Molecule", 3)
+  end
+end
+
+-- Fractions relative to heavy atoms (0 for an empty heavy-atom set).
+function Descriptors.ring_atom_fraction(molecule)
+  validate(molecule, "ring_atom_fraction")
+  local heavy = molecule:heavy_atoms()
+  if heavy == 0 then return 0 end
+  return #molecule:ring_atoms() / heavy
+end
+
+function Descriptors.aromatic_atom_fraction(molecule)
+  validate(molecule, "aromatic_atom_fraction")
+  local heavy = molecule:heavy_atoms()
+  if heavy == 0 then return 0 end
+  return molecule:aromatic_atoms() / heavy
+end
+
+function Descriptors.heteroatom_fraction(molecule)
+  validate(molecule, "heteroatom_fraction")
+  local heavy = molecule:heavy_atoms()
+  if heavy == 0 then return 0 end
+  local counts = Descriptors.element_counts(molecule)
+  local heteroatoms = 0
+  for symbol, count in pairs(counts) do
+    if symbol ~= "C" and symbol ~= "H" then
+      heteroatoms = heteroatoms + count
+    end
+  end
+  return heteroatoms / heavy
+end
+
 function Descriptors.calculate(molecule)
   local element_counts = Descriptors.element_counts(molecule)
   local heteroatoms = 0
@@ -75,6 +110,9 @@ function Descriptors.calculate(molecule)
     components = molecule:components(),
     element_counts = element_counts,
     heteroatoms = heteroatoms,
+    ring_atom_fraction = Descriptors.ring_atom_fraction(molecule),
+    aromatic_atom_fraction = Descriptors.aromatic_atom_fraction(molecule),
+    heteroatom_fraction = Descriptors.heteroatom_fraction(molecule),
     bond_counts = Descriptors.bond_counts(molecule),
   }
 end
