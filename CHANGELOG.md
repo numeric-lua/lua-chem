@@ -316,7 +316,10 @@ All notable changes to `lua-chem` are recorded here.
 - SMARTS `xn` ring-bond connectivity primitive (distinct from total degree
   `Xn`), counting unique ring neighbors per atom;
 - `System:select`/`selected` `opts.frame`: choose the coordinate/box frame
-  used by `within` predicates and `within image`.
+  used by `within` predicates and `within image`;
+- `Measure.inertia_tensor` and `Measure.principal_moments`: center-of-mass
+  inertia tensor and deterministic principal moments/axes with mass and
+  selection validation.
 
 ### Fixed
 

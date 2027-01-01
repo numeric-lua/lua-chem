@@ -298,12 +298,19 @@ m.dihedral(a, b, c, d)
 m.centroid(points [, indices])
 m.center_of_mass(points, masses [, indices])
 m.radius_of_gyration(points, masses [, indices])
+m.inertia_tensor(points [, masses [, indices]])
+m.principal_moments(points [, masses [, indices]])
 m.rmsd(a, b [, indices [, weights]])
 m.superpose(mobile, reference [, indices])
 m.plane(points [, indices])
 m.transform(points, fit)
 m.degrees(radians)
 ```
+
+`inertia_tensor` returns `{ tensor, center, total_mass }` about the center of
+mass (unit masses when `masses` is omitted) with non-negative mass validation;
+`principal_moments` diagonalizes it and returns ascending `moments`,
+deterministic unit `axes`, and the same tensor/center/mass fields.
 
 `plane` fits a least-squares plane through at least three points and returns
 `{ centroid, normal, rmsd, max_deviation }`; the normal is a unit vector with

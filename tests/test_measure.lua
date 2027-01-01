@@ -140,6 +140,42 @@ test("plane fits planar, tilted and nonplanar points", function()
   end, "out of range")
 end)
 
+test("inertia tensor and principal moments follow masses", function()
+  local points = { { 0, 0, 0 }, { 2, 0, 0 } }
+  local masses = { 1, 3 }
+  local tensor = measure.inertia_tensor(points, masses)
+  assert_near(tensor.total_mass, 4, 1e-9)
+  assert_near(tensor.center[1], 1.5, 1e-9)
+  assert_near(tensor.tensor[1][1], 0, 1e-9)
+  assert_near(tensor.tensor[2][2], 3, 1e-9)
+  assert_near(tensor.tensor[3][3], 3, 1e-9)
+  local principal = measure.principal_moments(points, masses)
+  assert_near(principal.moments[1], 0, 1e-9)
+  assert_near(principal.moments[2], 3, 1e-9)
+  assert_near(principal.moments[3], 3, 1e-9)
+  assert_near(principal.axes[1][1], 1, 1e-9)
+
+  local unit = measure.inertia_tensor(points)
+  assert_near(unit.total_mass, 2, 1e-9)
+  assert_near(unit.center[1], 1, 1e-9)
+
+  assert_error(function()
+    measure.inertia_tensor(points, "bad")
+  end, "masses must be a table")
+  assert_error(function()
+    measure.inertia_tensor(points, { -1, 1 })
+  end, "non%-negative")
+  assert_error(function()
+    measure.inertia_tensor(points, masses, { 3 })
+  end, "out of range")
+  assert_error(function()
+    measure.inertia_tensor(points, masses, {})
+  end, "empty selection")
+  assert_error(function()
+    measure.inertia_tensor(points, { 0, 0 })
+  end, "positive total mass")
+end)
+
 test("System:transformed applies a fit without mutating the source", function()
   local source = chem.system({
     { name = "C1", element = "C" },

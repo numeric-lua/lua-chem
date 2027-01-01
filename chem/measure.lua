@@ -413,4 +413,106 @@ function Measure.degrees(radians)
   return radians * DEG
 end
 
+-- Inertia tensor about the center of mass.  masses may be nil for unit
+-- masses; returns { tensor, center, total_mass }.
+function Measure.inertia_tensor(points, masses, indices)
+  if masses ~= nil and type(masses) ~= "table" then
+    error("chem.measure: inertia_tensor masses must be a table", 3)
+  end
+  local selected = {}
+  if indices then
+    for _, index in ipairs(indices) do
+      local point = points[index]
+      if type(point) ~= "table" then
+        error(string.format(
+          "chem.measure: inertia_tensor point index %s is out of range",
+          tostring(index)), 3)
+      end
+      selected[#selected + 1] = index
+    end
+  else
+    for index = 1, #points do selected[index] = index end
+  end
+  if #selected == 0 then
+    error("chem.measure: inertia_tensor of an empty selection", 3)
+  end
+  local function weighted(index)
+    local point = points[index]
+    local mass = masses and masses[index] or 1
+    if type(mass) ~= "number" or mass ~= mass or mass < 0 then
+      error("chem.measure: inertia_tensor masses must be non-negative numbers",
+        3)
+    end
+    return point, mass
+  end
+  local cx, cy, cz, total = 0, 0, 0, 0
+  for _, index in ipairs(selected) do
+    local point, mass = weighted(index)
+    cx, cy, cz = cx + point[1] * mass, cy + point[2] * mass,
+      cz + point[3] * mass
+    total = total + mass
+  end
+  if total <= 0 then
+    error("chem.measure: inertia_tensor requires positive total mass", 3)
+  end
+  cx, cy, cz = cx / total, cy / total, cz / total
+  local xx, yy, zz, xy, xz, yz = 0, 0, 0, 0, 0, 0
+  for _, index in ipairs(selected) do
+    local point, mass = weighted(index)
+    local dx, dy, dz = point[1] - cx, point[2] - cy, point[3] - cz
+    local r2 = dx * dx + dy * dy + dz * dz
+    xx = xx + mass * (r2 - dx * dx)
+    yy = yy + mass * (r2 - dy * dy)
+    zz = zz + mass * (r2 - dz * dz)
+    xy = xy - mass * dx * dy
+    xz = xz - mass * dx * dz
+    yz = yz - mass * dy * dz
+  end
+  return {
+    tensor = {
+      { xx, xy, xz },
+      { xy, yy, yz },
+      { xz, yz, zz },
+    },
+    center = { cx, cy, cz },
+    total_mass = total,
+  }
+end
+
+-- Principal moments of inertia (ascending) and deterministic unit axes.
+function Measure.principal_moments(points, masses, indices)
+  local result = Measure.inertia_tensor(points, masses, indices)
+  local values, vectors = jacobi(result.tensor, 100)
+  local order = { 1, 2, 3 }
+  table.sort(order, function(a, b)
+    if values[a] ~= values[b] then return values[a] < values[b] end
+    return a < b
+  end)
+  local moments, axes = {}, {}
+  for position, column in ipairs(order) do
+    local value = values[column]
+    if value < 0 and value > -1e-9 then value = 0 end
+    moments[position] = value
+    local axis = { vectors[1][column], vectors[2][column],
+      vectors[3][column] }
+    local largest = 1
+    for component = 2, 3 do
+      if abs(axis[component]) > abs(axis[largest]) then
+        largest = component
+      end
+    end
+    if axis[largest] < 0 then
+      axis[1], axis[2], axis[3] = -axis[1], -axis[2], -axis[3]
+    end
+    axes[position] = axis
+  end
+  return {
+    moments = moments,
+    axes = axes,
+    tensor = result.tensor,
+    center = result.center,
+    total_mass = result.total_mass,
+  }
+end
+
 return Measure
