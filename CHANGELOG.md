@@ -343,7 +343,8 @@ All notable changes to `lua-chem` are recorded here.
 - mmCIF multi-block helpers: `parse_all`/`read_all`, `read_molecules` and
   `write_molecules` for independent `data_` blocks;
 - `chem.analysis.sasa_series_by_residue(system, opts)`: per-residue per-frame
-  SASA totals, means and maxima.
+  SASA totals, means and maxima;
+- SMARTS `vn` total-valence primitive including implicit hydrogens.
 
 ### Fixed
 

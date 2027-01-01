@@ -1,9 +1,9 @@
 -- SMARTS parser producing a pattern graph for substructure search.
 --
 -- Supported atom primitives: element symbols (`C`, `c`), `a`/`A`, `*`, `#n`,
--- `Dn`/`Xn` degree, `xn` ring connectivity, `Hn`, `Rn`, `rn`, `+`/`-`/`+n`/
--- `-n`, `@` (ignored), with `;` as AND, `,` as OR and a leading `!` for
--- negation, plus `[...]` lists.
+-- `Dn`/`Xn` degree, `xn` ring connectivity, `vn` total valence, `Hn`, `Rn`,
+-- `rn`, `+`/`-`/`+n`/`-n`, `@` (ignored), with `;` as AND, `,` as OR and a
+-- leading `!` for negation, plus `[...]` lists.
 --
 -- Bonds: `-` single, `=` double, `#` triple, `:` aromatic, `~` any, `/` and
 -- `\` as single.  Branches, ring closures and `.` work as in SMILES.
@@ -33,6 +33,14 @@ local function ring_size_of(molecule, index)
     end
   end
   return smallest
+end
+
+local function total_valence(molecule, index)
+  local total = molecule:hydrogen_count(index)
+  for _, neighbor in ipairs(molecule:neighbors(index)) do
+    total = total + neighbor.bond.order
+  end
+  return total
 end
 
 local function ring_connectivity(molecule, index)
@@ -115,6 +123,11 @@ local function primitive(text)
     local count = tonumber(text:sub(2))
     predicate = function(_, molecule, index)
       return ring_connectivity(molecule, index) == count
+    end
+  elseif text:match("^v%d+$") then
+    local count = tonumber(text:sub(2))
+    predicate = function(_, molecule, index)
+      return total_valence(molecule, index) == count
     end
   elseif text:match("^H%d*$") then
     local count = tonumber(text:sub(2)) or 1

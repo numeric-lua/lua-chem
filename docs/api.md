@@ -493,7 +493,8 @@ chem.match(mol, "C(=O)O")              -- boolean convenience
 
 SMARTS support: element symbols (`C`) and aromatic symbols (`c`), broad
 aromatic/aliphatic primitives (`a`, `A`), `*`, `#n`, `Dn`, `Xn` (total
-connectivity), `xn` (ring-bond connectivity), `Hn`, `Rn`, `rn` (with
+connectivity), `xn` (ring-bond connectivity), `vn` (total valence including
+implicit hydrogens), `Hn`, `Rn`, `rn` (with
 `R0`/`r0` matching non-ring atoms), `+`/`-`/`+n`/`-n`, `!`
 negation, `;` AND, `,` OR, combined expressions such as `[NH4+]` or `[CH2]`,
 and the bond operators `- = # : ~`.  Branches, ring closures and `.` behave as
