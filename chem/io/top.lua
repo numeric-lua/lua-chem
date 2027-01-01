@@ -303,4 +303,10 @@ function TOP.read(path, opts)
   return TOP.parse(text, opts)
 end
 
+function TOP.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_topology(TOP.read(path, opts), opts)
+end
+
 return TOP

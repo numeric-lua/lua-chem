@@ -647,6 +647,9 @@ skips `#define`/`#ifdef` directives, instantiates every `[ molecules ]` entry
 `[ moleculetype ]` when there is no `[ molecules ]` section.  `top`/`itp`
 topologies share the `.top` reader.  For any other supported extension,
 `load_topology` loads the file and returns its `.topology`.
+`chem.io.prmtop.read_molecule(path [, opts])` and
+`chem.io.top.read_molecule(path [, opts])` convert those topology-only
+readers directly into `Molecule` objects via `Molecule.from_topology`.
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores

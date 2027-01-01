@@ -50,6 +50,15 @@ ONE 1
   assert_equal(parsed.n_atoms, 1)
 end)
 
+test("top read_molecule converts instantiated topology", function()
+  local molecule = chem.io.top.read_molecule(
+    ROOT .. "/tests/fixtures/complex.top")
+  assert_equal(molecule.n_atoms, 9)
+  assert_equal(#molecule.bonds, 6)
+  assert_near(molecule:charge(), 0.4, 1e-9)
+  assert_equal(molecule:components(), 3)
+end)
+
 test("top errors name the missing moleculetype", function()
   local text = [[
 [ moleculetype ]

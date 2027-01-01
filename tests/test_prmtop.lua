@@ -37,6 +37,20 @@ test("prmtop residues and bonds", function()
   assert_equal(topology:clone():atom(3).type, "OW")
 end)
 
+test("prmtop read_molecule converts topology", function()
+  local molecule = chem.io.prmtop.read_molecule(
+    ROOT .. "/tests/fixtures/complex.prmtop")
+  assert_equal(molecule.n_atoms, 3)
+  assert_equal(#molecule.bonds, 1)
+  assert_equal(molecule:atom(1).symbol, "N")
+  assert_equal(molecule:atom(1).type, "N3")
+  assert_near(molecule:atom(1).charge, -0.4157, 1e-4)
+  local subset = chem.io.prmtop.read_molecule(
+    ROOT .. "/tests/fixtures/complex.prmtop", { selection = "index 1-2" })
+  assert_equal(subset.n_atoms, 2)
+  assert_equal(#subset.bonds, 1)
+end)
+
 test("inpcrd attaches coordinates to the topology", function()
   assert_equal(system:n_atoms(), 3)
   assert_equal(system:n_frames(), 1)

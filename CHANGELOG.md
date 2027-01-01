@@ -303,7 +303,10 @@ All notable changes to `lua-chem` are recorded here.
   writers and all frame boxes in GRO, with table validation;
 - `chem.analysis.distance_histogram(system, opts)`: pair-distance histogram
   across frames with selection, bin/cutoff, self-exclusion and minimum-image
-  options.
+  options;
+- topology reader molecule helpers: `chem.io.prmtop.read_molecule` and
+  `chem.io.top.read_molecule` convert topology-only files into `Molecule`s,
+  accepting `opts.selection`.
 
 ### Fixed
 

@@ -185,6 +185,12 @@ function PRMTOP.read(path, opts)
   return PRMTOP.parse(text, opts)
 end
 
+function PRMTOP.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_topology(PRMTOP.read(path, opts), opts)
+end
+
 -- Decoded sections by name, for parameter consumers such as chem.ff.
 local function decoded_sections(lines)
   local sections = section_map(lines)
