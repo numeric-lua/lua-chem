@@ -1345,13 +1345,10 @@ function A.pca(system, opts)
     local point = reference_frame[atom_index]
     reference_points[position] = { point[1], point[2], point[3] }
   end
-  local fit_reference_points
-  if opts.fit_indices ~= nil then
-    fit_reference_points = {}
-    for position, atom_index in ipairs(fit) do
-      local point = reference_frame[atom_index]
-      fit_reference_points[position] = { point[1], point[2], point[3] }
-    end
+  local fit_reference_points = {}
+  for position, atom_index in ipairs(fit) do
+    local point = reference_frame[atom_index]
+    fit_reference_points[position] = { point[1], point[2], point[3] }
   end
   local data = {}
   for frame_index = 1, n_frames do
@@ -1464,6 +1461,13 @@ function A.pca(system, opts)
     end
   end
 
+  local fit_reference = {}
+  for position, point in ipairs(fit_reference_points) do
+    fit_reference[3 * position - 2] = point[1]
+    fit_reference[3 * position - 1] = point[2]
+    fit_reference[3 * position] = point[3]
+  end
+
   return {
     eigenvalues = eigenvalues,
     eigenvectors = eigenvectors,
@@ -1475,9 +1479,163 @@ function A.pca(system, opts)
     n_components = count,
     reported = reported,
     fit_indices = fit,
+    fit_reference = fit_reference,
     align = align,
     reference = reference_index,
   }
+end
+
+local function validate_pca(pca, name)
+  if type(pca) ~= "table" or type(pca.eigenvectors) ~= "table" or
+     type(pca.mean) ~= "table" or type(pca.reported) ~= "table" then
+    error("chem.analysis: " .. name .. " needs a PCA result", 3)
+  end
+  if #pca.eigenvectors == 0 then
+    error("chem.analysis: " .. name .. " PCA result has no components", 3)
+  end
+end
+
+-- Project frames onto a PCA basis, aligning to the stored fit reference when
+-- the PCA was aligned.  Returns projections[frame][component] plus frames,
+-- n_components, reported, fit_indices and align metadata.
+function A.pca_project(system, pca, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: pca_project options must be a table", 3)
+  end
+  opts = opts or {}
+  validate_pca(pca, "pca_project")
+  local requested = opts.components or #pca.eigenvectors
+  if type(requested) ~= "number" or requested ~= math.floor(requested) or
+     requested < 1 then
+    error("chem.analysis: pca_project components must be a positive integer", 3)
+  end
+  local count = math.min(requested, #pca.eigenvectors)
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.analysis: pca_project needs at least one frame", 3)
+  end
+  local n_atoms = system:n_atoms()
+  for _, atom_index in ipairs(pca.reported) do
+    if type(atom_index) ~= "number" or atom_index < 1 or
+       atom_index > n_atoms then
+      error(string.format(
+        "chem.analysis: pca_project PC atom index %s is out of range",
+        tostring(atom_index)), 3)
+    end
+  end
+  local align = pca.align ~= false
+  local fit_reference_points
+  if align then
+    if type(pca.fit_reference) ~= "table" or
+       type(pca.fit_indices) ~= "table" then
+      error("chem.analysis: pca_project needs fit_reference for alignment", 3)
+    end
+    fit_reference_points = {}
+    for position, atom_index in ipairs(pca.fit_indices) do
+      if type(atom_index) ~= "number" or atom_index < 1 or
+         atom_index > n_atoms then
+        error(string.format(
+          "chem.analysis: pca_project fit atom index %s is out of range",
+          tostring(atom_index)), 3)
+      end
+      local base = 3 * position - 3
+      fit_reference_points[position] = {
+        pca.fit_reference[base + 1],
+        pca.fit_reference[base + 2],
+        pca.fit_reference[base + 3],
+      }
+    end
+  end
+  local dim = #pca.mean
+  local projections = {}
+  for frame_index = 1, n_frames do
+    local frame = system:frame(frame_index)
+    local points = frame
+    if align then
+      local fit_points = {}
+      for position, atom_index in ipairs(pca.fit_indices) do
+        local point = frame[atom_index]
+        fit_points[position] = { point[1], point[2], point[3] }
+      end
+      points = Measure.transform(frame,
+        Measure.superpose(fit_points, fit_reference_points))
+    end
+    local displacement = {}
+    for position, atom_index in ipairs(pca.reported) do
+      local point = points[atom_index]
+      local base = 3 * position - 3
+      displacement[base + 1] = point[1] - pca.mean[base + 1]
+      displacement[base + 2] = point[2] - pca.mean[base + 2]
+      displacement[base + 3] = point[3] - pca.mean[base + 3]
+    end
+    local scores = {}
+    for component = 1, count do
+      local eigenvector = pca.eigenvectors[component]
+      local score = 0
+      for coordinate = 1, dim do
+        score = score + displacement[coordinate] * eigenvector[coordinate]
+      end
+      scores[component] = score
+    end
+    projections[frame_index] = scores
+  end
+  projections.frames = n_frames
+  projections.n_components = count
+  projections.reported = pca.reported
+  projections.fit_indices = pca.fit_indices
+  projections.align = align
+  return projections
+end
+
+-- Reconstruct reported atom coordinates from a PCA result and one frame's
+-- projections (in the aligned basis).  Returns `{x, y, z}` points plus
+-- `frame`, `components` and `reported` metadata.
+function A.pca_reconstruct(pca, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.analysis: pca_reconstruct options must be a table", 3)
+  end
+  opts = opts or {}
+  validate_pca(pca, "pca_reconstruct")
+  if type(pca.projections) ~= "table" then
+    error("chem.analysis: pca_reconstruct needs a PCA result", 3)
+  end
+  local frame_index = opts.frame or 1
+  if type(frame_index) ~= "number" or
+     frame_index ~= math.floor(frame_index) or
+     frame_index < 1 or frame_index > #pca.projections then
+    error(string.format(
+      "chem.analysis: pca_reconstruct frame %s is out of range",
+      tostring(frame_index)), 3)
+  end
+  local requested = opts.components or #pca.eigenvectors
+  if type(requested) ~= "number" or requested ~= math.floor(requested) or
+     requested < 1 then
+    error("chem.analysis: pca_reconstruct components must be a positive integer",
+      3)
+  end
+  local count = math.min(requested, #pca.eigenvectors)
+  local dim = #pca.mean
+  local flat = {}
+  for coordinate = 1, dim do flat[coordinate] = pca.mean[coordinate] end
+  for component = 1, count do
+    local score = pca.projections[frame_index][component] or 0
+    local eigenvector = pca.eigenvectors[component]
+    for coordinate = 1, dim do
+      flat[coordinate] = flat[coordinate] +
+        score * eigenvector[coordinate]
+    end
+  end
+  local points = {}
+  for position = 1, #pca.reported do
+    local base = 3 * position - 3
+    points[position] = {
+      flat[base + 1], flat[base + 2], flat[base + 3],
+    }
+  end
+  points.frame = frame_index
+  points.components = count
+  points.reported = pca.reported
+  return points
 end
 
 -- Pairwise frame RMSD and hierarchical clustering.

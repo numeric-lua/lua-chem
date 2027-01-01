@@ -824,6 +824,8 @@ chem.analysis.pca(system, {
   align = true,              -- false uses raw coordinates
   components = 3,            -- capped to F-1 and 3*N
 })
+chem.analysis.pca_project(system, pca, { components = 2 })
+chem.analysis.pca_reconstruct(pca, { frame = 1, components = 2 })
 chem.analysis.cluster(system, 2.0, {
   selection = "name CA",
   fit_indices = { 1, 2, 3 }, -- optional separate superposition atoms
@@ -935,9 +937,15 @@ descending `eigenvalues` (variance in A^2), `eigenvectors` as flat 3*N
 displacement arrays, `projections[frame][component]` scores, flat `mean`
 coordinates, `variance_ratio` and `cumulative_variance_ratio` for the returned
 components, `total_variance` (trace of the frame Gram matrix), `n_components`,
-`reported`, `fit_indices`, `align` and `reference`; `opts.components`
+`reported`, `fit_indices`, `fit_reference` (flat fit-atom coordinates in the
+reference frame), `align` and `reference`; `opts.components`
 (default 3) is capped to `F-1` and `3*N`.  This Gram formulation is intended
-for modest frame counts.
+for modest frame counts.  `pca_project(system, pca [, opts])` projects frames
+onto the stored basis (aligning to `fit_reference` when the PCA was aligned)
+and returns `projections[frame][component]` plus `frames`, `n_components`,
+`reported`, `fit_indices` and `align`; `pca_reconstruct(pca [, opts])`
+returns `{x, y, z}` points for `opts.frame` (default 1) using at most
+`opts.components` modes, plus `frame`, `components` and `reported` metadata.
 
 `cluster` builds the same pairwise frame RMSD matrix (after Horn superposition
 unless `align = false`) and merges frames with hierarchical clustering while

@@ -347,7 +347,10 @@ All notable changes to `lua-chem` are recorded here.
 - SMARTS `vn` total-valence primitive including implicit hydrogens;
 - descriptor graph fractions: `ring_atom_fraction`,
   `aromatic_atom_fraction` and `heteroatom_fraction`, included in
-  `chem.descriptors.calculate`.
+  `chem.descriptors.calculate`;
+- `chem.analysis.pca_project(system, pca, opts)` and
+  `chem.analysis.pca_reconstruct(pca, opts)`: project/reconstruct coordinates
+  from a stored PCA basis, with `fit_reference` metadata on `pca` results.
 
 ### Fixed
 
