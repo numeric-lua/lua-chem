@@ -302,6 +302,7 @@ m.center_of_mass(points, masses [, indices])
 m.radius_of_gyration(points, masses [, indices])
 m.inertia_tensor(points [, masses [, indices]])
 m.principal_moments(points [, masses [, indices]])
+m.bounding_box(points [, indices])
 m.rmsd(a, b [, indices [, weights]])
 m.superpose(mobile, reference [, indices])
 m.plane(points [, indices])
@@ -313,6 +314,8 @@ m.degrees(radians)
 mass (unit masses when `masses` is omitted) with non-negative mass validation;
 `principal_moments` diagonalizes it and returns ascending `moments`,
 deterministic unit `axes`, and the same tensor/center/mass fields.
+`bounding_box` returns `{ min, max, center, size }` for all or selected
+points, validating non-empty selections and numeric coordinates.
 
 `plane` fits a least-squares plane through at least three points and returns
 `{ centroid, normal, rmsd, max_deviation }`; the normal is a unit vector with

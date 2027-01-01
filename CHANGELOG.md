@@ -323,7 +323,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.io.mol2.write_molecules(path, records [, opts])`: multi-block MOL2
   writer for molecules or `{ molecule, coords, title }` entries;
 - `chem.ss.assign_series(system, opts)`: per-frame secondary-structure
-  assignments with shared threshold and `n_frames` metadata.
+  assignments with shared threshold and `n_frames` metadata;
+- `Measure.bounding_box(points [, indices])`: axis-aligned extents with
+  `min`, `max`, `center` and `size` fields plus input/selection validation.
 
 ### Fixed
 

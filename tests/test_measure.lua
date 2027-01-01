@@ -176,6 +176,36 @@ test("inertia tensor and principal moments follow masses", function()
   end, "positive total mass")
 end)
 
+test("bounding_box computes extents and selection", function()
+  local points = { { 0, 1, 2 }, { 3, -1, 5 }, { 2, 4, -2 } }
+  local box = measure.bounding_box(points)
+  assert_near(box.min[1], 0, 1e-12)
+  assert_near(box.min[2], -1, 1e-12)
+  assert_near(box.min[3], -2, 1e-12)
+  assert_near(box.max[1], 3, 1e-12)
+  assert_near(box.max[2], 4, 1e-12)
+  assert_near(box.max[3], 5, 1e-12)
+  assert_near(box.center[1], 1.5, 1e-12)
+  assert_near(box.center[2], 1.5, 1e-12)
+  assert_near(box.center[3], 1.5, 1e-12)
+  assert_near(box.size[1], 3, 1e-12)
+  assert_near(box.size[2], 5, 1e-12)
+  assert_near(box.size[3], 7, 1e-12)
+
+  local subset = measure.bounding_box(points, { 1, 2 })
+  assert_near(subset.min[1], 0, 1e-12)
+  assert_near(subset.max[1], 3, 1e-12)
+  assert_near(subset.max[3], 5, 1e-12)
+
+  assert_error(function() measure.bounding_box(nil) end, "needs points")
+  assert_error(function() measure.bounding_box({}) end, "empty selection")
+  assert_error(function() measure.bounding_box(points, { 4 }) end,
+    "out of range")
+  assert_error(function()
+    measure.bounding_box({ { "x", 0, 0 } })
+  end, "numeric coordinates")
+end)
+
 test("System:transformed applies a fit without mutating the source", function()
   local source = chem.system({
     { name = "C1", element = "C" },

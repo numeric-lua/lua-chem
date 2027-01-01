@@ -515,4 +515,47 @@ function Measure.principal_moments(points, masses, indices)
   }
 end
 
+-- Axis-aligned bounding box: { min, max, center, size }.
+function Measure.bounding_box(points, indices)
+  if type(points) ~= "table" then
+    error("chem.measure: bounding_box needs points", 3)
+  end
+  local selected = {}
+  if indices then
+    for _, index in ipairs(indices) do
+      if type(points[index]) ~= "table" then
+        error(string.format(
+          "chem.measure: bounding_box point index %s is out of range",
+          tostring(index)), 3)
+      end
+      selected[#selected + 1] = index
+    end
+  else
+    for index = 1, #points do selected[index] = index end
+  end
+  if #selected == 0 then
+    error("chem.measure: bounding_box of an empty selection", 3)
+  end
+  local minx, miny, minz = math.huge, math.huge, math.huge
+  local maxx, maxy, maxz = -math.huge, -math.huge, -math.huge
+  for _, index in ipairs(selected) do
+    local point = points[index]
+    for axis = 1, 3 do
+      if type(point[axis]) ~= "number" or point[axis] ~= point[axis] then
+        error("chem.measure: bounding_box points must have numeric coordinates",
+          3)
+      end
+    end
+    minx, maxx = math.min(minx, point[1]), math.max(maxx, point[1])
+    miny, maxy = math.min(miny, point[2]), math.max(maxy, point[2])
+    minz, maxz = math.min(minz, point[3]), math.max(maxz, point[3])
+  end
+  return {
+    min = { minx, miny, minz },
+    max = { maxx, maxy, maxz },
+    center = { (minx + maxx) / 2, (miny + maxy) / 2, (minz + maxz) / 2 },
+    size = { maxx - minx, maxy - miny, maxz - minz },
+  }
+end
+
 return Measure
