@@ -285,6 +285,31 @@ function SS.assign_series(system, opts)
   return result
 end
 
+-- Counts and fractions of H/E/B/C assignments.  Returns
+-- { counts = {H,E,B,C}, fractions = {H,E,B,C}, total, segments }.
+function SS.summary(assignment)
+  if type(assignment) ~= "table" or type(assignment.residues) ~= "table" then
+    error("chem.ss: summary needs an assignment", 3)
+  end
+  local counts = { H = 0, E = 0, B = 0, C = 0 }
+  local total = 0
+  for _, letter in pairs(assignment.residues) do
+    counts[letter] = (counts[letter] or 0) + 1
+    total = total + 1
+  end
+  local fractions = {}
+  for letter, count in pairs(counts) do
+    fractions[letter] = total > 0 and count / total or 0
+  end
+  return {
+    counts = counts,
+    fractions = fractions,
+    total = total,
+    segments = type(assignment.segments) == "table" and
+      #assignment.segments or 0,
+  }
+end
+
 -- Convenience: structure letter for one residue index.
 function SS.of(assignment, residue_index)
   return assignment.residues[residue_index] or "C"

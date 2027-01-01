@@ -129,6 +129,27 @@ test("assign_series assigns every frame with metadata", function()
   end, "threshold")
 end)
 
+test("summary counts and fractions of structure classes", function()
+  local summary = chem.ss.summary(assignment)
+  assert_equal(summary.total, 12)
+  assert_equal(summary.counts.H, 10)
+  assert_equal(summary.counts.C, 2)
+  assert_equal(summary.counts.E, 0)
+  assert_equal(summary.counts.B, 0)
+  assert_near(summary.fractions.H, 10 / 12, 1e-9)
+  assert_near(summary.fractions.C, 2 / 12, 1e-9)
+  assert_equal(summary.segments, 3)
+  local coil = chem.ss.assign(
+    chem.load(ROOT .. "/tests/fixtures/alanine.pdb"))
+  local coil_summary = chem.ss.summary(coil)
+  assert_equal(coil_summary.counts.C, 3)
+  assert_near(coil_summary.fractions.C, 1, 1e-9)
+  assert_error(function() chem.ss.summary(nil) end,
+    "needs an assignment")
+  assert_error(function() chem.ss.summary({}) end,
+    "needs an assignment")
+end)
+
 test("no hydrogen bonds means coil", function()
   local structure = chem.load(ROOT .. "/tests/fixtures/alanine.pdb")
   local coil = chem.ss.assign(structure)

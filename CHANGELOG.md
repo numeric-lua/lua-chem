@@ -356,7 +356,9 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:ring_bonds()` and `Molecule:is_bond_in_ring(i, j)` expose unique
   ring-edge queries;
 - `chem.analysis.cluster_silhouette(result)`: per-frame silhouette scores
-  with mean/frame/cluster metadata.
+  with mean/frame/cluster metadata;
+- `chem.ss.summary(assignment)`: H/E/B/C counts, fractions, total residues
+  and segment count.
 
 ### Fixed
 
