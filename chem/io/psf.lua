@@ -181,4 +181,42 @@ function PSF.write(path, target, opts)
   return path
 end
 
+function PSF.read_molecule(path, opts)
+  opts = opts or {}
+  local Molecule = require("chem.molecule")
+  return Molecule.from_topology(PSF.read(path, opts), opts)
+end
+
+-- Write a Molecule as PSF topology (no coordinates).  Atom names use
+-- symbol+index, residue MOL/chain SYS, and bond orders are not representable.
+function PSF.write_molecule(path, molecule, opts)
+  opts = opts or {}
+  if type(molecule) ~= "table" or not molecule.atoms then
+    error("chem.io.psf: write_molecule needs a Molecule", 3)
+  end
+  if (molecule.n_atoms or 0) == 0 then
+    error("chem.io.psf: molecule has no atoms", 3)
+  end
+  local topology = Structure.Topology.new({
+    title = opts.title or molecule.name or "molecule",
+  })
+  for index = 1, molecule.n_atoms do
+    local atom = molecule:atom(index)
+    topology:add_atom({
+      name = atom.symbol .. index,
+      element = atom.element,
+      residue_name = "MOL",
+      chain = "SYS",
+      resseq = 1,
+      charge = atom.charge,
+      type = atom.type or atom.symbol,
+      hetero = true,
+    })
+  end
+  for _, bond in ipairs(molecule.bonds) do
+    topology:add_bond(bond.i, bond.j, bond.order)
+  end
+  return PSF.write(path, topology, opts)
+end
+
 return PSF

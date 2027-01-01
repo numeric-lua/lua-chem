@@ -294,7 +294,9 @@ All notable changes to `lua-chem` are recorded here.
   frame contact occupancy matrix with selection, self-exclusion and
   minimum-image options;
 - `chem.from_topology(topology, opts)`/`chem.molecule.from_topology`: convert
-  a Topology directly to a Molecule with optional selection.
+  a Topology directly to a Molecule with optional selection;
+- PSF molecule helpers: `chem.io.psf.read_molecule` and `write_molecule`
+  convert topology-only PSF data, preserving types, charges and bonds.
 
 ### Fixed
 

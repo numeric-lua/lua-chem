@@ -92,3 +92,30 @@ test("PSF writer accepts Systems and validates input", function()
   assert_equal(plain.n_atoms, 1)
   assert_equal(plain:atom(1).chain, "SYS")
 end)
+
+test("PSF molecule helpers round-trip topology attributes", function()
+  local molecule = chem.from_smiles("CCO")
+  molecule:atom(1).type = "CT1"
+  molecule:atom(3).charge = -1
+  local path = os.tmpname() .. ".psf"
+  local returned = chem.io.psf.write_molecule(path, molecule,
+    { title = "ethanol" })
+  assert_equal(returned, path)
+  local copy = chem.io.psf.read_molecule(path)
+  os.remove(path)
+  assert_equal(copy.n_atoms, 3)
+  assert_equal(copy.name, "ethanol")
+  assert_equal(#copy.bonds, 2)
+  assert_equal(copy:atom(1).symbol, "C")
+  assert_equal(copy:atom(3).symbol, "O")
+  assert_equal(copy:atom(1).type, "CT1")
+  assert_near(copy:atom(3).charge, -1, 1e-9)
+  assert_near(copy:charge(), -1, 1e-9)
+
+  assert_error(function()
+    chem.io.psf.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.psf.write_molecule(path, nil)
+  end, "needs a Molecule")
+end)

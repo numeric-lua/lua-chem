@@ -132,7 +132,9 @@ system has more than one frame.  The PSF writer (`chem.io.psf.write`, also
 via `chem.save`) accepts a `Topology` or a `System` and writes `!NTITLE`,
 `!NATOM` and `!NBOND` sections with 4-character segid/residue/name/type
 fields, charge/mass columns and empty angle/dihedral sections; coordinates are
-not stored.  Unknown writer formats raise `chem.save: no writer for ...` with
+not stored.  `chem.io.psf.read_molecule` and `write_molecule(path, molecule
+[, opts])` convert between PSF topology and a `Molecule`, preserving atom
+types, charges and bonds (PSF has no bond orders).  Unknown writer formats raise `chem.save: no writer for ...` with
 the supported list.
 
 ## System
