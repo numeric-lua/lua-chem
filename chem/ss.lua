@@ -256,6 +256,35 @@ function SS.assign(system, opts)
   }
 end
 
+-- Secondary structure assignment for every frame.  Returns an array of
+-- assignment tables with `n_frames` and `threshold` metadata.
+function SS.assign_series(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.ss: assign_series options must be a table", 3)
+  end
+  opts = opts or {}
+  local n_frames = system:n_frames()
+  if n_frames == 0 then
+    error("chem.ss: assign_series needs at least one frame", 3)
+  end
+  local threshold = opts.threshold or HBOND_THRESHOLD
+  if type(threshold) ~= "number" or threshold ~= threshold then
+    error("chem.ss: assign threshold must be a number", 3)
+  end
+  local result = {}
+  for frame_index = 1, n_frames do
+    local frame_opts = {}
+    for key, value in pairs(opts) do
+      if key ~= "frame" then frame_opts[key] = value end
+    end
+    frame_opts.frame = frame_index
+    result[frame_index] = SS.assign(system, frame_opts)
+  end
+  result.n_frames = n_frames
+  result.threshold = threshold
+  return result
+end
+
 -- Convenience: structure letter for one residue index.
 function SS.of(assignment, residue_index)
   return assignment.residues[residue_index] or "C"

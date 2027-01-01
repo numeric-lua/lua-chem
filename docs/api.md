@@ -566,6 +566,7 @@ assignment.string        -- "CHHHHHHHHC..."
 assignment.residues      -- residue index -> "H" | "E" | "B" | "C"
 assignment.segments      -- {structure, start, finish}
 assignment.bonds         -- donor residue -> acceptor residue -> energy
+chem.ss.assign_series(system, { threshold = -0.5 }) -- one per frame
 chem.ss.of(assignment, 12)                       -- letter, "C" when unassigned
 chem.ss.hbond_energy(system, frame, residues, donor, acceptor)
 ```
@@ -574,7 +575,9 @@ Hydrogen positions are taken from the structure when present, otherwise
 placed from the sp2 geometry of the nitrogen: opposite the bisector of the
 N-C(previous) and N-CA bonds.  `opts.threshold` sets the hydrogen-bond energy
 cutoff in kcal/mol (default -0.5; non-numeric values raise `chem.ss:`
-errors).  i -> i+4 bonds mark an alpha helix; mutual or
+errors).  `assign_series` evaluates every frame with the same threshold and
+returns an array of assignments with `n_frames`/`threshold` metadata.
+i -> i+4 bonds mark an alpha helix; mutual or
 parallel non-local bridges form ladders (`E`) or isolated bridges (`B`);
 everything else is coil.  On the real 1U19 structure this gives 57% helix and
 eight isolated bridges; 1CRN gives helices 7-18 and 23-30 plus four bridges.

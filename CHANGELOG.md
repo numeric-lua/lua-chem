@@ -321,7 +321,9 @@ All notable changes to `lua-chem` are recorded here.
   inertia tensor and deterministic principal moments/axes with mass and
   selection validation;
 - `chem.io.mol2.write_molecules(path, records [, opts])`: multi-block MOL2
-  writer for molecules or `{ molecule, coords, title }` entries.
+  writer for molecules or `{ molecule, coords, title }` entries;
+- `chem.ss.assign_series(system, opts)`: per-frame secondary-structure
+  assignments with shared threshold and `n_frames` metadata.
 
 ### Fixed
 
