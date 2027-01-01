@@ -212,18 +212,7 @@ local function write_properties(handle, properties)
   end
 end
 
--- Write a Molecule (not a System) as one SDF record.  Coordinates default to
--- chem.layout.compute(molecule); a third coordinate is written when present
--- (otherwise z defaults to 0 for 2-D layout tables).
-function SDF.write_molecule(path, molecule, coords, opts)
-  opts = opts or {}
-  if not coords then
-    coords = require("chem.layout").compute(molecule)
-  end
-  local handle, open_error = io.open(path, "wb")
-  if not handle then
-    error("chem.io.sdf: cannot write " .. path .. ": " .. tostring(open_error), 3)
-  end
+local function write_record(handle, molecule, coords, opts)
   handle:write((opts.name or molecule.name or "molecule"):gsub("\n", " "), "\n")
   handle:write("  lua-chem\n\n")
   handle:write(string.format("%3d%3d  0  0  0  0  0  0  0  0999 V2000\n",
@@ -247,6 +236,67 @@ function SDF.write_molecule(path, molecule, coords, opts)
   handle:write("M  END\n")
   write_properties(handle, opts.properties or molecule.properties)
   handle:write("$$$$\n")
+end
+
+-- Write a Molecule (not a System) as one SDF record.  Coordinates default to
+-- chem.layout.compute(molecule); a third coordinate is written when present
+-- (otherwise z defaults to 0 for 2-D layout tables).
+function SDF.write_molecule(path, molecule, coords, opts)
+  opts = opts or {}
+  if not coords then
+    coords = require("chem.layout").compute(molecule)
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.sdf: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  write_record(handle, molecule, coords, opts)
+  handle:close()
+  return path
+end
+
+local function record_molecule(item)
+  if type(item) ~= "table" then return nil end
+  if type(item.molecule) == "table" then return item.molecule end
+  if type(item.atoms) == "table" then return item end
+  return nil
+end
+
+-- Write a list of Molecules (or { molecule, coords, title, properties }
+-- records) as appended SDF records.
+function SDF.write_molecules(path, records, opts)
+  opts = opts or {}
+  if type(records) ~= "table" then
+    error("chem.io.sdf: write_molecules needs a list", 3)
+  end
+  if #records == 0 then
+    error("chem.io.sdf: write_molecules needs a non-empty list", 3)
+  end
+  for index, item in ipairs(records) do
+    local molecule = record_molecule(item)
+    if not molecule then
+      error(string.format(
+        "chem.io.sdf: record %d needs a Molecule", index), 3)
+    end
+  end
+  local handle, open_error = io.open(path, "wb")
+  if not handle then
+    error("chem.io.sdf: cannot write " .. path .. ": " .. tostring(open_error), 3)
+  end
+  for _, item in ipairs(records) do
+    local molecule = record_molecule(item)
+    local coords, record_opts = nil, {}
+    for key, value in pairs(opts) do record_opts[key] = value end
+    if type(item.molecule) == "table" then
+      coords = item.coords
+      if item.title ~= nil then record_opts.name = item.title end
+      if item.properties ~= nil then record_opts.properties = item.properties end
+    end
+    if coords == nil then
+      coords = require("chem.layout").compute(molecule)
+    end
+    write_record(handle, molecule, coords, record_opts)
+  end
   handle:close()
   return path
 end

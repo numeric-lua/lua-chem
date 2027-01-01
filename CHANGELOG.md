@@ -308,7 +308,9 @@ All notable changes to `lua-chem` are recorded here.
   `chem.io.top.read_molecule` convert topology-only files into `Molecule`s,
   accepting `opts.selection`;
 - selection box context: `System:select` passes the first frame's box to
-  `within image`, and `chem.selection.select` accepts an optional box argument.
+  `within image`, and `chem.selection.select` accepts an optional box argument;
+- `chem.io.sdf.write_molecules(path, records [, opts])`: multi-record SDF
+  writer for molecules or `{ molecule, coords, title, properties }` entries.
 
 ### Fixed
 

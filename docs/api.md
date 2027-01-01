@@ -126,7 +126,10 @@ frame with 3-D coordinates, bond order 4 for aromatic/order-1.5 bonds and
 `M  CHG` lines; the reader maps SDF bond order 4 back to order 1.5.  Writers
 also emit `opts.properties`, `topology.properties` or (for molecules)
 `molecule.properties` as SDF property blocks after `M  END`, sorted by key.
-The existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature.  The
+The existing `chem.io.sdf.write_molecule` keeps its 2-D Molecule signature;
+`chem.io.sdf.write_molecules(path, records [, opts])` appends multiple
+records, where each item is a `Molecule` or
+`{ molecule, coords, title, properties }`.  The
 inpcrd writer emits a title, NATOM (plus optional time from
 `system.times[frame]`/`opts.time`), 6F12.7 coordinates and an optional 3- or
 6-value box; it stores a single frame and requires `opts.frame` when the

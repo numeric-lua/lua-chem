@@ -155,6 +155,34 @@ test("SDF property blocks round-trip on Systems and Molecules", function()
   assert_equal(carrying_back.properties.NAME, "ethanol")
 end)
 
+test("SDF write_molecules writes multiple records with metadata", function()
+  local benzene = chem.from_smiles("c1ccccc1")
+  local ethanol = chem.from_smiles("CCO")
+  local path = os.tmpname() .. ".sdf"
+  local returned = chem.io.sdf.write_molecules(path, {
+    { molecule = benzene, title = "benzene", properties = { ID = "1" } },
+    ethanol,
+  })
+  assert_equal(returned, path)
+  local all = chem.io.sdf.read_molecules(path)
+  os.remove(path)
+  assert_equal(#all, 2)
+  assert_equal(all[1].name, "benzene")
+  assert_equal(all[1]:formula(), "C6H6")
+  assert_equal(all[1].properties.ID, "1")
+  assert_equal(all[2]:formula(), "C2H6O")
+
+  assert_error(function()
+    chem.io.sdf.write_molecules(path, {})
+  end, "non%-empty")
+  assert_error(function()
+    chem.io.sdf.write_molecules(path, "bad")
+  end, "list")
+  assert_error(function()
+    chem.io.sdf.write_molecules(path, { benzene, {} })
+  end, "record 2")
+end)
+
 test("SDF molecule helpers preserve 3-D coordinates and aromaticity", function()
   local benzene = chem.from_smiles("c1ccccc1")
   local coords = {}
