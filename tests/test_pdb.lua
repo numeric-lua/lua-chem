@@ -36,6 +36,34 @@ test("PDB CONECT records become bonds", function()
   assert_true(pairs_seen["7-10"] or pairs_seen["10-7"])
 end)
 
+test("PDB CONECT repetitions preserve integer bond orders", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+    { name = "C3", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 } })
+  source.topology:add_bond(1, 2, 2)
+  source.topology:add_bond(2, 3, 3)
+  local path = os.tmpname() .. ".pdb"
+  chem.save(path, source)
+  local copy = chem.load(path)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+  os.remove(path)
+  assert_equal(#copy.topology.bonds, 2)
+  assert_near(copy.topology.bonds[1].order, 2, 1e-9)
+  assert_near(copy.topology.bonds[2].order, 3, 1e-9)
+  assert_equal(select(2, text:gsub("CONECT", "")), 5)
+
+  local bidirectional = chem.parse(
+    "ATOM      1  C1  MOL A   1       0.000   0.000   0.000  1.00  0.00           C  \n" ..
+    "ATOM      2  C2  MOL A   1       1.000   0.000   0.000  1.00  0.00           C  \n" ..
+    "CONECT    1    2\nCONECT    2    1\nEND\n", "pdb")
+  assert_equal(#bidirectional.topology.bonds, 1)
+  assert_near(bidirectional.topology.bonds[1].order, 1, 1e-9)
+end)
+
 test("geometry from parsed coordinates", function()
   assert_near(system:distance(2, 7), 3.786819, 1e-5)
   assert_near(chem.measure.degrees(system:angle(1, 2, 3)), 133.264295, 1e-4)

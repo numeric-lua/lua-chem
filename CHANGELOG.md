@@ -350,7 +350,9 @@ All notable changes to `lua-chem` are recorded here.
   `chem.descriptors.calculate`;
 - `chem.analysis.pca_project(system, pca, opts)` and
   `chem.analysis.pca_reconstruct(pca, opts)`: project/reconstruct coordinates
-  from a stored PCA basis, with `fit_reference` metadata on `pca` results.
+  from a stored PCA basis, with `fit_reference` metadata on `pca` results;
+- PDB `CONECT` repeated records encode/read integer bond orders 2 and 3,
+  counting the larger directed multiplicity per pair.
 
 ### Fixed
 

@@ -51,7 +51,8 @@ function PDB.parse(text, opts)
   local topology = Structure.Topology.new({ format = "pdb", source = opts.source })
   local frames = {}
   local serial_to_index = {}
-  local conect = {}
+  local conect_dirs = {}
+  local conect_order = {}
   local titles = {}
   local remarks = {}
   local current = nil
@@ -136,7 +137,16 @@ function PDB.parse(text, opts)
         if value then serials[#serials + 1] = value end
       end
       for i = 2, #serials do
-        conect[#conect + 1] = { serials[1], serials[i] }
+        local first, second = serials[1], serials[i]
+        if first ~= second then
+          local key = first .. ":" .. second
+          if not conect_dirs[key] then
+            conect_dirs[key] = 1
+            conect_order[#conect_order + 1] = { first, second }
+          else
+            conect_dirs[key] = conect_dirs[key] + 1
+          end
+        end
       end
     elseif record == "CRYST1" then
       local a = number_or_nil(line:sub(7, 15))
@@ -163,10 +173,21 @@ function PDB.parse(text, opts)
     error("chem.io.pdb: no ATOM or HETATM records found", 3)
   end
 
-  for _, pair in ipairs(conect) do
-    local i, j = serial_to_index[pair[1]], serial_to_index[pair[2]]
-    if i and j then
-      topology:add_bond(i, j)
+  local seen_conect = {}
+  for _, pair in ipairs(conect_order) do
+    local low, high = pair[1], pair[2]
+    if low > high then low, high = high, low end
+    local key = low .. ":" .. high
+    if not seen_conect[key] then
+      local forward = conect_dirs[low .. ":" .. high] or 0
+      local reverse = conect_dirs[high .. ":" .. low] or 0
+      local order = math.max(forward, reverse)
+      if order < 1 then order = 1 end
+      local i, j = serial_to_index[low], serial_to_index[high]
+      if i and j then
+        topology:add_bond(i, j, order)
+      end
+      seen_conect[key] = true
     end
   end
 
@@ -309,7 +330,12 @@ function PDB.write(path, system, opts)
   end
 
   for _, bond in ipairs(topology.bonds) do
-    handle:write(string.format("CONECT%5d%5d\n", bond.i, bond.j))
+    local repetitions = 1
+    if bond.order == 2 then repetitions = 2
+    elseif bond.order == 3 then repetitions = 3 end
+    for _ = 1, repetitions do
+      handle:write(string.format("CONECT%5d%5d\n", bond.i, bond.j))
+    end
   end
   handle:write("END\n")
   handle:close()

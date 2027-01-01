@@ -72,7 +72,10 @@ chem.save("trajectory", system, { format = "xyz" })
 The PDB writer keeps atoms, bonds, the unit cell, the title, `HEADER` text and
 `REMARK` lines, preserves insertion code, altloc, occupancy, B-factor, segid,
 element and formal charge columns, emits `TER` records between chains and
-rejects systems without atoms or frames.  `opts.title`, `opts.header` and
+rejects systems without atoms or frames.  Integer bond orders 2 and 3 are
+written as repeated `CONECT` records and read back by counting the larger
+directed multiplicity of the pair (so a single bond written in both directions
+still reads as order 1).  `opts.title`, `opts.header` and
 `opts.remarks` override the topology metadata for that write; non-list
 `opts.remarks` raises a `chem.io.pdb:` error.  Long titles are wrapped across
 multiple `TITLE` records at word boundaries (70-column text width), so they
