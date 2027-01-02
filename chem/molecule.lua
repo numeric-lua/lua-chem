@@ -658,6 +658,29 @@ function Molecule:hydrogen_bond_acceptors()
   return count
 end
 
+function Molecule:hydrogen_bond_donor_atoms()
+  local result = {}
+  for i = 1, self.n_atoms do
+    local symbol = self.atoms[i].symbol
+    if (symbol == "N" or symbol == "O") and
+       self:hydrogen_count(i) > 0 then
+      result[#result + 1] = i
+    end
+  end
+  return result
+end
+
+function Molecule:hydrogen_bond_acceptor_atoms()
+  local result = {}
+  for i = 1, self.n_atoms do
+    local symbol = self.atoms[i].symbol
+    if symbol == "N" or symbol == "O" then
+      result[#result + 1] = i
+    end
+  end
+  return result
+end
+
 function Molecule:heavy_atoms()
   local count = 0
   for i = 1, self.n_atoms do

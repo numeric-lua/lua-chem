@@ -396,6 +396,7 @@ mol:add_hydrogens()            -- copy with explicit H atoms
 mol:remove_hydrogens()         -- copy without explicit H atoms
 mol:rotatable_bonds()
 mol:hydrogen_bond_donors(), mol:hydrogen_bond_acceptors()
+mol:hydrogen_bond_donor_atoms(), mol:hydrogen_bond_acceptor_atoms()
 mol:components(), mol:charge(), mol:heavy_atoms()
 mol:to_smiles()
 ```
@@ -451,6 +452,9 @@ the parent atoms get `explicit_hydrogens = 0` so `formula` and
 `remove_hydrogens` returns a copy with explicit H atoms and their bonds
 removed; parent hydrogen counts are restored so formula, molecular weight,
 charge and isotopes match the input, including charged bracket atoms.
+`hydrogen_bond_donor_atoms()` and `hydrogen_bond_acceptor_atoms()` return
+sorted 1-based atom-index lists using the same Lipinski N/O rules as the count
+helpers.
 
 Fingerprints and descriptors:
 

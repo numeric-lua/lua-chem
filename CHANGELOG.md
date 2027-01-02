@@ -366,7 +366,10 @@ All notable changes to `lua-chem` are recorded here.
 - descriptor bond fractions: `ring_bond_fraction` and
   `aromatic_bond_fraction`, included in `chem.descriptors.calculate`;
 - mmCIF `_struct_conn.conn_type_id` is preserved on bonds as `bond.conn_type`
-  (`covale`/`disulf`) and copied by topology subset/clone.
+  (`covale`/`disulf`) and copied by topology subset/clone;
+- `Molecule:hydrogen_bond_donor_atoms()` and
+  `hydrogen_bond_acceptor_atoms()` return sorted atom-index lists matching the
+  donor/acceptor counts.
 
 ### Fixed
 
