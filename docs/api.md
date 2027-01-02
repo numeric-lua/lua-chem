@@ -903,7 +903,8 @@ and must be non-empty; `hbond_occupancy` forwards it.  It returns
 `frame`, `cutoff` and `min_angle_degrees` metadata.  `hbond_occupancy`
 evaluates every frame with the same geometry options and aggregates each
 donor-hydrogen-acceptor triple into `{ donor, hydrogen, acceptor, frames,
-frequency, first_frame, min_distance, max_distance, min_angle, max_angle }`
+frequency, first_frame, min_distance, max_distance, mean_distance,
+min_angle, max_angle, mean_angle }`
 entries ordered by first appearance, plus `frames`, `cutoff` and
 `min_angle_degrees` metadata.
 `distance_series`, `angle_series` and `dihedral_series`

@@ -358,7 +358,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.cluster_silhouette(result)`: per-frame silhouette scores
   with mean/frame/cluster metadata;
 - `chem.ss.summary(assignment)`: H/E/B/C counts, fractions, total residues
-  and segment count.
+  and segment count;
+- `chem.analysis.hbond_occupancy`: entries now include `mean_distance` and
+  `mean_angle` over observed frames.
 
 ### Fixed
 

@@ -875,6 +875,7 @@ function A.hbond_occupancy(system, opts)
     if key ~= "frame" then frame_opts[key] = value end
   end
   local entries, order = {}, {}
+  local distance_sums, angle_sums = {}, {}
   for frame_index = 1, n_frames do
     frame_opts.frame = frame_index
     local found = A.hbond_pairs(system, frame_opts)
@@ -896,8 +897,12 @@ function A.hbond_occupancy(system, opts)
         }
         entries[key] = entry
         order[#order + 1] = entry
+        distance_sums[key] = 0
+        angle_sums[key] = 0
       end
       entry.frames = entry.frames + 1
+      distance_sums[key] = distance_sums[key] + item.distance
+      angle_sums[key] = angle_sums[key] + item.angle
       if item.distance < entry.min_distance then
         entry.min_distance = item.distance
       end
@@ -908,7 +913,12 @@ function A.hbond_occupancy(system, opts)
       if item.angle > entry.max_angle then entry.max_angle = item.angle end
     end
   end
-  for _, entry in ipairs(order) do entry.frequency = entry.frames / n_frames end
+  for _, entry in ipairs(order) do
+    local key = entry.donor .. ":" .. entry.hydrogen .. ":" .. entry.acceptor
+    entry.frequency = entry.frames / n_frames
+    entry.mean_distance = distance_sums[key] / entry.frames
+    entry.mean_angle = angle_sums[key] / entry.frames
+  end
   order.frames = n_frames
   order.cutoff = opts.cutoff or 2.5
   order.min_angle_degrees = opts.min_angle_degrees or 120
