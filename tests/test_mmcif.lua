@@ -180,6 +180,28 @@ test("mmCIF multi-block helpers preserve independent molecules", function()
   end, "record 2")
 end)
 
+test("mmCIF preserves _struct_conn conn_type_id", function()
+  local source = chem.system({
+    { name = "SG1", element = "S", residue_name = "CYS", chain = "A",
+      resseq = 1 },
+    { name = "SG2", element = "S", residue_name = "CYS", chain = "A",
+      resseq = 2 },
+  }, { { 0, 0, 0 }, { 2, 0, 0 } })
+  local bond = source.topology:add_bond(1, 2)
+  bond.conn_type = "disulf"
+  local path = os.tmpname() .. ".cif"
+  chem.save(path, source)
+  local handle = assert(io.open(path, "rb"))
+  local text = handle:read("*a")
+  handle:close()
+  local copy = chem.load(path)
+  os.remove(path)
+  assert_equal(copy.topology.bonds[1].conn_type, "disulf")
+  assert_true(text:find("disulf", 1, true) ~= nil)
+  assert_near(copy.topology.bonds[1].order, 1, 1e-9)
+  assert_equal(source.topology:clone().bonds[1].conn_type, "disulf")
+end)
+
 test("mmCIF altloc option selects the kept conformer", function()
   local custom = chem.system({
     { name = "N", element = "N", residue_name = "ALA", chain = "A",

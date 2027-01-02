@@ -118,8 +118,9 @@ raises `chem.io.<format>:` validation errors.
 The mmCIF writer emits `_struct.title`, `_cell`, an `_atom_site` loop with
 author and label identifiers, formal charges (`_atom_site.pdbx_formal_charge`)
 and `_struct_conn` covalent links with `pdbx_value_order` (`sing`, `doub`,
-`trip`, `arom`), so models, unit cell, title, charges and bond orders
-round-trip through the reader.  `chem.io.mmcif.read_molecule` and
+`trip`, `arom`) and `conn_type_id` (`covale`/`disulf`, exposed as
+`bond.conn_type`), so models, unit cell, title, charges, bond orders and
+connection kinds round-trip through the reader.  `chem.io.mmcif.read_molecule` and
 `write_molecule(path, molecule [, coords, opts])` convert the first frame and
 preserve charges/bond orders, using layout coordinates by default.
 `chem.io.mmcif.parse_all`/`read_all` parse independent `data_` blocks into

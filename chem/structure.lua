@@ -300,7 +300,8 @@ function Topology:subset(indices)
   for _, bond in ipairs(self.bonds) do
     local i, j = map[bond.i], map[bond.j]
     if i and j then
-      copy:add_bond(i, j, bond.order)
+      local added = copy:add_bond(i, j, bond.order)
+      if added and bond.conn_type then added.conn_type = bond.conn_type end
     end
   end
   return copy

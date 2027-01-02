@@ -279,7 +279,10 @@ function CIF.parse(text, opts)
           elseif lower == "arom" or lower == "1.5" then order = 1.5
           end
         end
-        if i and j then topology:add_bond(i, j, order) end
+        if i and j then
+          local bond = topology:add_bond(i, j, order)
+          if bond then bond.conn_type = kind end
+        end
       end
     end
   end
@@ -483,7 +486,7 @@ local function write_system(handle, system, opts, block_name)
       local second = topology.atoms[bond.j]
       if first and second then
         local row = {
-          "covale",
+          bond.conn_type or "covale",
           quote(first.chain or ""),
           tostring(first.resseq or first.residue_index or 1),
           quote(first.name or first.symbol or "X"),

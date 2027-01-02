@@ -364,7 +364,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.ss.summary_series(series)`: per-frame summaries with mean fractions
   and `n_frames`/`threshold` metadata;
 - descriptor bond fractions: `ring_bond_fraction` and
-  `aromatic_bond_fraction`, included in `chem.descriptors.calculate`.
+  `aromatic_bond_fraction`, included in `chem.descriptors.calculate`;
+- mmCIF `_struct_conn.conn_type_id` is preserved on bonds as `bond.conn_type`
+  (`covale`/`disulf`) and copied by topology subset/clone.
 
 ### Fixed
 
