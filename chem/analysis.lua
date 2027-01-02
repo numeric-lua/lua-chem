@@ -1660,7 +1660,9 @@ end
 --   opts.linkage      "average" (UPGMA, default), "single" or "complete"
 --
 -- Returns { clusters, assignment, representatives, n_clusters, cutoff,
--- linkage, reported, fit_indices, rmsd }.  Clusters are sorted lists of
+-- linkage, reported, fit_indices, rmsd, merges }.  `merges` records each
+-- accepted merge as { left, right, distance, size } in merge order.
+-- Clusters are sorted lists of
 -- 1-based frame indices ordered by their first frame; `assignment[frame]` is
 -- the 1-based cluster index and `representatives[cluster]` is the medoid
 -- frame (lowest mean intra-cluster RMSD, ties broken by the lowest frame
@@ -1702,6 +1704,7 @@ function A.cluster(system, cutoff, opts)
 
   local active = {}
   for frame_index = 1, n_frames do active[frame_index] = { frame_index } end
+  local merges = {}
 
   while #active > 1 do
     local best_i, best_j, best_distance
@@ -1739,6 +1742,15 @@ function A.cluster(system, cutoff, opts)
     end
     if not best_distance or best_distance > cutoff then break end
     local target, source = active[best_i], active[best_j]
+    local left, right = {}, {}
+    for _, member in ipairs(target) do left[#left + 1] = member end
+    for _, member in ipairs(source) do right[#right + 1] = member end
+    merges[#merges + 1] = {
+      left = left,
+      right = right,
+      distance = best_distance,
+      size = #left + #right,
+    }
     for _, member in ipairs(source) do target[#target + 1] = member end
     table.sort(target)
     table.remove(active, best_j)
@@ -1775,6 +1787,7 @@ function A.cluster(system, cutoff, opts)
     reported = reported,
     fit_indices = fit,
     rmsd = matrix,
+    merges = merges,
   }
 end
 

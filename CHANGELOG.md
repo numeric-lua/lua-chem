@@ -378,7 +378,9 @@ All notable changes to `lua-chem` are recorded here.
 - `Molecule:aromatic_ring_sizes()` and
   `chem.descriptors.aromatic_ring_sizes`, also included in `calculate`;
 - `Fingerprint.path` rejects non-table options with a `chem.fingerprint:`
-  error instead of silently treating them as defaults.
+  error instead of silently treating them as defaults;
+- `chem.analysis.cluster` returns `merges` with accepted merge left/right
+  members, linkage distance and merged size.
 
 ### Fixed
 
