@@ -362,7 +362,9 @@ All notable changes to `lua-chem` are recorded here.
 - `chem.analysis.hbond_occupancy`: entries now include `mean_distance` and
   `mean_angle` over observed frames;
 - `chem.ss.summary_series(series)`: per-frame summaries with mean fractions
-  and `n_frames`/`threshold` metadata.
+  and `n_frames`/`threshold` metadata;
+- descriptor bond fractions: `ring_bond_fraction` and
+  `aromatic_bond_fraction`, included in `chem.descriptors.calculate`.
 
 ### Fixed
 

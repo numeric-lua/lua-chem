@@ -467,21 +467,25 @@ local d = chem.descriptors.calculate(mol)
 -- formula, molecular_weight, heavy_atoms, hydrogens, charge, rings,
 -- ring_sizes, aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba,
 -- components, element_counts, heteroatoms, ring_atom_fraction,
--- aromatic_atom_fraction, heteroatom_fraction, bond_counts
+-- aromatic_atom_fraction, heteroatom_fraction, ring_bond_fraction,
+-- aromatic_bond_fraction, bond_counts
 chem.descriptors.element_counts(mol)  -- symbol -> count (includes implicit H)
 chem.descriptors.ring_sizes(mol)      -- sorted ring sizes
 chem.descriptors.bond_counts(mol)     -- single/double/triple/aromatic/total
 chem.descriptors.ring_atom_fraction(mol)
 chem.descriptors.aromatic_atom_fraction(mol)
 chem.descriptors.heteroatom_fraction(mol)
+chem.descriptors.ring_bond_fraction(mol)
+chem.descriptors.aromatic_bond_fraction(mol)
 chem.descriptors.lipinski(mol)  -- MW/HBD/HBA rule, `pass`, `descriptors`,
                                 -- `violations`
 ```
 
 `ring_atom_fraction`, `aromatic_atom_fraction` and `heteroatom_fraction`
 return heavy-atom fractions (0 when there are no heavy atoms) and validate
-their molecule with `chem.descriptors:` errors; `calculate` includes all
-three fields.
+their molecule with `chem.descriptors:` errors; `ring_bond_fraction` and
+`aromatic_bond_fraction` use total bonds as denominator (0 when bondless).
+`calculate` includes all five fields.
 
 `morgan` accepts a non-negative integer `radius` (default 2) and validates the
 molecule/options with `chem.fingerprint:` errors.  `path` returns a hashed set

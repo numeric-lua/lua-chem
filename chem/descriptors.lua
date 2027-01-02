@@ -86,6 +86,21 @@ function Descriptors.heteroatom_fraction(molecule)
   return heteroatoms / heavy
 end
 
+-- Fractions relative to total bonds (0 for an empty bond set).
+function Descriptors.ring_bond_fraction(molecule)
+  validate(molecule, "ring_bond_fraction")
+  local total = #molecule.bonds
+  if total == 0 then return 0 end
+  return #molecule:ring_bonds() / total
+end
+
+function Descriptors.aromatic_bond_fraction(molecule)
+  validate(molecule, "aromatic_bond_fraction")
+  local total = #molecule.bonds
+  if total == 0 then return 0 end
+  return Descriptors.bond_counts(molecule).aromatic / total
+end
+
 function Descriptors.calculate(molecule)
   local element_counts = Descriptors.element_counts(molecule)
   local heteroatoms = 0
@@ -113,6 +128,8 @@ function Descriptors.calculate(molecule)
     ring_atom_fraction = Descriptors.ring_atom_fraction(molecule),
     aromatic_atom_fraction = Descriptors.aromatic_atom_fraction(molecule),
     heteroatom_fraction = Descriptors.heteroatom_fraction(molecule),
+    ring_bond_fraction = Descriptors.ring_bond_fraction(molecule),
+    aromatic_bond_fraction = Descriptors.aromatic_bond_fraction(molecule),
     bond_counts = Descriptors.bond_counts(molecule),
   }
 end
