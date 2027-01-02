@@ -599,6 +599,19 @@ function Molecule:aromatic_rings()
   return count
 end
 
+function Molecule:aromatic_ring_sizes()
+  local sizes = {}
+  for _, ring in ipairs(self:rings()) do
+    local aromatic = true
+    for _, index in ipairs(ring) do
+      if not self.atoms[index].aromatic then aromatic = false; break end
+    end
+    if aromatic then sizes[#sizes + 1] = #ring end
+  end
+  table.sort(sizes)
+  return sizes
+end
+
 -- Rotatable bonds: single, acyclic, between two atoms that both have at
 -- least one other heavy neighbour.
 function Molecule:rotatable_bonds()

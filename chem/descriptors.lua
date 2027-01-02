@@ -72,6 +72,14 @@ function Descriptors.aromatic_atom_fraction(molecule)
   return molecule:aromatic_atoms() / heavy
 end
 
+function Descriptors.aromatic_ring_sizes(molecule)
+  validate(molecule, "aromatic_ring_sizes")
+  local sizes = molecule:aromatic_ring_sizes()
+  local copy = {}
+  for index = 1, #sizes do copy[index] = sizes[index] end
+  return copy
+end
+
 function Descriptors.heteroatom_fraction(molecule)
   validate(molecule, "heteroatom_fraction")
   local heavy = molecule:heavy_atoms()
@@ -118,6 +126,7 @@ function Descriptors.calculate(molecule)
     rings = molecule:ring_count(),
     ring_sizes = Descriptors.ring_sizes(molecule),
     aromatic_rings = molecule:aromatic_rings(),
+    aromatic_ring_sizes = Descriptors.aromatic_ring_sizes(molecule),
     aromatic_atoms = molecule:aromatic_atoms(),
     rotatable_bonds = molecule:rotatable_bonds(),
     hbd = molecule:hydrogen_bond_donors(),

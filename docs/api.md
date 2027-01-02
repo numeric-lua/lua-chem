@@ -377,7 +377,7 @@ mol:ring_count()
 mol:ring_sizes()               -- sorted ring sizes
 mol:ring_atoms()               -- sorted unique atoms belonging to rings
 mol:atom_rings(atom)           -- rings containing atom
-mol:aromatic_rings(), mol:aromatic_atoms()
+mol:aromatic_rings(), mol:aromatic_ring_sizes(), mol:aromatic_atoms()
 mol:is_in_ring(atom)
 mol:ring_bonds()               -- unique bond entries belonging to rings
 mol:is_bond_in_ring(i, j)      -- boolean; validates atom indices
@@ -471,12 +471,14 @@ chem.fingerprint.from_smiles("CCO")
 
 local d = chem.descriptors.calculate(mol)
 -- formula, molecular_weight, heavy_atoms, hydrogens, charge, rings,
--- ring_sizes, aromatic_rings, aromatic_atoms, rotatable_bonds, hbd, hba,
+-- ring_sizes, aromatic_rings, aromatic_ring_sizes, aromatic_atoms,
+-- rotatable_bonds, hbd, hba,
 -- components, element_counts, heteroatoms, ring_atom_fraction,
 -- aromatic_atom_fraction, heteroatom_fraction, ring_bond_fraction,
 -- aromatic_bond_fraction, bond_counts
 chem.descriptors.element_counts(mol)  -- symbol -> count (includes implicit H)
 chem.descriptors.ring_sizes(mol)      -- sorted ring sizes
+chem.descriptors.aromatic_ring_sizes(mol) -- sorted aromatic ring sizes
 chem.descriptors.bond_counts(mol)     -- single/double/triple/aromatic/total
 chem.descriptors.ring_atom_fraction(mol)
 chem.descriptors.aromatic_atom_fraction(mol)
