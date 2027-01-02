@@ -122,6 +122,35 @@ test("scene title falls back to the frame comment", function()
     "override")
 end)
 
+test("scene selections use the requested frame", function()
+  local source = chem.system({
+    { name = "C1", element = "C" },
+    { name = "C2", element = "C" },
+  }, { { 0, 0, 0 }, { 1, 0, 0 } })
+  source:add_frame({ { 0, 0, 0 }, { 5, 0, 0 } })
+  local first = chem.scene.build(source,
+    { selection = "within 2 of (index 1)" })
+  assert_equal(first.n_atoms, 2)
+  local second = chem.scene.build(source, {
+    frame = 2, selection = "within 2 of (index 1)",
+  })
+  assert_equal(second.n_atoms, 1)
+  local represented = chem.scene.build(source, {
+    frame = 2,
+    representations = {
+      { kind = "ball-and-stick", selection = "within 2 of (index 1)" },
+    },
+  })
+  assert_equal(#represented.representations[1].atoms, 1)
+  assert_error(function() chem.scene.build(source, "bad") end, "options")
+  assert_error(function()
+    chem.scene.build(source, { frame = 3 })
+  end, "out of range")
+  assert_error(function()
+    chem.scene.build(source, { representations = "bad" })
+  end, "list")
+end)
+
 test("scene carries frame time and prefers the frame box", function()
   local source = chem.system(
     { { name = "C1", element = "C" } }, { { 0, 0, 0 } })

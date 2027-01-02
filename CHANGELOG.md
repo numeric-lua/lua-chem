@@ -369,7 +369,9 @@ All notable changes to `lua-chem` are recorded here.
   (`covale`/`disulf`) and copied by topology subset/clone;
 - `Molecule:hydrogen_bond_donor_atoms()` and
   `hydrogen_bond_acceptor_atoms()` return sorted atom-index lists matching the
-  donor/acceptor counts.
+  donor/acceptor counts;
+- `chem.scene.build`: selections and representations use `opts.frame`, with
+  explicit validation of options, frame range and representation lists.
 
 ### Fixed
 

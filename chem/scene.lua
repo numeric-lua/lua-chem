@@ -92,7 +92,7 @@ end
 -- the ribbon width follows the secondary-structure class, and each
 -- contiguous class becomes one strip of cross-section vertex pairs.
 local function cartoon_segments(system, frame, selection, assignment)
-  local indices = system:select(selection)
+  local indices = system:select(selection, { frame = frame })
   local ca, oxygen = {}, {}
   for _, index in ipairs(indices) do
     local atom = system.topology:atom(index)
@@ -242,19 +242,27 @@ local function cartoon_segments(system, frame, selection, assignment)
   return { atoms = atoms, segments = segments }
 end
 
-local function selection_set(system, expression)
-  local list = system:select(expression or "all")
+local function selection_set(system, expression, frame)
+  local list = system:select(expression or "all", { frame = frame })
   local set = {}
   for _, index in ipairs(list) do set[index] = true end
   return list, set
 end
 
 function Scene.build(system, opts)
+  if opts ~= nil and type(opts) ~= "table" then
+    error("chem.scene: build options must be a table", 3)
+  end
   opts = opts or {}
   if not system or not system.topology then
     error("chem.scene: build needs a System", 3)
   end
   local frame = opts.frame or 1
+  if type(frame) ~= "number" or frame ~= math.floor(frame) or
+     frame < 1 or frame > system:n_frames() then
+    error(string.format("chem.scene: build frame %s is out of range",
+      tostring(frame)), 3)
+  end
   local coords = system:frame(frame)
   local color_by = opts.color_by or "element"
   if not COLOR_MODES[color_by] then
@@ -262,7 +270,7 @@ function Scene.build(system, opts)
       "' (expected element, chain or residue)", 3)
   end
   local selection = opts.selection or "all"
-  local atoms_index, selected = selection_set(system, selection)
+  local atoms_index, selected = selection_set(system, selection, frame)
 
   local atoms = {}
   for _, index in ipairs(atoms_index) do
@@ -292,6 +300,9 @@ function Scene.build(system, opts)
     end
   end
 
+  if opts.representations ~= nil and type(opts.representations) ~= "table" then
+    error("chem.scene: build representations must be a list", 3)
+  end
   local definitions = opts.representations or { { kind = "ball-and-stick" } }
   local representations = {}
   for _, definition in ipairs(definitions) do
@@ -300,7 +311,8 @@ function Scene.build(system, opts)
     if not defaults then
       error("chem.scene: unknown representation '" .. tostring(kind) .. "'", 3)
     end
-    local list = system:select(definition.selection or selection)
+    local list = system:select(definition.selection or selection,
+      { frame = frame })
     local representation = {
       kind = kind,
       radius = definition.radius or defaults.radius,

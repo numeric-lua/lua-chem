@@ -659,7 +659,10 @@ Scene fields: `type = "molecule"`, `version`, `title` (`opts.title`, then
 element name residue residue_index chain radius color`), `bonds` (`i j
 order`, only when both atoms are selected), `representations` (`kind`,
 `radius`, `bond_radius`, `atoms`), `center`, `radius` and `cell` (the frame's
-`system.boxes[frame]`, falling back to `topology.unit_cell`).
+`system.boxes[frame]`, falling back to `topology.unit_cell`).  Selections
+(including representation selections and `within` filters) are evaluated on
+`opts.frame`; invalid option tables, frames or representation lists raise
+`chem.scene:` errors.
 
 Representation kinds and their defaults: `ball-and-stick` (0.28 / 0.10),
 `licorice` (0.12 / 0.12), `spacefill` (1.0 / 0), `line` (0 / 0.03), and
