@@ -371,7 +371,10 @@ All notable changes to `lua-chem` are recorded here.
   `hydrogen_bond_acceptor_atoms()` return sorted atom-index lists matching the
   donor/acceptor counts;
 - `chem.scene.build`: selections and representations use `opts.frame`, with
-  explicit validation of options, frame range and representation lists.
+  explicit validation of options, frame range and representation lists;
+- GROMACS top writer: `chem.io.top.write` (also `chem.save` for `top`/`itp`)
+  and `chem.io.top.write_molecule`; topology atoms preserve `atom.type` on
+  read.
 
 ### Fixed
 

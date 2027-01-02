@@ -59,6 +59,52 @@ test("top read_molecule converts instantiated topology", function()
   assert_equal(molecule:components(), 3)
 end)
 
+test("top writer round-trips topology atoms, charges, types and bonds", function()
+  local path = os.tmpname() .. ".top"
+  local returned = chem.io.top.write(path, topology)
+  assert_equal(returned, path)
+  local copy = chem.load_topology(path)
+  os.remove(path)
+  assert_equal(copy.n_atoms, topology.n_atoms)
+  assert_equal(#copy.bonds, #topology.bonds)
+  assert_equal(#copy.residues, #topology.residues)
+  assert_equal(copy:atom(1).name, topology:atom(1).name)
+  assert_equal(copy:atom(1).residue_name, topology:atom(1).residue_name)
+  assert_near(copy:atom(1).charge, topology:atom(1).charge, 1e-5)
+  assert_near(copy:atom(1).mass, topology:atom(1).mass, 1e-3)
+  assert_equal(copy:atom(1).type, topology:atom(1).type)
+
+  local saved = os.tmpname() .. ".top"
+  chem.save(saved, topology, { format = "top" })
+  local loaded = chem.load_topology(saved)
+  os.remove(saved)
+  assert_equal(loaded.n_atoms, topology.n_atoms)
+  assert_error(function() chem.io.top.write(path, nil) end,
+    "Topology or System")
+  assert_error(function()
+    chem.io.top.write(path, chem.Topology.new())
+  end, "no atoms")
+  assert_error(function()
+    chem.io.top.write(path, topology, { box = "bad" })
+  end, "box")
+end)
+
+test("top write_molecule round-trips molecule atoms", function()
+  local molecule = chem.from_smiles("CCO")
+  molecule:atom(3).charge = -1
+  local path = os.tmpname() .. ".top"
+  chem.io.top.write_molecule(path, molecule, { title = "ethanol" })
+  local copy = chem.io.top.read_molecule(path)
+  os.remove(path)
+  assert_equal(copy.n_atoms, 3)
+  assert_equal(copy:atom(3).symbol, "O")
+  assert_near(copy:charge(), -1, 1e-6)
+  assert_equal(#copy.bonds, 2)
+  assert_error(function()
+    chem.io.top.write_molecule(path, chem.molecule.new())
+  end, "no atoms")
+end)
+
 test("top errors name the missing moleculetype", function()
   local text = [[
 [ moleculetype ]

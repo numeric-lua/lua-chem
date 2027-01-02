@@ -66,6 +66,7 @@ chem.save("out.mol2", system)         -- one MOLECULE block per frame
 chem.save("out.sdf", system)          -- one V2000 record per frame
 chem.save("coords.inpcrd", system)    -- one Amber coordinate frame
 chem.save("out.psf", system)          -- topology only
+chem.save("out.top", topology)        -- minimal GROMACS topology
 chem.save("trajectory", system, { format = "xyz" })
 ```
 
@@ -729,6 +730,12 @@ topologies share the `.top` reader.  For any other supported extension,
 `chem.io.prmtop.read_molecule(path [, opts])` and
 `chem.io.top.read_molecule(path [, opts])` convert those topology-only
 readers directly into `Molecule` objects via `Molecule.from_topology`.
+`chem.io.top.write(path, topology_or_system [, opts])` (also through
+`chem.save` with `top`/`itp`) writes a minimal topology-only GROMACS file with
+atomtypes, one moleculetype, atoms, single bonds and one molecule entry;
+`write_molecule(path, molecule [, opts])` converts a Molecule the same way.
+Coordinates, force-field parameters and bond orders are not stored by the top
+writer.
 
 `load_topology` returns a Topology without coordinates.  `load_complex` reads
 an Amber prmtop plus its inpcrd.  Both formats carry charges; Amber stores
