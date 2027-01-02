@@ -609,6 +609,7 @@ assignment.segments      -- {structure, start, finish}
 assignment.bonds         -- donor residue -> acceptor residue -> energy
 chem.ss.assign_series(system, { threshold = -0.5 }) -- one per frame
 chem.ss.summary(assignment)   -- counts/fractions of H/E/B/C and segments
+chem.ss.summary_series(series) -- per-frame summaries plus mean fractions
 chem.ss.of(assignment, 12)                       -- letter, "C" when unassigned
 chem.ss.hbond_energy(system, frame, residues, donor, acceptor)
 ```
@@ -620,7 +621,8 @@ cutoff in kcal/mol (default -0.5; non-numeric values raise `chem.ss:`
 errors).  `assign_series` evaluates every frame with the same threshold and
 returns an array of assignments with `n_frames`/`threshold` metadata.
 `summary(assignment)` returns `counts`/`fractions` per H/E/B/C class,
-`total` residues and `segments` count.
+`total` residues and `segments` count; `summary_series(series)` returns one
+summary per frame plus `mean_fractions`, `n_frames` and `threshold` metadata.
 i -> i+4 bonds mark an alpha helix; mutual or
 parallel non-local bridges form ladders (`E`) or isolated bridges (`B`);
 everything else is coil.  On the real 1U19 structure this gives 57% helix and

@@ -310,6 +310,35 @@ function SS.summary(assignment)
   }
 end
 
+-- Summary for every frame in an assign_series result, plus mean fractions
+-- averaged over frames.
+function SS.summary_series(series)
+  if type(series) ~= "table" then
+    error("chem.ss: summary_series needs an assignment series", 3)
+  end
+  local n_frames = #series
+  if n_frames == 0 then
+    error("chem.ss: summary_series needs at least one frame", 3)
+  end
+  local result = {}
+  local fraction_sums = { H = 0, E = 0, B = 0, C = 0 }
+  for frame_index = 1, n_frames do
+    local summary = SS.summary(series[frame_index])
+    result[frame_index] = summary
+    for letter, fraction in pairs(summary.fractions) do
+      fraction_sums[letter] = (fraction_sums[letter] or 0) + fraction
+    end
+  end
+  local mean_fractions = {}
+  for letter, total in pairs(fraction_sums) do
+    mean_fractions[letter] = total / n_frames
+  end
+  result.mean_fractions = mean_fractions
+  result.n_frames = n_frames
+  result.threshold = series.threshold
+  return result
+end
+
 -- Convenience: structure letter for one residue index.
 function SS.of(assignment, residue_index)
   return assignment.residues[residue_index] or "C"
