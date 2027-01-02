@@ -376,7 +376,9 @@ All notable changes to `lua-chem` are recorded here.
   and `chem.io.top.write_molecule`; topology atoms preserve `atom.type` on
   read;
 - `Molecule:aromatic_ring_sizes()` and
-  `chem.descriptors.aromatic_ring_sizes`, also included in `calculate`.
+  `chem.descriptors.aromatic_ring_sizes`, also included in `calculate`;
+- `Fingerprint.path` rejects non-table options with a `chem.fingerprint:`
+  error instead of silently treating them as defaults.
 
 ### Fixed
 

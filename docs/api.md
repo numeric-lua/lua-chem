@@ -499,8 +499,8 @@ their molecule with `chem.descriptors:` errors; `ring_bond_fraction` and
 molecule/options with `chem.fingerprint:` errors.  `path` returns a hashed set
 of atom invariants and simple bond paths up to
 `max_length` edges (default 5), canonicalised against reversal; it raises
-`chem.fingerprint:` errors for a non-molecule, an empty molecule or a
-non-positive-integer `max_length`.  `symmetric_difference` counts hashes
+`chem.fingerprint:` errors for non-table options, a non-molecule, an empty
+molecule or a non-positive-integer `max_length`.  `symmetric_difference` counts hashes
 present in exactly one of two fingerprint sets.  `tanimoto` and `dice` accept
 any two fingerprint sets and return 0 for two empty sets.  `tversky` accepts
 optional non-negative `alpha`/`beta` weights (both default 1, matching

@@ -135,6 +135,9 @@ end
 -- edges (default 5).  Paths are canonicalised against reversal and have the
 -- atom/bond sequence hashed as a set entry.
 function Fingerprint.path(molecule, options)
+  if options ~= nil and type(options) ~= "table" then
+    error("chem.fingerprint: path options must be a table", 3)
+  end
   options = options or {}
   if type(molecule) ~= "table" or not molecule.atoms then
     error("chem.fingerprint: path needs a Molecule", 3)

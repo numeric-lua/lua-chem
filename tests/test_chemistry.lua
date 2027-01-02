@@ -685,6 +685,7 @@ test("path fingerprints and Dice similarity", function()
     "with atoms")
   assert_error(function() fingerprint.path(ethanol, { max_length = 0 }) end,
     "positive integer")
+  assert_error(function() fingerprint.path(ethanol, "bad") end, "options")
   assert_error(function() fingerprint.dice(nil, short) end,
     "two fingerprints")
 end)
